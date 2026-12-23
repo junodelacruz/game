@@ -1,0 +1,213 @@
+# Development Workflow
+
+How we build this game together. Both developers follow this document. Update it when a practice changes, in the same pull request as the change.
+
+---
+
+## 1. Principles
+
+1. **Git owns code. Roblox owns the world.** Scripts live in this repo and reach Studio through Rojo. Models, terrain, lighting and UI layout live in the place file and are edited in Studio.
+2. **Small, reviewed changes.** One feature per branch, one branch per pull request, reviewed by the other developer before merging.
+3. **Server is authoritative.** The client asks; the server decides. Never trust the client for currency, damage, rewards or inventory.
+4. **Ship small, then iterate.** A finished small game beats an unfinished large one. Decisions are driven by playtests and analytics.
+5. **Claude is a collaborator, not an autopilot.** We plan with it, review its output, and understand every change we merge.
+
+---
+
+## 2. Tools and when to use them
+
+| Situation                                          | Tool                                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| Writing and editing code                           | VS Code + Rojo                                                             |
+| AI coding, refactoring, debugging, code review     | Claude Code (VS Code extension)                                            |
+| Claude needs to see or change the open game        | Roblox Studio MCP (connected to Claude Code)                               |
+| Building levels, placing models, terrain, lighting | Roblox Studio (shared Dev place, Team Create)                              |
+| UI layout                                          | Roblox Studio (logic in code)                                              |
+| Particles and visual effects                       | Studio emitters; Creator Store packs; Claude for triggers and tuning       |
+| Simple props and blockouts                         | Build in Studio with parts                                                 |
+| Custom 3D models (free)                            | Roblox's built-in mesh generator in Studio                                 |
+| Cleaning up or optimizing a mesh                   | Blender (Blender MCP optional, for Claude-driven cleanup and batch export) |
+| Character animation                                | Roblox Animation Editor; Waspes free tier as an option                     |
+| Design notes, references, decisions                | Markdown files in `docs/`                                                  |
+| Task tracking                                      | GitHub Issues                                                              |
+| Formatting and linting                             | StyLua and Selene (installed through Rokit)                                |
+
+Do not add a new tool until a real need appears. Record any new tool in this table.
+
+---
+
+## 3. One-time setup (each developer)
+
+### Accounts and access
+- [ ] Roblox account added to the game's group with edit permission
+- [ ] GitHub account added as a collaborator on this repo
+- [ ] Claude Pro (or higher) for Claude Code
+
+### Software
+- [ ] Roblox Studio
+- [ ] VS Code
+- [ ] Git
+- [ ] Rokit (installs the project's pinned tools)
+- [ ] Blender (only when working on custom models)
+
+### VS Code extensions
+- [ ] Claude Code (`anthropic.claude-code`)
+- [ ] Luau Language Server (`JohnnyMorganz.luau-lsp`)
+- [ ] Rojo (`evaera.vscode-rojo`)
+- [ ] StyLua (`JohnnyMorganz.stylua`)
+
+### Project
+- [ ] Clone the repo
+- [ ] Run `rokit install` in the repo root (installs Rojo, StyLua, Selene at pinned versions)
+- [ ] Run `rojo plugin install`
+- [ ] In Studio: Assistant settings > MCP Servers > enable "Studio as MCP server" > Quick connect > Claude Code CLI
+- [ ] Verify with `claude mcp list` (Roblox Studio should appear)
+- [ ] Create a personal test place under the group: `<Game> - Test (<name>)`
+
+---
+
+## 4. Places
+
+| Place                    | Purpose                                           | Who edits                       | Code arrives through               |
+| ------------------------ | ------------------------------------------------- | ------------------------------- | ---------------------------------- |
+| **Dev**                  | Shared world: levels, models, UI layout, lighting | Both, via Team Create           | Rojo, from `main` only             |
+| **Test (per developer)** | Writing and testing code on a branch              | One developer each              | Rojo, from that developer's branch |
+| **Live**                 | The published game players see                    | Published from Dev after review | Not edited directly                |
+
+**Rule:** never have both developers syncing code into the same place at the same time. Each person syncs their branch into their own Test place. Code reaches Dev only after merging to `main`.
+
+---
+
+## 5. Repository layout
+
+```
+/
+├── CLAUDE.md                  Short rules Claude reads every session
+├── default.project.json       Rojo: maps src/ folders into Studio (code only)
+├── rokit.toml                 Pinned tool versions
+├── stylua.toml / selene.toml  Formatting and lint rules
+├── src/
+│   ├── server/                ServerScriptService: game logic, data, validation
+│   ├── client/                StarterPlayerScripts: input, UI logic, effects
+│   └── shared/                ReplicatedStorage.Shared: modules both sides use, config tables
+└── docs/
+    ├── WORKFLOW.md            This file
+    ├── design.md              Core loop, progression, monetization, scope
+    ├── art-style.md           Visual rules, palette, reference images
+    ├── systems/               One file per major system (data, shop, combat...)
+    └── decisions.md           Dated log of important decisions and why
+```
+
+`default.project.json` maps **code folders only**. It must not include Workspace, Lighting or other world services, or Rojo will overwrite Studio work.
+
+---
+
+## 6. Daily loop
+
+1. `git checkout main && git pull`
+2. `git checkout -b feature/<short-name>` (or continue your branch)
+3. Open your **Test** place in Studio
+4. `rojo serve` in VS Code, then Rojo plugin > Connect
+5. Work in small steps; playtest often
+6. Run StyLua and Selene before committing
+7. Commit with a clear message; push the branch
+8. Open a pull request; the other developer reviews
+9. After merging: open **Dev**, `git checkout main && git pull`, `rojo serve`, connect, verify, save
+10. Save or publish any Studio work before closing
+
+---
+
+## 7. Git conventions
+
+- **Branches:** `feature/<name>`, `fix/<name>`, `docs/<name>`
+- **Commits:** imperative, specific. `Add coin pickup with server validation`, not `stuff` or `fixes`.
+- **Pull requests:** describe what changed, why, and how it was tested. Link the GitHub Issue.
+- **Review checklist:** server validates client input; no leftover debug prints; no `while true` game loops; names are clear; docs updated if behavior changed.
+- Never commit secrets (API keys, webhook URLs). Use Roblox secrets or keep them out of the repo.
+- Never force-push to `main`.
+
+---
+
+## 8. Working with Claude
+
+### Session structure
+1. **One feature per session.** Start fresh with `/clear` between features.
+2. **Plan first.** Press `Shift+Tab` for plan mode. Read the plan, correct it, then let Claude implement.
+3. **Point, don't dump.** Reference specific files: "read `docs/systems/shop.md` and `src/server/Shop.luau`". Never "read the whole repo".
+4. **Playtest through the MCP.** Let Claude run the game and read errors itself instead of copying output by hand.
+5. **Review before committing.** Read every diff. Ask Claude to explain anything unclear. Use `/review` for a second pass.
+6. **Commit, then `/clear`.**
+
+### Model choice
+- **Sonnet** by default: features, refactors, routine fixes.
+- **Opus** for architecture decisions, hard bugs, and security reviews. It uses limits several times faster.
+
+### Useful commands
+| Command             | Use                               |
+| ------------------- | --------------------------------- |
+| `/clear`            | Reset between features            |
+| `/compact`          | Shrink a long session mid-feature |
+| `/context`          | See what is filling context       |
+| `/usage`            | Check session and weekly limits   |
+| `/model`            | Switch Sonnet / Opus              |
+| `/rewind` (Esc Esc) | Undo back to an earlier point     |
+| `/mcp`              | Check the Studio connection       |
+| `/review`           | Review current changes            |
+
+### CLAUDE.md rules
+- Keep it under roughly 40 lines. It is read every session and costs tokens every time.
+- It holds rules and pointers, not documentation. Details go in `docs/`.
+- Changes to CLAUDE.md go through a pull request like code, since they change how both developers' Claude behaves.
+
+### Saved workflows
+Repeated prompts (for example, a security review of RemoteEvents or a "new system" checklist) should be saved as Claude Code skills in the repo so both developers use the same version.
+
+---
+
+## 9. Code practices
+
+- **Client/server:** clients fire RemoteEvents with intent ("buy item 3"); the server checks everything (ownership, price, cooldown, distance) before acting.
+- **Modules:** each system is a ModuleScript with a clear API. Scripts stay small and mostly just start modules.
+- **Tags over names:** objects built in Studio get a CollectionService tag (`Coin`, `Spinner`, `Enemy`). Code finds tagged objects and gives them behavior, so building and coding stay independent.
+- **Config in code:** prices, stats and item definitions live in `src/shared/Config/` tables, not hard-coded in logic.
+- **Types:** use `--!strict` and type annotations where practical.
+- **Loops:** no `while true do` for game logic. Use events, `RunService` connections, or `task.delay`.
+- **Data:** all player data saves through one data module, with retries and session locking. Test saving on every change to the data shape.
+
+---
+
+## 10. Asset pipeline
+
+1. **Check the art style** in `docs/art-style.md`. Every asset must fit it.
+2. **Source the asset**, in this order:
+   - Build it from parts in Studio (simple props)
+   - Creator Store (check license and quality)
+   - Roblox built-in mesh generator (free)
+   - Waspes or another generator (paid; only if needed)
+   - Model it in Blender
+3. **Clean up in Blender** when needed: fix scale and pivot, reduce triangle count, merge materials, export FBX.
+4. **Import** with Studio's 3D Importer. Check that the triangle count is within Roblox's import limits.
+5. **Place in Dev** and tag it if code needs to find it.
+6. **Record the source** (generator, store link, or "original") in `docs/assets.md`.
+
+---
+
+## 11. Performance and quality checklist
+
+Run before any publish:
+- [ ] StreamingEnabled is on (unless there is a documented reason not to)
+- [ ] MicroProfiler shows no frame spikes during normal play
+- [ ] No unanchored parts that don't need physics
+- [ ] Mesh and texture counts are reasonable; duplicates use the same asset
+- [ ] Tested on mobile (Studio device emulator at minimum)
+- [ ] Data saves and loads correctly after rejoin
+- [ ] Every RemoteEvent handler validates its input
+
+---
+
+## 12. Communication
+
+- **Tasks:** GitHub Issues. One issue per feature or bug, assigned to one person.
+- **Who is touching what:** say so before starting work on a system the other person owns, to avoid conflicting branches.
+- **Decisions:** anything that changes design, architecture or tooling gets a dated entry in `docs/decisions.md` with a one-line reason.
+- **Weekly check-in:** review analytics (once live), close finished issues, pick the next week's priorities.

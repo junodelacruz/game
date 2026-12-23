@@ -1,0 +1,22 @@
+# game
+Roblox game, two developers. Code synced with Rojo (one-way, files → Studio).
+Studio owns the world: models, terrain, lighting, UI layout.
+
+## Layout
+- src/server → ServerScriptService.Server
+- src/client → StarterPlayer.StarterPlayerScripts.Client
+- src/shared → ReplicatedStorage.Shared
+- docs/README.md indexes all documentation; read only the files a task needs
+
+## Rules
+- Server is authoritative; validate every RemoteEvent input on the server
+- Systems are ModuleScripts; scripts only start modules
+- Studio objects get behavior via CollectionService tags, not names or paths
+- Config values live in src/shared/Config, not inside logic
+- --!strict where practical; no while-true game loops
+- Never edit Studio-built content unless asked
+- Run stylua and selene on changed files before finishing
+
+## Working style
+- Developers are learning: explain why, keep changes small and scoped
+- Plan before editing; one feature per session

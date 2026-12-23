@@ -1,0 +1,13 @@
+{
+  "model": "sonnet",
+  "permissions": {
+    "allow": [
+      "Bash(rojo:*)",
+      "Bash(stylua:*)",
+      "Bash(selene:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ]
+  }
+}
