@@ -120,7 +120,7 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 3. Open your **Test** place in Studio
 4. `rojo serve` in VS Code, then Rojo plugin > Connect
 5. Work in small steps; playtest often
-6. Run StyLua and Selene before committing
+6. Run StyLua, Selene and the tests before committing
 7. Commit with a clear message; push the branch
 8. Open a pull request; wait for CI to pass, then the other developer reviews
 9. After merging: open **Dev**, `git checkout main && git pull`, `rojo serve`, connect, verify, save
@@ -133,7 +133,7 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 - **Branches:** `feature/<name>`, `fix/<name>`, `docs/<name>`
 - **Commits:** imperative, specific. `Add coin pickup with server validation`, not `stuff` or `fixes`.
 - **Pull requests:** describe what changed, why, and how it was tested. Link the GitHub Issue.
-- **Review checklist:** server validates client input; no leftover debug prints; no `while true` game loops; names are clear; docs updated if behavior changed.
+- **Review checklist:** server validates client input; new logic has tests; no leftover debug prints; no `while true` game loops; names are clear; docs updated if behavior changed.
 - Never commit secrets (API keys, webhook URLs). Use Roblox secrets or keep them out of the repo.
 - Never force-push to `main`.
 - `main` is protected: changes arrive only through pull requests, and the CI `check` job must pass before merging.
@@ -188,7 +188,35 @@ Repeated prompts (for example, a security review of RemoteEvents or a "new syste
 
 ---
 
-## 10. Asset pipeline
+## 10. Testing
+
+Automated tests are written **alongside** features, never saved for the end. Manual playtesting still matters for feel, but anything with rules or math gets an automated test.
+
+### What gets tested how
+
+| Kind of code | Example | How it is tested |
+| --- | --- | --- |
+| Pure logic: no Roblox services or instances | Reward math, cooldown checks, inventory rules, input validation | **Unit tests** run headlessly (Lune) on every pull request in CI |
+| Code that uses Roblox APIs | DataStore saving, RemoteEvent handlers, CollectionService setup | **Integration tests** (Jest Lua) run in Studio; in CI once Open Cloud is set up |
+| Feel, visuals, physics, UI layout | Jump height, effects, menu flow | **Manual playtest** against the pull request's "How it was tested" notes |
+
+### Rules
+1. **New logic ships with tests in the same pull request.** A system's pull request is not ready for review without them.
+2. **Every bug fix adds a test** that fails without the fix, when the bug is in testable code.
+3. **Write code so it can be tested.** Keep rules and math in pure modules that take plain values (numbers, tables) and return results. Roblox-specific code (Touched events, DataStores, Instances) stays a thin layer that calls those modules. Pass services in as arguments where it helps, so tests can supply fakes.
+4. **Tests run in CI.** Once the test runner exists, CI runs it and the ruleset blocks merging on failure.
+5. **Test files** sit next to the module they test, named `<Module>.spec.luau`.
+
+### Setup status
+- [ ] Unit test runner (Lune) added to `rokit.toml` and CI. **Do this in the first pull request that adds a system with logic.** No system merges without it.
+- [ ] Integration tests with Jest Lua, run in Studio
+- [ ] Integration tests in CI through Open Cloud Luau Execution (needs an API key stored as a GitHub secret and a test place)
+
+Update this checklist as each step lands.
+
+---
+
+## 11. Asset pipeline
 
 1. **Check the art style** in `docs/art-style.md`. Every asset must fit it.
 2. **Source the asset**, in this order:
@@ -204,7 +232,7 @@ Repeated prompts (for example, a security review of RemoteEvents or a "new syste
 
 ---
 
-## 11. Performance and quality checklist
+## 12. Performance and quality checklist
 
 Run before any publish:
 - [ ] StreamingEnabled is on (unless there is a documented reason not to)
@@ -217,7 +245,7 @@ Run before any publish:
 
 ---
 
-## 12. Communication
+## 13. Communication
 
 - **Tasks:** GitHub Issues. One issue per feature or bug, assigned to one person.
 - **Who is touching what:** say so before starting work on a system the other person owns, to avoid conflicting branches.

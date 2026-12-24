@@ -15,6 +15,7 @@ Studio owns the world: models, terrain, lighting, UI layout.
 - Config values live in src/shared/Config, not inside logic
 - --!strict where practical; no while-true game loops
 - Never edit Studio-built content unless asked
+- New logic ships with automated tests in the same change; keep logic in pure, testable modules (docs/WORKFLOW.md section 10)
 - Run stylua and selene on changed files before finishing
 
 ## Working style
