@@ -1,0 +1,10 @@
+# Store text files with LF endings on every OS so StyLua and CI agree
+* text=auto eol=lf
+
+# Roblox and asset files are binary
+*.rbxl binary
+*.rbxm binary
+*.png binary
+*.jpg binary
+*.fbx binary
+*.blend binary

@@ -55,6 +55,9 @@ Do not add a new tool until a real need appears. Record any new tool in this tab
 - [ ] Luau Language Server (`JohnnyMorganz.luau-lsp`)
 - [ ] Rojo (`evaera.vscode-rojo`)
 - [ ] StyLua (`JohnnyMorganz.stylua`)
+- [ ] Selene (`Kampfkarren.selene-vscode`)
+
+VS Code offers all of these when you open the repo, from `.vscode/extensions.json`.
 
 ### Project
 - [ ] Clone the repo
@@ -86,14 +89,22 @@ Do not add a new tool until a real need appears. Record any new tool in this tab
 ├── default.project.json       Rojo: maps src/ folders into Studio (code only)
 ├── rokit.toml                 Pinned tool versions
 ├── stylua.toml / selene.toml  Formatting and lint rules
+├── .gitattributes             Forces LF line endings for all text files
+├── .github/
+│   ├── workflows/ci.yml       CI: StyLua check, Selene, Rojo build
+│   ├── pull_request_template.md
+│   └── ISSUE_TEMPLATE/        Feature and bug forms
+├── .vscode/                   Shared settings (format on save) and recommended extensions
 ├── src/
 │   ├── server/                ServerScriptService: game logic, data, validation
 │   ├── client/                StarterPlayerScripts: input, UI logic, effects
-│   └── shared/                ReplicatedStorage.Shared: modules both sides use, config tables
+│   └── shared/                ReplicatedStorage.Shared: modules both sides use
+│       └── Config/            Tuning values: prices, stats, item definitions
 └── docs/
     ├── WORKFLOW.md            This file
     ├── design.md              Core loop, progression, monetization, scope
     ├── art-style.md           Visual rules, palette, reference images
+    ├── assets.md              Source and license of every asset
     ├── systems/               One file per major system (data, shop, combat...)
     └── decisions.md           Dated log of important decisions and why
 ```
@@ -111,7 +122,7 @@ Do not add a new tool until a real need appears. Record any new tool in this tab
 5. Work in small steps; playtest often
 6. Run StyLua and Selene before committing
 7. Commit with a clear message; push the branch
-8. Open a pull request; the other developer reviews
+8. Open a pull request; wait for CI to pass, then the other developer reviews
 9. After merging: open **Dev**, `git checkout main && git pull`, `rojo serve`, connect, verify, save
 10. Save or publish any Studio work before closing
 
@@ -125,6 +136,7 @@ Do not add a new tool until a real need appears. Record any new tool in this tab
 - **Review checklist:** server validates client input; no leftover debug prints; no `while true` game loops; names are clear; docs updated if behavior changed.
 - Never commit secrets (API keys, webhook URLs). Use Roblox secrets or keep them out of the repo.
 - Never force-push to `main`.
+- `main` is protected: changes arrive only through pull requests, and the CI `check` job must pass before merging.
 
 ---
 
