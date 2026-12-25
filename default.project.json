@@ -17,6 +17,10 @@
     },
 
     "StarterPlayer": {
+      "$properties": {
+        "DevComputerMovementMode": "Scriptable",
+        "DevTouchMovementMode": "DynamicThumbstick"
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
