@@ -25,10 +25,13 @@ jobs:
           cache: true
 
       - name: Check formatting
-        run: stylua --check src
+        run: stylua --check src tests
 
       - name: Lint
         run: selene src
+
+      - name: Unit tests
+        run: lune run tests/run
 
       - name: Build
         run: rojo build -o game.rbxl
