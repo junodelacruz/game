@@ -9,17 +9,20 @@
 Desktop players right-click the ground to walk there. Touch players use the default dynamic thumbstick.
 
 ## How it works
-Client only. `ClickToMove` handles input, raycasting, `Humanoid:MoveTo` and the marker; `MoveLogic` makes the
-decisions and has the tests.
+Client only. `ClickToMove` handles input and walks the route; `WorldQuery` does the raycasts and calls
+`PathfindingService`; `Marker` draws the disc. `MoveLogic` and `PathLogic` make the decisions and have the tests.
 
 - Characters (players and NPCs), non-collidable parts and invisible layout frames do not block a click.
-- Holding right click keeps updating the destination.
+- A clear, walkable straight line is walked directly. Otherwise a path is computed, and the character jumps
+  where the path says to. There is no manual jump.
+- Holding right click keeps updating the destination; path computations are rate limited.
+- A new click cancels the current path, and results from older requests are ignored.
+- A blocked or stuck route is planned again, up to `maxRetries` times.
+- With no path, the character stops and a red marker shows briefly.
 - `MoveTo` is sent again before its 8-second timeout.
-- A walk that stops getting closer (walking into a wall) is cancelled.
 
 ## Remotes
 None. The character's physics is owned by its client, so the server does not take part.
 
 ## Open questions
-- Default `Scriptable` mode also turns off keyboard jump and gamepad movement. Do we need either?
-- `MoveTo` walks in a straight line. Do levels need pathfinding (`PathfindingService`)?
+- Default `Scriptable` mode also turns off gamepad movement. Do we need it?
