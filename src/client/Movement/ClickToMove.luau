@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Movement)
 local MoveLogic = require(script.Parent.MoveLogic)
+local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
 
 local ClickToMove = {}
 
@@ -35,29 +36,6 @@ local function getCharacterParts(): (Humanoid?, BasePart?)
 	return humanoid, root
 end
 
-local function isOverUI(mouse: Vector2): boolean
-	local playerGui = player:FindFirstChildOfClass("PlayerGui")
-	if not playerGui then
-		return false
-	end
-
-	-- GUI coordinates start below the top bar; mouse coordinates do not
-	local position = mouse - GuiService:GetGuiInset()
-	for _, object in playerGui:GetGuiObjectsAtPosition(position.X, position.Y) do
-		local content = 1
-		if (object:IsA("ImageLabel") or object:IsA("ImageButton")) and object.Image ~= "" then
-			content = object.ImageTransparency
-		elseif (object:IsA("TextLabel") or object:IsA("TextButton")) and object.Text ~= "" then
-			content = object.TextTransparency
-		end
-		local interactive = object:IsA("GuiButton") or object.Active
-		if MoveLogic.blocksClick(interactive, object.BackgroundTransparency, content) then
-			return true
-		end
-	end
-	return false
-end
-
 -- The model with a Humanoid that contains this instance, if any (player or NPC)
 local function findCharacter(instance: Instance): Model?
 	local model = instance:FindFirstAncestorOfClass("Model")
@@ -74,7 +52,9 @@ end
 local function pickPoint(): Vector3?
 	local camera = workspace.CurrentCamera
 	local mouse = UserInputService:GetMouseLocation()
-	if not camera or isOverUI(mouse) then
+	-- Mouse coordinates include the top bar; GUI coordinates do not
+	local onGui = mouse - GuiService:GetGuiInset()
+	if not camera or ScreenUI.blocks(onGui.X, onGui.Y) then
 		return nil
 	end
 
@@ -168,7 +148,10 @@ local function update()
 
 	if holding then
 		-- The default camera locks the cursor on right drag; unlock it so it can steer
-		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		-- Except during a middle drag, where the camera needs it locked
+		if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton3) then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end
 		updateHeld(humanoid, root)
 	end
 
