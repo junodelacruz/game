@@ -15,10 +15,30 @@ local function expect<T>(actual: T, expected: T, name: string)
 end
 
 local function at(x: number, y: number): PathLogic.Waypoint
-	return { x = x, y = y, z = 0, jump = false }
+	return { x = x, y = y, z = 0 }
 end
 
 local route = { at(0, 0), at(4, 0), at(8, 0), at(12, 0) }
+
+-- A floor at height 0, a platform 8 studs high from x = 10, and a ramp up to it where z >= 10
+local function world(x: number, z: number, nearY: number): number?
+	local height = 0
+	if x >= 10 then
+		height = 8
+	elseif z >= 10 then
+		height = math.clamp(x - 2, 0, 8)
+	end
+	-- Like the raycast: ground further than a step from nearY is not found
+	return if math.abs(height - nearY) <= 2.5 then height else nil
+end
+
+local function walkable(start: PathLogic.Waypoint, waypoints: { PathLogic.Waypoint }): boolean
+	return PathLogic.isWalkableRoute(start, waypoints, world, 2, 2)
+end
+
+local function point(x: number, y: number, z: number): PathLogic.Waypoint
+	return { x = x, y = y, z = z }
+end
 
 return {
 	["reached: close on the ground and in height"] = function()
@@ -81,6 +101,20 @@ return {
 		expect(PathLogic.canStep(2, 0, 2), true, "down")
 		expect(PathLogic.canStep(0, 3, 2), false, "ledge")
 		expect(PathLogic.canStep(10, 0, 2), false, "drop")
+	end,
+	["route: up the ramp is walkable"] = function()
+		local up = { point(0, 0, 12), point(12, 8, 12), point(14, 8, 0) }
+		expect(walkable(point(0, 0, 0), up), true, "walkable")
+	end,
+	["route: down the ramp is walkable"] = function()
+		local down = { point(12, 8, 12), point(0, 0, 12), point(0, 0, 0) }
+		expect(walkable(point(14, 8, 0), down), true, "walkable")
+	end,
+	["route: cannot drop off the platform"] = function()
+		expect(walkable(point(14, 8, 0), { point(0, 0, 0) }), false, "walkable")
+	end,
+	["route: cannot climb the platform without the ramp"] = function()
+		expect(walkable(point(0, 0, 0), { point(14, 8, 0) }), false, "walkable")
 	end,
 	["samples: no piece is longer than the spacing"] = function()
 		expect(PathLogic.sampleCount(10, 2), 5, "exact")

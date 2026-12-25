@@ -8,7 +8,6 @@ export type Waypoint = {
 	x: number,
 	y: number, -- ground height
 	z: number,
-	jump: boolean, -- jump on the way to this waypoint
 }
 
 export type Settings = {
@@ -93,6 +92,33 @@ end
 -- How many pieces to split a straight line into, so none is longer than the spacing
 function PathLogic.sampleCount(distance: number, spacing: number): number
 	return math.max(1, math.ceil(distance / spacing))
+end
+
+-- Can the whole route be walked from these feet, never stepping up or down more than maxStep?
+-- groundAt returns the ground height at x, z close to nearY, or nil if there is none.
+function PathLogic.isWalkableRoute(
+	start: Waypoint,
+	route: { Waypoint },
+	groundAt: (x: number, z: number, nearY: number) -> number?,
+	spacing: number,
+	maxStep: number
+): boolean
+	local from = start
+	local height = start.y
+	for _, to in route do
+		local count = PathLogic.sampleCount(groundDistance(from.x, from.z, to.x, to.z), spacing)
+		for i = 1, count do
+			local x = from.x + (to.x - from.x) * i / count
+			local z = from.z + (to.z - from.z) * i / count
+			local ground = groundAt(x, z, height)
+			if not ground or not PathLogic.canStep(height, ground, maxStep) then
+				return false
+			end
+			height = ground
+		end
+		from = to
+	end
+	return true
 end
 
 return PathLogic

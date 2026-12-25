@@ -6,7 +6,6 @@ local function goodHumanoid(): RigCheck.Humanoid
 		isR15 = true,
 		hipHeight = 2,
 		walkSpeed = 16,
-		jumpStrength = 50,
 		requiresNeck = true,
 		hasAnimator = true,
 	}
@@ -81,12 +80,6 @@ return {
 			humanoid.walkSpeed = 0
 		end)
 		expectProblem(rig, "WalkSpeed")
-	end,
-	["needs to be able to jump"] = function()
-		local rig = withHumanoid(function(humanoid)
-			humanoid.jumpStrength = 0
-		end)
-		expectProblem(rig, "Jump")
 	end,
 	["R15 needs a HipHeight"] = function()
 		local rig = withHumanoid(function(humanoid)

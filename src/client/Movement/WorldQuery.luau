@@ -55,6 +55,15 @@ function WorldQuery.raycast(origin: Vector3, direction: Vector3): RaycastResult?
 	end)
 end
 
+-- The ground at x, z within a step of nearY. Nil means a gap or a long drop.
+local function findGround(params: RaycastParams, x: number, z: number, nearY: number): RaycastResult?
+	local origin = Vector3.new(x, nearY + Config.maxStep + 0.5, z)
+	local down = Vector3.new(0, -(Config.maxStep * 2 + 1), 0)
+	return skipCharacters(params, function()
+		return workspace:Raycast(origin, down, params)
+	end)
+end
+
 -- Can the character walk straight from its feet to the target, without jumping or falling?
 function WorldQuery.isClearLine(feet: Vector3, target: Vector3): boolean
 	local offset = target - feet
@@ -70,12 +79,7 @@ function WorldQuery.isClearLine(feet: Vector3, target: Vector3): boolean
 	for i = 1, count do
 		local point = feet:Lerp(target, i / count)
 
-		-- Look for ground near the previous height. None means a gap or a long drop.
-		local origin = Vector3.new(point.X, previous.Y + Config.maxStep + 0.5, point.Z)
-		local down = Vector3.new(0, -(Config.maxStep * 2 + 1), 0)
-		local ground = skipCharacters(params, function()
-			return workspace:Raycast(origin, down, params)
-		end)
+		local ground = findGround(params, point.X, point.Z, previous.Y)
 		if not ground or ground.Material == Enum.Material.Water then
 			return false
 		end
@@ -99,12 +103,12 @@ function WorldQuery.isClearLine(feet: Vector3, target: Vector3): boolean
 	return PathLogic.canStep(previous.Y, target.Y, Config.maxStep)
 end
 
--- Yields. Returns nil if there is no path.
-function WorldQuery.computePath(from: Vector3, to: Vector3): (Path?, { PathLogic.Waypoint })
+-- Yields. Returns nil if there is no path that can be walked all the way.
+function WorldQuery.computePath(from: Vector3, feet: Vector3, to: Vector3): (Path?, { PathLogic.Waypoint })
 	local path = PathfindingService:CreatePath({
 		AgentRadius = Config.agentRadius,
 		AgentHeight = Config.agentHeight,
-		AgentCanJump = true,
+		AgentCanJump = false,
 		WaypointSpacing = Config.waypointSpacing,
 	})
 	local ok, message = pcall(function()
@@ -124,8 +128,17 @@ function WorldQuery.computePath(from: Vector3, to: Vector3): (Path?, { PathLogic
 			x = waypoint.Position.X,
 			y = waypoint.Position.Y,
 			z = waypoint.Position.Z,
-			jump = waypoint.Action == Enum.PathWaypointAction.Jump,
 		})
+	end
+
+	-- Check the ground under the route too, so it can never lead off a ledge
+	local params = newParams()
+	local walkable = PathLogic.isWalkableRoute({ x = feet.X, y = feet.Y, z = feet.Z }, route, function(x, z, nearY)
+		local ground = findGround(params, x, z, nearY)
+		return if ground then ground.Position.Y else nil
+	end, Config.groundSampleSpacing, Config.maxStep)
+	if not walkable then
+		return nil, {}
 	end
 	return path, route
 end

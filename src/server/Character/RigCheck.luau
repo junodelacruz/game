@@ -7,7 +7,6 @@ export type Humanoid = {
 	isR15: boolean,
 	hipHeight: number,
 	walkSpeed: number,
-	jumpStrength: number, -- JumpPower or JumpHeight, whichever the humanoid uses
 	requiresNeck: boolean,
 	hasAnimator: boolean,
 }
@@ -44,7 +43,6 @@ function RigCheck.problems(rig: Rig): { string }
 	if humanoid then
 		expect(humanoid.hasAnimator, "the Humanoid has no Animator, so animations may not replicate")
 		expect(humanoid.walkSpeed > 0, "WalkSpeed is 0, so the character cannot move")
-		expect(humanoid.jumpStrength > 0, "JumpPower/JumpHeight is 0, so the character cannot jump")
 		-- R6 ignores HipHeight
 		if humanoid.isR15 then
 			expect(humanoid.hipHeight > 0, "HipHeight is 0, so an R15 character sinks into the ground")
