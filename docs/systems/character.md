@@ -1,0 +1,58 @@
+# Character
+
+**Owner:** junodelacruz
+**Code:** `src/server/Character/`
+**Config:** none
+**Studio tags:** none
+
+## Purpose
+Every player spawns as the same base character, the `StarterCharacter` model, instead of their Roblox avatar.
+
+## How it works
+Roblox does the spawning: a Model named exactly `StarterCharacter` directly under `StarterPlayer` is copied
+for every player. No code spawns it.
+
+The model is part of the place file, so git does not track it. When the server starts,
+`StarterCharacterCheck` reads it and warns in Output about anything missing. It never changes the model.
+`RigCheck` holds the rules and has the tests.
+
+Camera and movement need no special setup. They use `Player.Character`, its `Humanoid` and its
+`HumanoidRootPart`, which any character has.
+
+## Studio setup
+Each place needs its own copy of the model: Dev, and both Test places.
+
+1. Get a rig: Avatar tab > **Rig Builder** > R15 block rig, or use a custom model that meets the list below.
+2. Name it exactly `StarterCharacter` and drag it into `StarterPlayer`.
+3. Check every item:
+
+| Needs | Detail |
+| ----- | ------ |
+| `HumanoidRootPart` | A part with this name, set as the model's `PrimaryPart` |
+| `Head` and `Neck` | A `Head` part joined by a joint named `Neck`, or the character dies on spawn |
+| `Humanoid` | `WalkSpeed` above 0, `JumpPower` or `JumpHeight` above 0, `HipHeight` above 0 (R15) |
+| `Animator` | Inside the `Humanoid` |
+| `Animate` | A LocalScript with this name, in the model or in `StarterCharacterScripts` |
+| Unanchored | No part anchored. Rig Builder may anchor `HumanoidRootPart`, so check it |
+| `Archivable` | On (the default) |
+
+**Getting the `Animate` script:** press Play, find your character in Workspace, copy its `Animate` script,
+press Stop, then paste it into `StarterCharacter`. The script must match the rig type (R6 or R15).
+
+**Copying to another place:** right-click the model > **Save to File**, then in the other place right-click
+`StarterPlayer` > **Insert from File**. Change the model in Dev first, then copy it to the Test places.
+
+4. Press Play. Output should show no `StarterCharacter:` warnings.
+5. Add the model to `docs/assets.md` with its source.
+
+## Size limits
+Pathfinding assumes a character about 5 studs tall and 4 wide (`agentHeight` and `agentRadius` in
+`src/shared/Config/Movement.luau`). A much bigger or smaller model needs those values changed, along with
+`directWidth` and `maxStep`. The startup check does not test size.
+
+## Remotes
+None.
+
+## Open questions
+- What should the final base character look like? See `docs/art-style.md`.
+- Will players be able to change their look later (classes, armor)?
