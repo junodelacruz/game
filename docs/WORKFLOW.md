@@ -31,6 +31,7 @@ How we build this game together. Both developers follow this document. Update it
 | Design notes, references, decisions                | Markdown files in `docs/`                                                  |
 | Task tracking                                      | GitHub Issues                                                              |
 | Formatting and linting                             | StyLua and Selene (installed through Rokit)                                |
+| Headless unit tests                                | Lune (installed through Rokit)                                             |
 
 Do not add a new tool until a real need appears. Record any new tool in this table.
 
@@ -61,7 +62,7 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 
 ### Project
 - [ ] Clone the repo
-- [ ] Run `rokit install` in the repo root (installs Rojo, StyLua, Selene at pinned versions)
+- [ ] Run `rokit install` in the repo root (installs Rojo, StyLua, Selene, Lune at pinned versions)
 - [ ] Run `rojo plugin install`
 - [ ] In Studio: Assistant settings > MCP Servers > enable "Studio as MCP server" > Quick connect > Claude Code CLI
 - [ ] Verify with `claude mcp list` (Roblox Studio should appear)
@@ -91,7 +92,7 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 ├── stylua.toml / selene.toml  Formatting and lint rules
 ├── .gitattributes             Forces LF line endings for all text files
 ├── .github/
-│   ├── workflows/ci.yml       CI: StyLua check, Selene, Rojo build
+│   ├── workflows/ci.yml       CI: StyLua check, Selene, unit tests, Rojo build
 │   ├── pull_request_template.md
 │   └── ISSUE_TEMPLATE/        Feature and bug forms
 ├── .vscode/                   Shared settings (format on save) and recommended extensions
@@ -120,7 +121,7 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 3. Open your **Test** place in Studio
 4. `rojo serve` in VS Code, then Rojo plugin > Connect
 5. Work in small steps; playtest often
-6. Run StyLua, Selene and the tests before committing
+6. Run StyLua, Selene and the tests (`lune run tests/run`) before committing
 7. Commit with a clear message; push the branch
 8. Open a pull request; wait for CI to pass, then the other developer reviews
 9. After merging: open **Dev**, `git checkout main && git pull`, `rojo serve`, connect, verify, save
@@ -208,7 +209,7 @@ Automated tests are written **alongside** features, never saved for the end. Man
 5. **Test files** sit next to the module they test, named `<Module>.spec.luau`.
 
 ### Setup status
-- [ ] Unit test runner (Lune) added to `rokit.toml` and CI. **Do this in the first pull request that adds a system with logic.** No system merges without it.
+- [x] Unit test runner (Lune) added to `rokit.toml` and CI. **Do this in the first pull request that adds a system with logic.** No system merges without it.
 - [ ] Integration tests with Jest Lua, run in Studio
 - [ ] Integration tests in CI through Open Cloud Luau Execution (needs an API key stored as a GitHub secret and a test place)
 

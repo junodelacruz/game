@@ -1,5 +1,6 @@
 {
   "name": "game",
+  "globIgnorePaths": ["**/*.spec.luau"],
   "tree": {
     "$className": "DataModel",
 
