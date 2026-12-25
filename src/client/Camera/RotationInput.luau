@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Camera)
@@ -80,10 +81,16 @@ local function onInputEnded(input: InputObject)
 	end
 end
 
+local function isTyping(): boolean
+	-- GetFocusedTextBox does not report Roblox's own text boxes, so ask the chat bar separately
+	local chatBar = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+	return UserInputService:GetFocusedTextBox() ~= nil or (chatBar ~= nil and chatBar.IsFocused)
+end
+
 -- -1 for left, 1 for right, 0 for neither or both
 local function keyDirection(): number
 	-- Arrows move the text cursor while typing
-	if UserInputService:GetFocusedTextBox() then
+	if isTyping() then
 		return 0
 	end
 
