@@ -17,6 +17,25 @@ function CameraMath.offset(pitchDegrees: number, yawDegrees: number, distance: n
 	return ground * math.sin(yaw), height, ground * math.cos(yaw)
 end
 
+-- Keeps yaw in the range 0 up to (not including) 360
+function CameraMath.wrapYaw(yawDegrees: number): number
+	return yawDegrees % 360
+end
+
+function CameraMath.rotate(yawDegrees: number, deltaDegrees: number): number
+	return CameraMath.wrapYaw(yawDegrees + deltaDegrees)
+end
+
+-- Yaw change for a sideways drag. Dragging right turns the view right, which lowers yaw.
+function CameraMath.dragDelta(pixels: number, degreesPerPixel: number): number
+	return -pixels * degreesPerPixel
+end
+
+-- Yaw change for held arrow keys. direction is 1 for right, -1 for left.
+function CameraMath.keyDelta(direction: number, degreesPerSecond: number, deltaTime: number): number
+	return -direction * degreesPerSecond * deltaTime
+end
+
 -- Positive scrollSteps (wheel up) zooms in. The result stays within the limits.
 function CameraMath.zoom(
 	distance: number,

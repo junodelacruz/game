@@ -8,14 +8,20 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Camera)
 local CameraMath = require(script.Parent.CameraMath)
+local RotationInput = require(script.Parent.RotationInput)
 
 local TopDownCamera = {}
 
 local distance = Config.distance
+-- This script outlives the character, so the yaw stays through a respawn
+local yaw = CameraMath.wrapYaw(Config.yaw)
 -- Kept so the camera holds still while there is no character, such as during a respawn
 local focus: Vector3? = nil
 
-local function update()
+local function update(deltaTime: number)
+	-- Before any early return, so drags made with no character do not pile up
+	yaw = CameraMath.rotate(yaw, RotationInput.step(deltaTime))
+
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -33,7 +39,7 @@ local function update()
 		return
 	end
 
-	local x, y, z = CameraMath.offset(Config.pitch, Config.yaw, distance)
+	local x, y, z = CameraMath.offset(Config.pitch, yaw, distance)
 
 	-- Set every frame because Roblox can reset these, for example on respawn
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -50,6 +56,7 @@ local function onInputChanged(input: InputObject, gameProcessed: boolean)
 end
 
 function TopDownCamera.start()
+	RotationInput.start()
 	UserInputService.InputChanged:Connect(onInputChanged)
 	-- Just after the Camera priority, so this runs after input and the default camera step
 	RunService:BindToRenderStep("TopDownCamera", Enum.RenderPriority.Camera.Value + 1, update)

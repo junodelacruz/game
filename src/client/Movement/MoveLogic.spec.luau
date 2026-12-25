@@ -6,8 +6,6 @@ local settings: MoveLogic.Settings = {
 	refreshInterval = 6,
 	stallTime = 1.5,
 	stallDistance = 1,
-	holdInterval = 0.1,
-	holdMinChange = 1,
 }
 
 local function expect<T>(actual: T, expected: T, name: string)
@@ -61,21 +59,6 @@ return {
 		MoveLogic.step(move, 20, 5, true, settings)
 		expect(MoveLogic.step(move, 20, 6, false, settings), "refresh", "one second later")
 		expect(MoveLogic.step(move, 20, 6.5, false, settings), "stalled", "after stall time")
-	end,
-	["retarget: starts a walk when there is none"] = function()
-		expect(MoveLogic.shouldRetarget(nil, 10, 0, 10, 0, settings), true, "retarget")
-	end,
-	["retarget: ignores the mouse on your own feet"] = function()
-		expect(MoveLogic.shouldRetarget(nil, 1, 0, 1, 0, settings), false, "retarget")
-	end,
-	["retarget: waits for the hold interval"] = function()
-		local move = MoveLogic.start(0, 0, 20, 0)
-		expect(MoveLogic.shouldRetarget(move, 10, 0, 20, 0.05, settings), false, "too soon")
-		expect(MoveLogic.shouldRetarget(move, 10, 0, 20, 0.2, settings), true, "later")
-	end,
-	["retarget: ignores tiny mouse movement"] = function()
-		local move = MoveLogic.start(0, 0, 20, 0)
-		expect(MoveLogic.shouldRetarget(move, 0.5, 0, 20, 1, settings), false, "retarget")
 	end,
 	["ui: buttons block even when invisible"] = function()
 		expect(MoveLogic.blocksClick(true, 1, 1), true, "blocks")

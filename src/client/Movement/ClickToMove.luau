@@ -1,6 +1,9 @@
 --!strict
--- Roblox layer for right-click-to-move: input, raycast, MoveTo and the marker.
--- The decisions live in MoveLogic.
+-- Roblox layer for right-click-to-move: input, walking the route and cancelling it.
+-- The decisions live in MoveLogic and PathLogic.
+--
+-- A route is a list of waypoints. A clear straight line is a route with one waypoint;
+-- anything else comes from PathfindingService.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -9,21 +12,31 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Movement)
+local Marker = require(script.Parent.Marker)
 local MoveLogic = require(script.Parent.MoveLogic)
+local PathLogic = require(script.Parent.PathLogic)
+local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
+local WorldQuery = require(script.Parent.WorldQuery)
 
 local ClickToMove = {}
-
--- How many characters one click can see through
-local MAX_CHARACTERS_SKIPPED = 10
 
 local player = Players.LocalPlayer
 
 local holding = false
-local move: MoveLogic.Move? = nil
-local destination = Vector3.zero
 -- The humanoid that was told to move, so a respawn cancels the walk
 local walker: Humanoid? = nil
-local marker: Part? = nil
+local goal: Vector3? = nil
+
+local route: { PathLogic.Waypoint }? = nil
+local index = 1
+local move: MoveLogic.Move? = nil -- progress toward route[index]
+local blockedConnection: RBXScriptConnection? = nil
+
+local latestRequest = 0
+local pending = false -- a path is being computed
+local retries = 0
+local checkedAt = 0 -- last time a held destination was considered
+local plannedAt = 0 -- last time a path was requested
 
 local function getCharacterParts(): (Humanoid?, BasePart?)
 	local character = player.Character
@@ -35,109 +48,150 @@ local function getCharacterParts(): (Humanoid?, BasePart?)
 	return humanoid, root
 end
 
-local function isOverUI(mouse: Vector2): boolean
-	local playerGui = player:FindFirstChildOfClass("PlayerGui")
-	if not playerGui then
-		return false
-	end
-
-	-- GUI coordinates start below the top bar; mouse coordinates do not
-	local position = mouse - GuiService:GetGuiInset()
-	for _, object in playerGui:GetGuiObjectsAtPosition(position.X, position.Y) do
-		local content = 1
-		if (object:IsA("ImageLabel") or object:IsA("ImageButton")) and object.Image ~= "" then
-			content = object.ImageTransparency
-		elseif (object:IsA("TextLabel") or object:IsA("TextButton")) and object.Text ~= "" then
-			content = object.TextTransparency
-		end
-		local interactive = object:IsA("GuiButton") or object.Active
-		if MoveLogic.blocksClick(interactive, object.BackgroundTransparency, content) then
-			return true
-		end
-	end
-	return false
-end
-
--- The model with a Humanoid that contains this instance, if any (player or NPC)
-local function findCharacter(instance: Instance): Model?
-	local model = instance:FindFirstAncestorOfClass("Model")
-	while model do
-		if model:FindFirstChildOfClass("Humanoid") then
-			return model
-		end
-		model = model:FindFirstAncestorOfClass("Model")
-	end
-	return nil
+local function feetPosition(humanoid: Humanoid, root: BasePart): Vector3
+	-- R6 has no HipHeight; its legs are 2 studs
+	local legs = if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight
+	return root.Position - Vector3.new(0, root.Size.Y / 2 + legs, 0)
 end
 
 -- The ground point under the mouse, or nil for sky and UI
 local function pickPoint(): Vector3?
 	local camera = workspace.CurrentCamera
 	local mouse = UserInputService:GetMouseLocation()
-	if not camera or isOverUI(mouse) then
+	-- Mouse coordinates include the top bar; GUI coordinates do not
+	local onGui = mouse - GuiService:GetGuiInset()
+	if not camera or ScreenUI.blocks(onGui.X, onGui.Y) then
 		return nil
 	end
 
 	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	-- Click through things you can walk through, such as trigger zones and decorations
-	params.RespectCanCollide = true
+	local result = WorldQuery.raycast(ray.Origin, ray.Direction * Config.rayLength)
+	return result and result.Position
+end
 
-	for _ = 1, MAX_CHARACTERS_SKIPPED do
-		local result = workspace:Raycast(ray.Origin, ray.Direction * Config.rayLength, params)
-		if not result then
-			return nil
-		end
-		local character = findCharacter(result.Instance)
-		if not character then
-			return result.Position
-		end
-		params:AddToFilter(character)
+local function stopRoute()
+	if blockedConnection then
+		blockedConnection:Disconnect()
+		blockedConnection = nil
 	end
-	return nil
+	route = nil
+	move = nil
 end
 
-local function createMarker(): Part
-	local part = Instance.new("Part")
-	part.Name = "MoveMarker"
-	part.Shape = Enum.PartType.Cylinder
-	part.Size = Vector3.new(0.2, Config.markerSize, Config.markerSize)
-	part.Color = Color3.fromRGB(Config.markerColor[1], Config.markerColor[2], Config.markerColor[3])
-	part.Material = Enum.Material.Neon
-	part.Transparency = 0.3
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false -- so clicks and other raycasts pass through it
-	part.CanTouch = false
-	part.CastShadow = false
-	return part
-end
-
-local function showMarker(position: Vector3)
-	local part = marker or createMarker()
-	marker = part
-	-- A cylinder's round faces point along X, so turn it to lie flat
-	part.CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90))
-	part.Parent = workspace
+-- Drop the route and ignore any path still being computed
+local function cancel()
+	latestRequest += 1
+	pending = false
+	stopRoute()
 end
 
 -- Forget the walk without touching the humanoid
 local function clear()
-	move = nil
+	cancel()
+	goal = nil
 	walker = nil
-	if marker then
-		marker.Parent = nil
+	Marker.hide()
+end
+
+-- Moving to where we already are stops the humanoid
+local function halt(humanoid: Humanoid, root: BasePart)
+	humanoid:MoveTo(root.Position)
+end
+
+local function giveUp(humanoid: Humanoid, root: BasePart)
+	cancel()
+	halt(humanoid, root)
+	if goal then
+		Marker.showFailed(goal)
 	end
 end
 
-local function walkTo(humanoid: Humanoid, root: BasePart, point: Vector3)
-	local distance = MoveLogic.distance(root.Position.X, root.Position.Z, point.X, point.Z)
-	destination = point
+local function walkToWaypoint(humanoid: Humanoid, root: BasePart)
+	local waypoint = route and route[index]
+	if not waypoint then
+		return
+	end
+	local distance = MoveLogic.distance(root.Position.X, root.Position.Z, waypoint.x, waypoint.z)
+	move = MoveLogic.start(waypoint.x, waypoint.z, distance, os.clock())
+	if waypoint.jump then
+		humanoid.Jump = true
+	end
+	humanoid:MoveTo(Vector3.new(waypoint.x, waypoint.y, waypoint.z))
+end
+
+local function startRoute(humanoid: Humanoid, root: BasePart, newRoute: { PathLogic.Waypoint }, first: number)
+	stopRoute()
+	route = newRoute
+	local feet = feetPosition(humanoid, root)
+	index = PathLogic.advance(newRoute, first, feet.X, feet.Y, feet.Z, Config)
+	walkToWaypoint(humanoid, root)
+end
+
+local retry -- defined below; planning and retrying call each other
+
+-- Ask PathfindingService for a route to the goal. The current route is walked until it answers.
+local function plan(humanoid: Humanoid, root: BasePart)
+	local target = goal
+	if not target then
+		return
+	end
+
+	latestRequest += 1
+	local request = latestRequest
+	pending = true
+	plannedAt = os.clock()
+
+	task.spawn(function()
+		local path, newRoute = WorldQuery.computePath(root.Position, target)
+		if not PathLogic.isCurrent(request, latestRequest) then
+			return
+		end
+		pending = false
+
+		-- The character may have died while the path was computing
+		if getCharacterParts() ~= humanoid then
+			clear()
+			return
+		end
+		if not path or #newRoute == 0 then
+			giveUp(humanoid, root)
+			return
+		end
+
+		-- The first waypoint is where the path started, so head for the second
+		startRoute(humanoid, root, newRoute, math.min(2, #newRoute))
+		blockedConnection = path.Blocked:Connect(function(blockedIndex)
+			if PathLogic.blocksRoute(blockedIndex, index) then
+				retry(humanoid, root)
+			end
+		end)
+	end)
+end
+
+-- The route did not work (blocked or stuck), so look for another one, a limited number of times
+function retry(humanoid: Humanoid, root: BasePart)
+	if not PathLogic.canRetry(retries, Config.maxRetries) then
+		giveUp(humanoid, root)
+		return
+	end
+	retries += 1
+	cancel()
+	halt(humanoid, root)
+	plan(humanoid, root)
+end
+
+local function setDestination(humanoid: Humanoid, root: BasePart, point: Vector3, direct: boolean)
+	goal = point
 	walker = humanoid
-	move = MoveLogic.start(point.X, point.Z, distance, os.clock())
-	humanoid:MoveTo(point)
-	showMarker(point)
+	retries = 0
+	Marker.show(point)
+
+	if direct then
+		cancel()
+		startRoute(humanoid, root, { { x = point.X, y = point.Y, z = point.Z, jump = false } }, 1)
+	else
+		plan(humanoid, root)
+	end
 end
 
 local function updateHeld(humanoid: Humanoid, root: BasePart)
@@ -145,9 +199,64 @@ local function updateHeld(humanoid: Humanoid, root: BasePart)
 	if not point then
 		return
 	end
+
+	local now = os.clock()
 	local distance = MoveLogic.distance(root.Position.X, root.Position.Z, point.X, point.Z)
-	if MoveLogic.shouldRetarget(move, point.X, point.Z, distance, os.clock(), Config) then
-		walkTo(humanoid, root, point)
+	local last = goal
+	local worth = PathLogic.worthRetargeting(
+		last and last.X,
+		last and last.Z,
+		point.X,
+		point.Z,
+		distance,
+		now - checkedAt,
+		Config
+	)
+	if not worth then
+		return
+	end
+	checkedAt = now
+
+	local direct = WorldQuery.isClearLine(feetPosition(humanoid, root), point)
+	if direct or PathLogic.mayPlanWhileHeld(pending, now - plannedAt, Config) then
+		setDestination(humanoid, root, point, direct)
+	end
+end
+
+local function updateRoute(humanoid: Humanoid, root: BasePart)
+	local currentRoute = route
+	if not currentRoute then
+		return
+	end
+
+	local feet = feetPosition(humanoid, root)
+	local nextIndex = PathLogic.advance(currentRoute, index, feet.X, feet.Y, feet.Z, Config)
+	if nextIndex ~= index then
+		index = nextIndex
+		walkToWaypoint(humanoid, root)
+	end
+
+	local current = move
+	local waypoint = currentRoute[index]
+	if not current or not waypoint then
+		return
+	end
+
+	local last = index == #currentRoute
+	local now = os.clock()
+	local distance = MoveLogic.distance(root.Position.X, root.Position.Z, current.x, current.z)
+	-- Holding only excuses a lack of progress at the destination, not partway along a path
+	local action = MoveLogic.step(current, distance, now, holding and last, Config)
+
+	if action == "refresh" then
+		humanoid:MoveTo(Vector3.new(waypoint.x, waypoint.y, waypoint.z))
+	elseif pending then
+		return -- a new route is coming, so do not end or retry the old one
+	elseif action == "arrived" and last then
+		clear()
+	elseif action == "stalled" or (action == "arrived" and now - current.progressAt >= Config.stallTime) then
+		-- The second case is standing under or over a waypoint without reaching it
+		retry(humanoid, root)
 	end
 end
 
@@ -167,27 +276,15 @@ local function update()
 	end
 
 	if holding then
-		-- The default camera locks the cursor on right drag; unlock it so it can steer
-		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		-- The default camera locks the cursor on right drag; unlock it so it can steer.
+		-- Except during a middle drag, where the camera needs it locked
+		if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton3) then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end
 		updateHeld(humanoid, root)
 	end
 
-	local current = move
-	if not current then
-		return
-	end
-
-	local distance = MoveLogic.distance(root.Position.X, root.Position.Z, current.x, current.z)
-	local action = MoveLogic.step(current, distance, os.clock(), holding, Config)
-	if action == "refresh" then
-		humanoid:MoveTo(destination)
-	elseif action == "arrived" then
-		clear()
-	elseif action == "stalled" then
-		-- Moving to where we already are stops the humanoid pushing against the obstacle
-		humanoid:MoveTo(root.Position)
-		clear()
-	end
+	updateRoute(humanoid, root)
 end
 
 local function onInputBegan(input: InputObject, gameProcessed: boolean)
@@ -199,7 +296,11 @@ local function onInputBegan(input: InputObject, gameProcessed: boolean)
 	local point = pickPoint()
 	if humanoid and root and point then
 		holding = true
-		walkTo(humanoid, root, point)
+		checkedAt = os.clock()
+		-- A new click always drops the current path straight away
+		cancel()
+		halt(humanoid, root)
+		setDestination(humanoid, root, point, WorldQuery.isClearLine(feetPosition(humanoid, root), point))
 	end
 end
 
@@ -221,6 +322,8 @@ function ClickToMove.start()
 	UserInputService.InputBegan:Connect(onInputBegan)
 	UserInputService.InputEnded:Connect(onInputEnded)
 	UserInputService.LastInputTypeChanged:Connect(onLastInputTypeChanged)
+	-- Disconnects the path events and discards pending results before the next character
+	player.CharacterRemoving:Connect(clear)
 	-- After the camera, so the raycast uses this frame's view
 	RunService:BindToRenderStep("ClickToMove", Enum.RenderPriority.Camera.Value + 2, update)
 end

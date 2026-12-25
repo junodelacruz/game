@@ -9,8 +9,6 @@ export type Settings = {
 	refreshInterval: number,
 	stallTime: number,
 	stallDistance: number,
-	holdInterval: number,
-	holdMinChange: number,
 }
 
 -- One walk toward one destination
@@ -53,28 +51,6 @@ function MoveLogic.step(move: Move, distance: number, now: number, holding: bool
 	end
 
 	return "continue"
-end
-
--- While right click is held: is the point under the mouse worth a new destination?
-function MoveLogic.shouldRetarget(
-	move: Move?,
-	x: number,
-	z: number,
-	distanceFromCharacter: number,
-	now: number,
-	settings: Settings
-): boolean
-	-- Holding the mouse on your own feet would otherwise restart the walk every frame
-	if distanceFromCharacter <= settings.arriveRadius then
-		return false
-	end
-	if not move then
-		return true
-	end
-	if now - move.issuedAt < settings.holdInterval then
-		return false
-	end
-	return MoveLogic.distance(move.x, move.z, x, z) >= settings.holdMinChange
 end
 
 -- Should a UI element under the mouse swallow the click?
