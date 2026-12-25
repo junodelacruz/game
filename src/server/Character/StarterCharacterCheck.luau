@@ -28,7 +28,6 @@ local function describeHumanoid(humanoid: Humanoid): RigCheck.Humanoid
 		isR15 = humanoid.RigType == Enum.HumanoidRigType.R15,
 		hipHeight = humanoid.HipHeight,
 		walkSpeed = humanoid.WalkSpeed,
-		jumpStrength = if humanoid.UseJumpPower then humanoid.JumpPower else humanoid.JumpHeight,
 		requiresNeck = humanoid.RequiresNeck,
 		hasAnimator = humanoid:FindFirstChildOfClass("Animator") ~= nil,
 	}

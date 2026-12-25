@@ -13,8 +13,11 @@ Client only. `ClickToMove` handles input and walks the route; `WorldQuery` does 
 `PathfindingService`; `Marker` draws the disc. `MoveLogic` and `PathLogic` make the decisions and have the tests.
 
 - Characters (players and NPCs), non-collidable parts and invisible layout frames do not block a click.
-- A clear, walkable straight line is walked directly. Otherwise a path is computed, and the character jumps
-  where the path says to. There is no manual jump.
+- A clear, walkable straight line is walked directly. Otherwise a path is computed.
+- Nobody can jump, on any device (`NoJump`). Higher ground is reached by ramps and steps of at most `maxStep`.
+- Click-to-move never leads off a ledge: a path is rejected if the ground under it rises or drops more than
+  `maxStep`. The touch thumbstick can still walk off an edge.
+- Ramps should be at least 4 studs wide (twice `agentRadius`) and no steeper than 45 degrees.
 - Holding right click keeps updating the destination; path computations are rate limited.
 - A new click cancels the current path, and results from older requests are ignored.
 - A blocked or stuck route is planned again, up to `maxRetries` times.

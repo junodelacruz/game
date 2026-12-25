@@ -30,7 +30,7 @@ Each place needs its own copy of the model: Dev, and both Test places.
 | ----- | ------ |
 | `HumanoidRootPart` | A part with this name, set as the model's `PrimaryPart` |
 | `Head` and `Neck` | A `Head` part joined by a joint named `Neck`, or the character dies on spawn |
-| `Humanoid` | `WalkSpeed` above 0, `JumpPower` or `JumpHeight` above 0, `HipHeight` above 0 (R15) |
+| `Humanoid` | `WalkSpeed` above 0, `HipHeight` above 0 (R15) |
 | `Animator` | Inside the `Humanoid` |
 | `Animate` | A LocalScript with this name, in the model or in `StarterCharacterScripts` |
 | Unanchored | No part anchored. Rig Builder may anchor `HumanoidRootPart`, so check it |

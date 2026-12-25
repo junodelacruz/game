@@ -113,9 +113,6 @@ local function walkToWaypoint(humanoid: Humanoid, root: BasePart)
 	end
 	local distance = MoveLogic.distance(root.Position.X, root.Position.Z, waypoint.x, waypoint.z)
 	move = MoveLogic.start(waypoint.x, waypoint.z, distance, os.clock())
-	if waypoint.jump then
-		humanoid.Jump = true
-	end
 	humanoid:MoveTo(Vector3.new(waypoint.x, waypoint.y, waypoint.z))
 end
 
@@ -142,7 +139,7 @@ local function plan(humanoid: Humanoid, root: BasePart)
 	plannedAt = os.clock()
 
 	task.spawn(function()
-		local path, newRoute = WorldQuery.computePath(root.Position, target)
+		local path, newRoute = WorldQuery.computePath(root.Position, feetPosition(humanoid, root), target)
 		if not PathLogic.isCurrent(request, latestRequest) then
 			return
 		end
@@ -188,7 +185,7 @@ local function setDestination(humanoid: Humanoid, root: BasePart, point: Vector3
 
 	if direct then
 		cancel()
-		startRoute(humanoid, root, { { x = point.X, y = point.Y, z = point.Z, jump = false } }, 1)
+		startRoute(humanoid, root, { { x = point.X, y = point.Y, z = point.Z } }, 1)
 	else
 		plan(humanoid, root)
 	end
