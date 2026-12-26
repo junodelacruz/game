@@ -1,0 +1,36 @@
+---
+name: blender-animation
+description: Make or revise a character animation for this Roblox game (idle, run, attack, emote and so on) with headless Blender, from timing plan to FBX export and wiring the published ID into the game. Use when asked to create, change, retime, render or export a character animation, or to add a published animation ID.
+---
+
+# Blender animation
+
+Scripts build each animation from tuning values, check it, render it and export it. The user approves each stage and does all publishing.
+
+## Rules
+- Stop for approval after the plan, after every version and before export.
+- Never publish or upload. The user does it in Studio, under the group A6 Atelier.
+- Headless Blender only, no Blender MCP. Never rename bones or change the rig file.
+- Never overwrite a version: save v2, v3 and so on. Work outside the repo, in `../animations` next to it.
+- Commit and push only when asked.
+
+## Steps
+1. **Read** [references/style-feedback.md](references/style-feedback.md) and [references/rig-and-export.md](references/rig-and-export.md).
+2. **Ask** for anything missing: the StarterCharacter's `WalkSpeed` and `HipHeight` (for movement), the `Animate` code if it may have changed, and a reference video if the style is unclear.
+3. **Plan** the length, timing and main poses in a short table. Wait for approval.
+4. **Build.** Copy the closest script to the work folder as `make_<name>_v1.py`: `make_run.py` for movement, `make_idle.py` for anything standing. Edit the tuning values at the top; change the motion code only if values are not enough. Then, in Git Bash:
+   ```sh
+   sh <skill>/scripts/build.sh ../animations/make_run_v6.py ../animations/run_v6.blend
+   ```
+   It builds, checks and renders in parallel. Output goes to `renders/` next to the `.blend`: a contact sheet, a GIF at in-game speed and a slow GIF.
+5. **Look** at the contact sheet yourself and fix problems before showing it. Then report the check results, what changed and which values control it. Wait for approval, or make the next version.
+6. **Export** the approved version, then verify it. Both must exit 0, with differences near 0:
+   ```sh
+   "$BLENDER" --background --factory-startup run_v6.blend --python-exit-code 1 --python <skill>/scripts/export_fbx.py
+   "$BLENDER" --background --factory-startup run_v6.blend --python-exit-code 1 --python <skill>/scripts/verify_fbx.py
+   ```
+7. **Hand over** the Studio import steps from rig-and-export.md. Wait for the asset ID.
+8. **Wire it up** on a new branch from an up-to-date `main`: add the ID to `src/shared/Config/Animation.luau`. `CustomAnimations` handles every folder listed there, so do not add a second script. Update the tests, `docs/systems/character.md` and `docs/assets.md`. Run stylua, selene, `lune run tests/run` and `rojo build`, then give the user the Studio test steps.
+
+## Setup
+Blender 5.3 (set `BLENDER` if it is not in the default place), and Python with Pillow. `import_rig.py` is only for a new character model.

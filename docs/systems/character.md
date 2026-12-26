@@ -33,9 +33,10 @@ ids in Studio has no effect. Each animation must be published under the group th
 
 Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
 
-**Run speed:** `Animate` plays the run at `WalkSpeed / 16 * 1.25` (for a `HipHeight` of 2). The clip's feet
-are timed for a `WalkSpeed` of 16. After changing `WalkSpeed` or `HipHeight`, the feet slide until the run is
-retimed and published again.
+**Run speed:** `Animate` speeds the run up with the character, so the feet match the ground at any `WalkSpeed`
+of 12.8 or more. Below that they slide. Changing `HipHeight` without resizing the legs also makes them slide.
+
+To make or change an animation, use the `blender-animation` skill in `.claude/skills/`.
 
 ## Studio setup
 Each place needs its own copy of the model: Dev, and both Test places.
