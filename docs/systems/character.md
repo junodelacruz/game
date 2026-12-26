@@ -1,8 +1,8 @@
 # Character
 
 **Owner:** junodelacruz
-**Code:** `src/server/Character/`
-**Config:** none
+**Code:** `src/server/Character/`, `src/client/Animation/`
+**Config:** `src/shared/Config/Animation.luau`
 **Studio tags:** none
 
 ## Purpose
@@ -18,6 +18,12 @@ The model is part of the place file, so git does not track it. When the server s
 
 Camera and movement need no special setup. They use `Player.Character`, its `Humanoid` and its
 `HumanoidRootPart`, which any character has.
+
+## Idle animation
+`CustomIdle` puts the id from `Config/Animation.luau` into both idle slots of the character's `Animate`
+script, and again if Roblox overwrites them. To change the idle, change the config; editing the ids in
+Studio has no effect. The animation must be published under the group that owns the game (A6 Atelier),
+with Looping on.
 
 ## Studio setup
 Each place needs its own copy of the model: Dev, and both Test places.
