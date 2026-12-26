@@ -1,0 +1,36 @@
+# Rig, Animate and export
+
+## Rig (`assets/rig_working.blend`)
+- Standard R15 names. 1 unit = 1 stud. In Blender the character faces -Y and its left is +X.
+- The make scripts work in armature space: +X = left, +Y = up, +Z = forward.
+- Hip to ankle is 1.8 studs. Legs are straight at rest, so hips must drop a little for the knees to bend.
+- Shoulder pivots sit at the inner top of each arm, so an arm swung inward cuts into the torso.
+- Animate body bones only, never the facial bones.
+- Renders need `render_common.solid_skin()`, or the head is invisible.
+- `render_common.py` copies its game camera from `src/shared/Config/Camera.luau`. Compare them before rendering.
+
+## How `Animate` plays movement
+- Playback speed is `speed / 16 * 1.25 / height scale`, where height scale is `HipHeight / 2`. At `WalkSpeed` 16 and `HipHeight` 2 the clip plays 1.25x faster than authored.
+- So planted feet must move at **12.8 studs/s in the clip**, whatever `WalkSpeed` is: playback scales with it. This is `GROUND_SPEED` in `make_run.py`.
+- Below 12.8 studs/s, walk and run blend at 1x and feet slide. That is only noticeable while starting and stopping, unless `WalkSpeed` itself is below 12.8.
+- The walk and run slots both hold the run, because the game has no walking.
+- `Animate` forces its own tracks to Core priority. Publish movement as Movement and idles as Idle anyway.
+
+## Export (already set in `export_fbx.py`)
+Apply Scalings = FBX Unit Scale, no leaf bones, bake animation on, NLA Strips / All Actions / Force Start-End off, simplify 0. Facial bones and helper meshes are left out of the export copy. The `.blend` is not changed.
+
+## Studio steps for the user
+1. Open the Animation Editor on the `StarterCharacter` rig, then **⋯ > Import > From FBX Animation**.
+2. Turn **Looping** on (for loops), rename the last keyframe `End`, and set the priority.
+3. Publish under the group **A6 Atelier**, never a personal account, and send the asset ID.
+
+The run looks slower in the editor than in the GIF, because only the game speeds it up.
+
+**Set IDs from code only.** Editing them in `Animate` or in Avatar Settings > Custom Clips did not work. Keep Animation Packs on Standard R15 and Clips on Player Choice.
+
+## Studio test
+Run `rojo serve`, connect, press Play, and paste this in the Command Bar (client view). For movement, right-click far away straight after:
+```lua
+task.delay(2, function() for _, t in game.Players.LocalPlayer.Character.Humanoid.Animator:GetPlayingAnimationTracks() do print(t.Animation.AnimationId, "weight", t.WeightCurrent, "speed", t.Speed) end end)
+```
+A load error in Output usually means the wrong owner published the animation.
