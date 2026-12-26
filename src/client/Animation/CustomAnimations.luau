@@ -1,14 +1,14 @@
 --!strict
--- Puts the game's idle animation into the local character's Animate script.
+-- Puts the game's own animations into the local character's Animate script.
 -- Roblox can overwrite those ids after spawn (avatar settings), so changes are watched too.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Animation)
-local IdleLogic = require(script.Parent.IdleLogic)
+local AnimationLogic = require(script.Parent.AnimationLogic)
 
-local CustomIdle = {}
+local CustomAnimations = {}
 
 -- Animate keeps playing what it already loaded, so restart it to pick up the new ids
 local function restart(character: Model, animate: LocalScript)
@@ -26,15 +26,15 @@ end
 local function watchCharacter(character: Model)
 	local restartQueued = false
 
-	local function apply(slot: Animation)
-		if not IdleLogic.apply(slot, Config.idle) then
+	local function apply(slot: Animation, id: string)
+		if not AnimationLogic.apply(slot, id) then
 			return
 		end
 		local animate = slot:FindFirstAncestor("Animate")
 		if not animate or not animate:IsA("LocalScript") or restartQueued then
 			return
 		end
-		-- Both slots change in the same frame; restart once for the pair
+		-- The slots change in the same frame; restart once for all of them
 		restartQueued = true
 		task.defer(function()
 			restartQueued = false
@@ -48,13 +48,14 @@ local function watchCharacter(character: Model)
 		if not folder or not owner or not instance:IsA("Animation") then
 			return
 		end
-		if not IdleLogic.isIdleSlot(instance.ClassName, folder.Name, owner.Name) then
+		local id = AnimationLogic.wantedId(Config, instance.ClassName, folder.Name, owner.Name)
+		if not id then
 			return
 		end
 		instance:GetPropertyChangedSignal("AnimationId"):Connect(function()
-			apply(instance)
+			apply(instance, id)
 		end)
-		apply(instance)
+		apply(instance, id)
 	end
 
 	character.DescendantAdded:Connect(watch)
@@ -63,7 +64,7 @@ local function watchCharacter(character: Model)
 	end
 end
 
-function CustomIdle.start()
+function CustomAnimations.start()
 	local player = Players.LocalPlayer
 	player.CharacterAdded:Connect(watchCharacter)
 	if player.Character then
@@ -71,4 +72,4 @@ function CustomIdle.start()
 	end
 end
 
-return CustomIdle
+return CustomAnimations
