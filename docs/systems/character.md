@@ -19,11 +19,23 @@ The model is part of the place file, so git does not track it. When the server s
 Camera and movement need no special setup. They use `Player.Character`, its `Humanoid` and its
 `HumanoidRootPart`, which any character has.
 
-## Idle animation
-`CustomIdle` puts the id from `Config/Animation.luau` into both idle slots of the character's `Animate`
-script, and again if Roblox overwrites them. To change the idle, change the config; editing the ids in
-Studio has no effect. The animation must be published under the group that owns the game (A6 Atelier),
-with Looping on.
+## Animations
+`CustomAnimations` puts the ids from `Config/Animation.luau` into the matching folders of the character's
+`Animate` script, and again if Roblox overwrites them. To change an animation, change the config; editing the
+ids in Studio has no effect. Each animation must be published under the group that owns the game
+(A6 Atelier), with Looping on.
+
+| Folder | Plays |
+| ------ | ----- |
+| `idle` | The custom idle |
+| `walk` | The custom run, because the game has no walking |
+| `run` | The custom run |
+
+Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
+
+**Run speed:** `Animate` plays the run at `WalkSpeed / 16 * 1.25` (for a `HipHeight` of 2). The clip's feet
+are timed for a `WalkSpeed` of 16. After changing `WalkSpeed` or `HipHeight`, the feet slide until the run is
+retimed and published again.
 
 ## Studio setup
 Each place needs its own copy of the model: Dev, and both Test places.

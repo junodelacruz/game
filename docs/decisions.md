@@ -10,3 +10,4 @@
 - **2026-12-25:** Click-to-move walks a clear straight line directly and uses `PathfindingService` otherwise. Direct walking feels more responsive and avoids waypoint zigzags in open ground. Jumps happen only where a path asks for one.
 - **2026-12-25:** Everyone spawns as one `StarterCharacter` model instead of their Roblox avatar. The model stays in the place file (Studio owns it); a server startup check warns when it is missing something, because git cannot review it.
 - **2026-12-25:** No jumping on any device, and click-to-move never drops off ledges (replaces "jumps happen only where a path asks for one"). Height changes go through ramps and steps, so level design controls where players can go.
+- **2026-12-26:** The game has no walking, only running. The custom run fills both the `walk` and `run` slots of Roblox's `Animate` script.
