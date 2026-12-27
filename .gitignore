@@ -12,5 +12,5 @@ ServerPackages/
 animations/
 
 # Reference art: the repo is public
-/assets/sword/reference.png
-/assets/sword/previews/compare.png
+/assets/*/reference*.png
+/assets/*/previews/compare*.png
