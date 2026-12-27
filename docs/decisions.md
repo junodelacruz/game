@@ -13,3 +13,6 @@
 - **2026-12-26:** The game has no walking, only running. The custom run fills both the `walk` and `run` slots of Roblox's `Animate` script.
 - **2026-12-26:** The dialogue box is a temporary placeholder built in code, an approved exception to "Studio owns UI layout". It stays in one module (`DialogueView`) so a Studio-built UI can replace it.
 - **2026-12-26:** One module, `CameraController`, moves the camera, and each view (top-down, dialogue, later combat) is a mode it switches between. Two systems writing the camera every frame would fight, and this gives every switch the same glide.
+- **2026-12-27:** Ink outlines use Roblox `Highlight`, not an inverted hull. A tag is all an asset needs, it works on animated characters, and 200 at once had no measurable cost on desktop. The price is a fixed width of about 2 pixels and no lines inside an object, so those belong in the asset.
+- **2026-12-27:** One client module, `Outlines`, owns every `Highlight`, and hover only changes the color. Roblox draws one per object and 255 in total, so separate systems would clash. The nearest objects in view come first.
+- **2026-12-27:** The cel-shaded look comes from flat palettes and matte materials, since Roblox has no custom shaders. Lighting stays unchanged for now because the environment is still a foundation; proposed values are in `docs/art-style.md`.

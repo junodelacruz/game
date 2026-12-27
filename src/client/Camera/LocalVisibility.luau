@@ -183,6 +183,19 @@ function LocalVisibility.set(name: string, roots: { Instance }, transparency: nu
 	layers[name] = { roots = set, transparency = transparency, instant = instant }
 end
 
+-- Whether this object, or part of it, is hidden or faded right now
+function LocalVisibility.isHidden(instance: Instance): boolean
+	for root, target in targets do
+		if
+			target.amount > 0
+			and (root == instance or root:IsDescendantOf(instance) or instance:IsDescendantOf(root))
+		then
+			return true
+		end
+	end
+	return false
+end
+
 function LocalVisibility.start()
 	-- After the camera has decided what is in the way this frame
 	RunService:BindToRenderStep("LocalVisibility", Enum.RenderPriority.Camera.Value + 4, update)
