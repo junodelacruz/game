@@ -143,6 +143,8 @@ local function checkShot(current: Conversation, elapsed: number)
 			rating = ratings[better]
 			current.state = ShotSelector.start(rating.cost, Config)
 			CameraController.glide()
+		else
+			current.state = ShotSelector.stay(current.state)
 		end
 	end
 	updateFades(current, if ShotSelector.isBlocked(current.state, Config) then rating.blockers else {})

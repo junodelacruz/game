@@ -51,6 +51,15 @@ return {
 		state = run(state, { 1, 1, 1, 1, 1, 1 })
 		expect(ShotSelector.maySwitch(state, timing), true, "held")
 	end,
+	["stay: no new search for a while, but still blocked"] = function()
+		local state = run(ShotSelector.start(1, timing), { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 })
+		expect(ShotSelector.maySwitch(state, timing), true, "before")
+		state = ShotSelector.stay(state)
+		expect(ShotSelector.maySwitch(state, timing), false, "just searched")
+		expect(ShotSelector.isBlocked(state, timing), true, "blockers stay faded")
+		state = run(state, { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 })
+		expect(ShotSelector.maySwitch(state, timing), true, "later")
+	end,
 	["better: a clear shot is never left"] = function()
 		expect(ShotSelector.better(0, { 0, 0 }, timing), nil, "stay")
 	end,

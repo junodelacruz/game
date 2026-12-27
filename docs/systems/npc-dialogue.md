@@ -81,6 +81,7 @@ Choosing a shot:
 - If none is clear, the best one is used and its blockers are made transparent on this client.
 - During a conversation, a shot changes only after being blocked for `blockedDelay`, and at most once per
   `minShotTime`. A clear shot is never left, so the camera does not go back and forth.
+- A search that finds nothing better also waits `minShotTime` before the next one, because it casts many rays.
 - A glide tries a straight path, then raised and sideways ones. If all are blocked, it fades what it passes through.
 
 Good to know:

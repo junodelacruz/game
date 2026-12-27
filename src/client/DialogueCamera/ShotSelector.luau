@@ -45,6 +45,11 @@ function ShotSelector.maySwitch(state: State, settings: TimingSettings): boolean
 	return ShotSelector.isBlocked(state, settings) and state.heldFor >= settings.minShotTime
 end
 
+-- After a search that found nothing better: wait as long as after a change, because searching casts many rays
+function ShotSelector.stay(state: State): State
+	return { heldFor = 0, blockedFor = state.blockedFor }
+end
+
 -- Index of the shot to change to, or nil to stay. A shot that is also blocked must be clearly better.
 -- A clear shot is never left, not even for one earlier in the list, so the camera does not go back and forth.
 function ShotSelector.better(current: number, costs: { number }, settings: TimingSettings): number?
