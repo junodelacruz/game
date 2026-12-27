@@ -52,3 +52,7 @@ A top-down, RuneScape-style dungeon crawler with plenty of grinding, where you c
 - One dungeon with two enemy types and a boss
 - Levels and a few weapon upgrades
 - Progress saves
+
+## Items
+
+- Potion of healing
