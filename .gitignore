@@ -10,3 +10,7 @@ roblox.yml
 Packages/
 ServerPackages/
 animations/
+
+# Reference art: the repo is public
+/assets/sword/reference.png
+/assets/sword/previews/compare.png
