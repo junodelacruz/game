@@ -12,6 +12,7 @@ local DialogueState = require(ReplicatedStorage.Shared.Dialogue.DialogueState)
 local Types = require(ReplicatedStorage.Shared.Dialogue.Types)
 local ClickToMove = require(script.Parent.Parent.Movement.ClickToMove)
 local DialogueView = require(script.Parent.Parent.UI.DialogueView)
+local HoverHighlight = require(script.Parent.HoverHighlight)
 local InteractionLogic = require(script.Parent.InteractionLogic)
 local NpcPicker = require(script.Parent.NpcPicker)
 local TapInput = require(script.Parent.TapInput)
@@ -163,8 +164,17 @@ local function interact(ray: Ray): boolean
 	return true
 end
 
+local function inConversation(): boolean
+	return session ~= nil and InteractionLogic.locksControls(session.mode)
+end
+
+local function pickModel(ray: Ray): Model?
+	local model = NpcPicker.pick(ray)
+	return model
+end
+
 local function onTap(ray: Ray)
-	if session and InteractionLogic.locksControls(session.mode) then
+	if inConversation() then
 		return
 	end
 	interact(ray)
@@ -194,6 +204,7 @@ function NpcInteraction.start()
 	ClickToMove.setClickClaim(interact)
 	ClickToMove.groundMoveStarted:Connect(endSession)
 	TapInput.start(onTap)
+	HoverHighlight.start(pickModel, inConversation)
 	RunService.Heartbeat:Connect(update)
 
 	-- Roblox adds PlayerModule itself, possibly after this script starts
@@ -201,7 +212,7 @@ function NpcInteraction.start()
 		local playerModule: any = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
 		local loaded = (require)(playerModule):GetControls()
 		controls = loaded
-		if session and InteractionLogic.locksControls(session.mode) then
+		if inConversation() then
 			loaded:Enable(false)
 		end
 	end)
