@@ -75,6 +75,11 @@ return {
 		assertNear(MarkerMath.copies[3].delay, 0.14, "second delay")
 		assertNear(MarkerMath.copies[3].opacity, 0.18, "second opacity")
 	end,
+	["segmentCount: the trails use fewer, and never none"] = function()
+		assertNear(MarkerMath.segmentCount(16, MarkerMath.copies[1].detail), 16, "main")
+		assertNear(MarkerMath.segmentCount(16, MarkerMath.copies[2].detail), 8, "trail")
+		assertNear(MarkerMath.segmentCount(1, 0.25), 1, "at least one")
+	end,
 	["ripple: grows and fades between 0.85 and 1.25"] = function()
 		assert(MarkerMath.ripple(0.8, 10) == nil, "too early")
 		assert(MarkerMath.ripple(1.3, 10) == nil, "too late")
