@@ -117,15 +117,16 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 ## 6. Daily loop
 
 1. `git checkout main && git pull`
-2. `git checkout -b feature/<short-name>` (or continue your branch)
-3. Open your **Test** place in Studio
-4. `rojo serve` in VS Code, then Rojo plugin > Connect
-5. Work in small steps; playtest often
-6. Run StyLua, Selene and the tests (`lune run tests/run`) before committing
-7. Commit with a clear message; push the branch
-8. Open a pull request; wait for CI to pass, then the other developer reviews
-9. After merging: open **Dev**, `git checkout main && git pull`, `rojo serve`, connect, verify, save
-10. Save or publish any Studio work before closing
+2. Find the GitHub issue for what you are about to do. If there is none, create it with labels (section 13). Assign it to yourself.
+3. `git checkout -b feature/<short-name>` (or continue your branch)
+4. Open your **Test** place in Studio
+5. `rojo serve` in VS Code, then Rojo plugin > Connect
+6. Work in small steps; playtest often
+7. Run StyLua, Selene and the tests (`lune run tests/run`) before committing
+8. Commit with a clear message; push the branch
+9. Open a pull request with `Closes #<number>` in the description; wait for CI to pass, then the other developer reviews. Merging closes the issue.
+10. After merging: open **Dev**, `git checkout main && git pull`, `rojo serve`, connect, verify, save
+11. Save or publish any Studio work before closing
 
 ---
 
@@ -133,7 +134,8 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 
 - **Branches:** `feature/<name>`, `fix/<name>`, `docs/<name>`
 - **Commits:** imperative, specific. `Add coin pickup with server validation`, not `stuff` or `fixes`.
-- **Pull requests:** describe what changed, why, and how it was tested. Link the GitHub Issue.
+- **Pull requests:** describe what changed, why, and how it was tested. Write `Closes #<number>` for each issue the pull request completes, repeating the keyword (`Closes #1, closes #2`), so GitHub closes them on merge. For an issue it only partly does, write `Part of #<number>`.
+- **Issues:** never close an issue by hand for work that has not merged. Closing by hand is for duplicates and dropped ideas: say why in a comment and close it as "not planned".
 - **Review checklist:** server validates client input; new logic has tests; no leftover debug prints; no `while true` game loops; names are clear; docs updated if behavior changed.
 - Never commit secrets (API keys, webhook URLs). Use Roblox secrets or keep them out of the repo.
 - Never force-push to `main`.
@@ -248,7 +250,15 @@ Run before any publish:
 
 ## 13. Communication
 
-- **Tasks:** GitHub Issues. One issue per feature or bug, assigned to one person.
+- **Tasks:** GitHub Issues. Every feature or bug has one issue, with a description, assigned to one person when work starts. Each issue gets these labels:
+
+| Kind     | Labels                                                                       | How many     |
+| -------- | ---------------------------------------------------------------------------- | ------------ |
+| Type     | `feature`, `bug`, `chore` (tooling, docs, cleanup)                           | Exactly one  |
+| Priority | `priority: high`, `priority: medium`, `priority: low`                        | Exactly one  |
+| Area     | `sword`, `combat`, `movement`, `camera`, `npc`, `visuals`, `tooling`         | One or more  |
+
+  The feature and bug forms add the type label; add priority and area after filing. A new area label is added to this table in the same change.
 - **Who is touching what:** say so before starting work on a system the other person owns, to avoid conflicting branches.
 - **Decisions:** anything that changes design, architecture or tooling gets a dated entry in `docs/decisions.md` with a one-line reason.
-- **Weekly check-in:** review analytics (once live), close finished issues, pick the next week's priorities.
+- **Weekly check-in:** review analytics (once live), check that open issues and their priorities are current, pick the next week's priorities.

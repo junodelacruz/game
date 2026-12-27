@@ -18,6 +18,10 @@ Studio owns the world: models, terrain, lighting, UI layout.
 - New logic ships with automated tests in the same change; keep logic in pure, testable modules (docs/WORKFLOW.md section 10)
 - Run stylua and selene on changed files before finishing
 
+## Issues
+- Every feature or bug has a GitHub issue: check for it before starting; if missing, create one with a description and type, priority and area labels (docs/WORKFLOW.md section 13)
+- The PR description has "Closes #<number>" for each issue it completes; never close by hand an issue whose work has not merged
+
 ## Working style
 - Developers are learning: explain why, keep changes small and scoped
 - Plan before editing; one feature per session
