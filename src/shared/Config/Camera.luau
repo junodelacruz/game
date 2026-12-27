@@ -1,5 +1,6 @@
 --!strict
--- Top-down follow camera tuning. Angles are in degrees, distances in studs.
+-- Top-down follow camera, and what every camera mode shares.
+-- Angles are in degrees, distances in studs, times in seconds.
 
 return {
 	pitch = 45, -- height above the ground: 0 is level, 90 is straight down
@@ -15,4 +16,17 @@ return {
 	mouseSensitivity = 0.4, -- degrees per pixel of middle mouse drag
 	touchSensitivity = 0.4, -- degrees per pixel of finger drag
 	keyRotationSpeed = 120, -- degrees per second while an arrow key is held
+
+	-- The glide between two views, used by every camera switch
+	glideTime = 0.5,
+	glideEasing = "sine" :: "sine" | "cubic", -- cubic is slower at the ends and faster in the middle
+	-- Ways around things in the path. The size of the detour, as a share of the glide's length.
+	arcRise = 0.2,
+	arcSide = 0.25,
+	pathRadius = 0.5, -- free space needed around the moving camera
+
+	-- Things in the way that are made transparent on this client
+	fadedTransparency = 0.9,
+	fadeTime = 0.15,
+	invisibleTransparency = 0.95, -- parts at least this transparent do not block a view
 }

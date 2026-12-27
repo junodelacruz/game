@@ -1,12 +1,18 @@
 --!strict
+local CameraController = require(script.Camera.CameraController)
+local LocalVisibility = require(script.Camera.LocalVisibility)
 local TopDownCamera = require(script.Camera.TopDownCamera)
 local ClickToMove = require(script.Movement.ClickToMove)
 local NoJump = require(script.Movement.NoJump)
 local NpcInteraction = require(script.Interaction.NpcInteraction)
+local DialogueCamera = require(script.DialogueCamera.DialogueCamera)
 local CustomAnimations = require(script.Animation.CustomAnimations)
 
 NoJump.start()
 CustomAnimations.start()
+LocalVisibility.start()
+CameraController.start()
 TopDownCamera.start()
 ClickToMove.start()
 NpcInteraction.start()
+DialogueCamera.start()

@@ -12,3 +12,4 @@
 - **2026-12-25:** No jumping on any device, and click-to-move never drops off ledges (replaces "jumps happen only where a path asks for one"). Height changes go through ramps and steps, so level design controls where players can go.
 - **2026-12-26:** The game has no walking, only running. The custom run fills both the `walk` and `run` slots of Roblox's `Animate` script.
 - **2026-12-26:** The dialogue box is a temporary placeholder built in code, an approved exception to "Studio owns UI layout". It stays in one module (`DialogueView`) so a Studio-built UI can replace it.
+- **2026-12-26:** One module, `CameraController`, moves the camera, and each view (top-down, dialogue, later combat) is a mode it switches between. Two systems writing the camera every frame would fight, and this gives every switch the same glide.
