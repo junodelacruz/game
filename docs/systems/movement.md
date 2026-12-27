@@ -2,7 +2,7 @@
 
 **Owner:** junodelacruz
 **Code:** `src/client/Movement/`
-**Config:** `src/shared/Config/Movement.luau`
+**Config:** `src/shared/Config/Movement.luau`, `src/shared/Config/ClickMarker.luau`
 **Studio tags:** none
 
 ## Purpose
@@ -10,7 +10,8 @@ Desktop players right-click the ground to walk there. Touch players use the defa
 
 ## How it works
 Client only. `ClickToMove` handles input and walks the route; `WorldQuery` does the raycasts and calls
-`PathfindingService`; `Marker` draws the disc. `MoveLogic` and `PathLogic` make the decisions and have the tests.
+`PathfindingService`; `Marker` draws the click marker. `MoveLogic`, `PathLogic` and `MarkerMath` hold the decisions
+and math, and have the tests.
 
 - Characters (players and NPCs), non-collidable parts and invisible layout frames do not block a click.
 - A clear, walkable straight line is walked directly. Otherwise a path is computed.
@@ -21,7 +22,9 @@ Client only. `ClickToMove` handles input and walks the route; `WorldQuery` does 
 - Holding right click keeps updating the destination; path computations are rate limited.
 - A new click cancels the current path, and results from older requests are ignored.
 - A blocked or stuck route is planned again, up to `maxRetries` times.
-- With no path, the character stops and a red marker shows briefly.
+- With no path, the character stops and the marker plays again in red.
+- The click marker is a short wind spiral on the clicked surface. It plays once and is not tied to arrival.
+  While right click is held, the running spiral follows the destination.
 - `MoveTo` is sent again before its 8-second timeout.
 
 ## Remotes

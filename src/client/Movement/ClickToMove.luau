@@ -90,7 +90,6 @@ local function clear()
 	cancel()
 	goal = nil
 	walker = nil
-	Marker.hide()
 end
 
 -- Moving to where we already are stops the humanoid
@@ -177,11 +176,11 @@ function retry(humanoid: Humanoid, root: BasePart)
 	plan(humanoid, root)
 end
 
-local function setDestination(humanoid: Humanoid, root: BasePart, point: Vector3, direct: boolean)
+local function setDestination(humanoid: Humanoid, root: BasePart, point: Vector3, direct: boolean, newClick: boolean)
 	goal = point
 	walker = humanoid
 	retries = 0
-	Marker.show(point)
+	Marker.show(point, newClick)
 
 	if direct then
 		cancel()
@@ -216,7 +215,7 @@ local function updateHeld(humanoid: Humanoid, root: BasePart)
 
 	local direct = WorldQuery.isClearLine(feetPosition(humanoid, root), point)
 	if direct or PathLogic.mayPlanWhileHeld(pending, now - plannedAt, Config) then
-		setDestination(humanoid, root, point, direct)
+		setDestination(humanoid, root, point, direct, false)
 	end
 end
 
@@ -297,7 +296,7 @@ local function onInputBegan(input: InputObject, gameProcessed: boolean)
 		-- A new click always drops the current path straight away
 		cancel()
 		halt(humanoid, root)
-		setDestination(humanoid, root, point, WorldQuery.isClearLine(feetPosition(humanoid, root), point))
+		setDestination(humanoid, root, point, WorldQuery.isClearLine(feetPosition(humanoid, root), point), true)
 	end
 end
 

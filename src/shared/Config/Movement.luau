@@ -30,9 +30,4 @@ return {
 	maxStep = 2, -- tallest rise or drop walked without pathfinding
 	directWidth = 2, -- width that must be free of walls
 	groundSampleSpacing = 2, -- how often the ground is checked along the line
-
-	markerSize = 2,
-	markerColor = { 90, 220, 255 }, -- red, green, blue
-	failedMarkerColor = { 255, 80, 80 }, -- no way to get there
-	failedMarkerTime = 1.5,
 }
