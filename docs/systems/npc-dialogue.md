@@ -24,6 +24,7 @@ both Lune and Studio.
 Client:
 
 - `NpcInteraction`: the one controller for every NPC. It holds at most one session.
+- `TapInput`: touch input only. Right clicks arrive through `ClickToMove`'s click claim.
 - `NpcPicker`: finds the NPC under a click and the places to stand next to it.
 - `InteractionLogic`: the pure decisions, with the tests.
 - `DialogueView`: a temporary placeholder box built in code. To replace it, keep `start`, `show` and `hide`.
@@ -35,9 +36,18 @@ Client:
 - The question opens within `range` and with a clear line to the NPC, so never through a wall.
 - A ground click or the thumbstick ends the approach or the question. Clicking another NPC switches to it.
 - While `talking` or `finished`, right-click movement and the thumbstick are off.
-- On touch, a short and still touch is a tap, also in the thumbstick's area. Roblox reports every touch there as
-  used by UI, so a tap on Roblox's own UI (such as chat) in that area could reach an NPC behind it.
 - Death, or removing the NPC or its tag, closes everything and turns the controls back on.
+
+### Touch (deferred)
+Mobile and touch are deferred. The code is in place but has never been run, so treat it as untested.
+Known problems, found by reading the code:
+
+- Tapping an NPC while the thumbstick is held starts an approach that is cancelled on the next frame.
+- A tap on Roblox's own UI (such as chat) inside the thumbstick's area can also reach an NPC behind it, because
+  Roblox reports every touch there as used by UI.
+- A tap that moves a few pixels may also turn the camera slightly.
+- Unverified: Roblox's touch controls may stop the walk to a tapped NPC, or interfere with locking the thumbstick.
+- Unverified: the placeholder box has not been sized or placed for phones, and overlaps the thumbstick area.
 
 ### Events
 `NpcInteraction.started` and `NpcInteraction.ended` fire with `(npcId, model)`. `started` fires on Yes, not when the

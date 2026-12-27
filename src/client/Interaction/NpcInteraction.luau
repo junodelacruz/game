@@ -6,7 +6,6 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Interaction)
 local DialogueState = require(ReplicatedStorage.Shared.Dialogue.DialogueState)
@@ -15,7 +14,7 @@ local ClickToMove = require(script.Parent.Parent.Movement.ClickToMove)
 local DialogueView = require(script.Parent.Parent.UI.DialogueView)
 local InteractionLogic = require(script.Parent.InteractionLogic)
 local NpcPicker = require(script.Parent.NpcPicker)
-local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
+local TapInput = require(script.Parent.TapInput)
 
 local NpcInteraction = {}
 
@@ -29,8 +28,6 @@ type Session = {
 	points: { Vector3 }, -- places to stand that have not been tried yet
 }
 
-type Touch = { x: number, y: number, startedAt: number }
-
 local startedEvent = Instance.new("BindableEvent")
 local endedEvent = Instance.new("BindableEvent")
 
@@ -41,7 +38,6 @@ NpcInteraction.ended = endedEvent.Event
 
 local player = Players.LocalPlayer
 local session: Session? = nil
-local touches: { [InputObject]: Touch } = {}
 -- Roblox's own control scripts, which run the thumbstick. They have no types.
 local controls: any = nil
 
@@ -167,39 +163,11 @@ local function interact(ray: Ray): boolean
 	return true
 end
 
-local function onInputBegan(input: InputObject, gameProcessed: boolean)
-	if input.UserInputType ~= Enum.UserInputType.Touch then
-		return
-	end
-	local position = input.Position
-	-- The thumbstick claims every touch in its area, so a tap on an NPC there arrives as processed
-	if gameProcessed and not ScreenUI.isOverThumbstick(position.X, position.Y) then
-		return
-	end
-	if ScreenUI.blocks(position.X, position.Y, true) then
-		return
-	end
-	touches[input] = { x = position.X, y = position.Y, startedAt = os.clock() }
-end
-
-local function onInputEnded(input: InputObject)
-	local touch = touches[input]
-	if not touch then
-		return
-	end
-	touches[input] = nil
-	if input.UserInputState == Enum.UserInputState.Cancel then
-		return
-	end
+local function onTap(ray: Ray)
 	if session and InteractionLogic.locksControls(session.mode) then
 		return
 	end
-
-	local x, y = input.Position.X, input.Position.Y
-	local camera = workspace.CurrentCamera
-	if camera and InteractionLogic.isTap(x - touch.x, y - touch.y, os.clock() - touch.startedAt, Config) then
-		interact(camera:ScreenPointToRay(x, y))
-	end
+	interact(ray)
 end
 
 -- Checked every frame, so no way of dying or removing an NPC can leave the controls locked
@@ -225,8 +193,7 @@ function NpcInteraction.start()
 	DialogueView.start(act)
 	ClickToMove.setClickClaim(interact)
 	ClickToMove.groundMoveStarted:Connect(endSession)
-	UserInputService.InputBegan:Connect(onInputBegan)
-	UserInputService.InputEnded:Connect(onInputEnded)
+	TapInput.start(onTap)
 	RunService.Heartbeat:Connect(update)
 
 	-- Roblox adds PlayerModule itself, possibly after this script starts
