@@ -3,7 +3,7 @@
 **Owner:** junodelacruz
 **Code:** `src/shared/Dialogue/`, `src/client/Interaction/`, `src/client/UI/DialogueView.luau`,
 `src/client/DialogueCamera/`, `src/client/Camera/`
-**Config:** `src/shared/Config/Npcs/<Id>.luau`, `src/shared/Config/Interaction.luau`, `src/shared/Config/Highlight.luau`,
+**Config:** `src/shared/Config/Npcs/<Id>.luau`, `src/shared/Config/Interaction.luau`,
 `src/shared/Config/DialogueCamera.luau`, `src/shared/Config/Camera.luau`
 **Studio tags:** `NPC` on the Model, with a string attribute `NpcId`
 
@@ -29,7 +29,7 @@ Client:
 - `TapInput`: touch input only. Right clicks arrive through `ClickToMove`'s click claim.
 - `NpcPicker`: finds the NPC under a click and the places to stand next to it.
 - `InteractionLogic`: the pure decisions, with the tests.
-- `HoverHighlight`: outlines what a right click would pick. See below.
+- `HoverHighlight`: finds what a right click would pick. See below.
 - `DialogueView`: a temporary placeholder box built in code. To replace it, keep `start`, `show` and `hide`.
 
 ### Interaction rules
@@ -42,15 +42,14 @@ Client:
 - Death, or removing the NPC or its tag, closes everything and turns the controls back on.
 
 ### Hover highlight
-On desktop, the NPC under the mouse is outlined. `HoverHighlight.start(pick, isSuppressed)` knows nothing about
+On desktop, the outline of the NPC under the mouse turns white. `HoverHighlight.start(pick, isSuppressed)` knows nothing about
 NPCs: `pick` returns the model under a ray. To highlight other objects later, pass a picker that also returns them.
 
 - The ray comes from `ClickToMove.pickRay` and the NPC from `NpcPicker.pick`, the same as a right click, so walls
   block it and UI hides it.
-- Nothing is outlined while `talking` or `finished`, or during a middle mouse camera drag.
-- One `Highlight` is reused: outline only, hidden behind walls. It is checked every frame, so an NPC that moves or
-  disappears under a still mouse is handled.
-- Color and transparency are in `Config/Highlight`. Roblox has no outline thickness setting.
+- Nothing counts as hovered while `talking` or `finished`, or during a middle mouse camera drag.
+- It is checked every frame, so an NPC that moves or disappears under a still mouse is handled.
+- `Outlines` draws it, and the color is in `Config/Outline`. See `docs/systems/outlines.md`.
 - There are no unit tests for it: it has no logic of its own beyond Roblox calls.
 
 ### Dialogue camera
