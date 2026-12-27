@@ -1,15 +1,17 @@
 # NPC dialogue
 
 **Owner:** junodelacruz
-**Code:** `src/shared/Dialogue/`
-**Config:** `src/shared/Config/Npcs/<Id>.luau`
-**Studio tags:** none yet
+**Code:** `src/shared/Dialogue/`, `src/client/Interaction/`, `src/client/UI/DialogueView.luau`
+**Config:** `src/shared/Config/Npcs/<Id>.luau`, `src/shared/Config/Interaction.luau`
+**Studio tags:** `NPC` on the Model, with a string attribute `NpcId`
 
 ## Purpose
-Data and logic for talking to NPCs. Adding or editing an NPC changes data only, never logic.
+Players right-click or tap an NPC, run to it and talk. Adding or editing an NPC changes data only, never logic.
 
 ## How it works
-Only the data and logic layer exists: no input, walking, camera, UI, remotes or server code yet.
+Client only: no remotes or server code. There is no dialogue camera yet.
+
+Shared data and logic:
 
 - `Types`: the shapes of definitions and states.
 - `NpcRegistry`: the explicit list of NPCs.
@@ -18,6 +20,38 @@ Only the data and logic layer exists: no input, walking, camera, UI, remotes or 
 
 Conversations are linear. These files use relative string requires and no Roblox APIs, so they load under
 both Lune and Studio.
+
+Client:
+
+- `NpcInteraction`: the one controller for every NPC. It holds at most one session.
+- `TapInput`: touch input only. Right clicks arrive through `ClickToMove`'s click claim.
+- `NpcPicker`: finds the NPC under a click and the places to stand next to it.
+- `InteractionLogic`: the pure decisions, with the tests.
+- `DialogueView`: a temporary placeholder box built in code. To replace it, keep `start`, `show` and `hide`.
+
+### Interaction rules
+- Solid parts block a click on an NPC. Characters and non-collidable parts do not.
+- The character runs to a point near the NPC, trying the nearest first, because the NPC's own body can block a path
+  to its center. If none works, it stops and nothing is shown.
+- The question opens within `range` and with a clear line to the NPC, so never through a wall.
+- A ground click or the thumbstick ends the approach or the question. Clicking another NPC switches to it.
+- While `talking` or `finished`, right-click movement and the thumbstick are off.
+- Death, or removing the NPC or its tag, closes everything and turns the controls back on.
+
+### Touch (deferred)
+Mobile and touch are deferred. The code is in place but has never been run, so treat it as untested.
+Known problems, found by reading the code:
+
+- Tapping an NPC while the thumbstick is held starts an approach that is cancelled on the next frame.
+- A tap on Roblox's own UI (such as chat) inside the thumbstick's area can also reach an NPC behind it, because
+  Roblox reports every touch there as used by UI.
+- A tap that moves a few pixels may also turn the camera slightly.
+- Unverified: Roblox's touch controls may stop the walk to a tapped NPC, or interfere with locking the thumbstick.
+- Unverified: the placeholder box has not been sized or placed for phones, and overlaps the thumbstick area.
+
+### Events
+`NpcInteraction.started` and `NpcInteraction.ended` fire with `(npcId, model)`. `started` fires on Yes, not when the
+question opens. `ended` fires once per `started`, whatever closed the conversation. Talk again fires neither.
 
 ### Adding an NPC
 1. Create `src/shared/Config/Npcs/<Id>.luau`. The file name must equal `id`.
@@ -41,8 +75,10 @@ return Smith
 
 2. Add `require("../Config/Npcs/Smith")` to the list in `NpcRegistry`. This is a list entry, not logic.
 3. Run `lune run tests/run`. It reports invalid fields, duplicate ids and unregistered files.
+4. In Studio, tag the Model `NPC` and give it a string attribute `NpcId` equal to `id`. With an unknown id the
+   client warns once and the model cannot be talked to.
 
-### Functions the client will call
+### Functions the client calls
 | Function | Returns |
 | -------- | ------- |
 | `NpcRegistry.get(id)` | The definition, or `nil` for an unknown id |
@@ -71,6 +107,3 @@ Choices, quests or rewards become new optional fields, so existing NPC files sta
 ## Remotes
 None. If a conversation ever grants something, the server must track it and validate the request itself; a
 client's dialogue state proves nothing.
-
-## Open questions
-- How will a Studio model say which NPC it is? Likely a tag plus an attribute holding the id.

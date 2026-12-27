@@ -13,7 +13,7 @@ local WorldQuery = {}
 local MAX_CHARACTERS_SKIPPED = 10
 
 -- The model with a Humanoid that contains this instance, if any (player or NPC)
-local function findCharacter(instance: Instance): Model?
+function WorldQuery.findCharacter(instance: Instance): Model?
 	local model = instance:FindFirstAncestorOfClass("Model")
 	while model do
 		if model:FindFirstChildOfClass("Humanoid") then
@@ -39,7 +39,7 @@ local function skipCharacters(params: RaycastParams, cast: () -> RaycastResult?)
 		if not result then
 			return nil
 		end
-		local character = findCharacter(result.Instance)
+		local character = WorldQuery.findCharacter(result.Instance)
 		if not character then
 			return result
 		end
@@ -48,8 +48,12 @@ local function skipCharacters(params: RaycastParams, cast: () -> RaycastResult?)
 	return nil
 end
 
-function WorldQuery.raycast(origin: Vector3, direction: Vector3): RaycastResult?
+-- The first solid thing that is not a character. ignore is one more thing to see through.
+function WorldQuery.raycast(origin: Vector3, direction: Vector3, ignore: Instance?): RaycastResult?
 	local params = newParams()
+	if ignore then
+		params:AddToFilter(ignore)
+	end
 	return skipCharacters(params, function()
 		return workspace:Raycast(origin, direction, params)
 	end)

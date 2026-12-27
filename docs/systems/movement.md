@@ -27,6 +27,19 @@ and math, and have the tests.
   While right click is held, the running spiral follows the destination.
 - `MoveTo` is sent again before its 8-second timeout.
 
+### For other systems
+`ClickToMove` knows nothing about who uses these:
+
+| Function or event | Use |
+| ----------------- | --- |
+| `moveTo(point, hasArrived, onDone)` | Walk without a marker. `hasArrived` is checked every frame and ends the walk early. `onDone` gets `arrived`, `failed` or `cancelled`, once |
+| `cancel()` | Stop the current walk |
+| `setClickEnabled(enabled)` | Turn right-click movement on or off |
+| `setClickClaim(claim)` | `claim(ray)` sees every right click on the world first. Returning true keeps that click, and holding it, from moving the character |
+| `groundMoveStarted` | Fires when a click starts a walk to the ground |
+
+A ground click cancels a `moveTo`. The thumbstick does not, so the caller must watch for it and call `cancel`.
+
 ## Remotes
 None. The character's physics is owned by its client, so the server does not take part.
 
