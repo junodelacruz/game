@@ -4,7 +4,7 @@
 "In This Town"
 
 ## UI
-- Map, interactable, click to move
+- Map, interactable, click to mo    ve
 - character customization menu
 
 ## Luck (RNG)
