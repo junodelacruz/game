@@ -1,5 +1,5 @@
 --!strict
--- The starter sword. Names here are what the server creates or looks for, and the client will use the same ones.
+-- The starter sword. The names are what the server creates or looks for, and what the client uses.
 
 return {
 	drawKey = "R", -- an Enum.KeyCode name
