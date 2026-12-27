@@ -1,15 +1,17 @@
 # NPC dialogue
 
 **Owner:** junodelacruz
-**Code:** `src/shared/Dialogue/`, `src/client/Interaction/`, `src/client/UI/DialogueView.luau`
-**Config:** `src/shared/Config/Npcs/<Id>.luau`, `src/shared/Config/Interaction.luau`, `src/shared/Config/Highlight.luau`
+**Code:** `src/shared/Dialogue/`, `src/client/Interaction/`, `src/client/UI/DialogueView.luau`,
+`src/client/DialogueCamera/`, `src/client/Camera/`
+**Config:** `src/shared/Config/Npcs/<Id>.luau`, `src/shared/Config/Interaction.luau`, `src/shared/Config/Highlight.luau`,
+`src/shared/Config/DialogueCamera.luau`, `src/shared/Config/Camera.luau`
 **Studio tags:** `NPC` on the Model, with a string attribute `NpcId`
 
 ## Purpose
 Players right-click or tap an NPC, run to it and talk. Adding or editing an NPC changes data only, never logic.
 
 ## How it works
-Client only: no remotes or server code. There is no dialogue camera yet.
+Client only: no remotes or server code.
 
 Shared data and logic:
 
@@ -50,6 +52,45 @@ NPCs: `pick` returns the model under a ray. To highlight other objects later, pa
   disappears under a still mouse is handled.
 - Color and transparency are in `Config/Highlight`. Roblox has no outline thickness setting.
 - There are no unit tests for it: it has no logic of its own beyond Roblox calls.
+
+### Dialogue camera
+`DialogueCamera` listens to `started` and `ended` and knows no dialogue rules. The camera glides to an
+over-the-shoulder shot and back to the top-down view, which keeps its yaw and zoom.
+
+Camera, shared by all modes (`src/client/Camera/`):
+
+- `CameraController`: the only code that moves the camera. Each mode is registered with an `update` function that
+  returns the view it wants, and `setMode` glides to it from wherever the camera is. A new mode, such as combat,
+  registers the same way.
+- `GlideLogic`: pure easing, angles and glide paths, with tests.
+- `ViewProbe`: finds everything visible between two points.
+- `LocalVisibility`: hides and fades on this client. Callers name what is hidden right now, and everything else is
+  restored, so a missed event cannot leave something hidden.
+
+Conversation (`src/client/DialogueCamera/`):
+
+- `ShotFraming`: pure geometry of the shots and what is on screen, with tests that use the real config.
+- `ShotSelector`: pure rules for choosing and changing shots, with tests.
+- `Facing`: turns the player and NPC toward each other, and the NPC back.
+
+Choosing a shot:
+
+- Shots are tried in the order of `shots` in the config, over the right shoulder and then the left. The first that
+  shows both characters without a blocker is used.
+- Heads, chests and shoulders must be clear and above the dialogue box. Legs may be behind the box or a counter.
+- If none is clear, the best one is used and its blockers are made transparent on this client.
+- During a conversation, a shot changes only after being blocked for `blockedDelay`, and at most once per
+  `minShotTime`. A clear shot is never left, so the camera does not go back and forth.
+- A search that finds nothing better also waits `minShotTime` before the next one, because it casts many rays.
+- A glide tries a straight path, then raised and sideways ones. If all are blocked, it fades what it passes through.
+
+Good to know:
+
+- Other players see the player turn, because each client controls its own character. Only the NPC's turn is local.
+- Chat bubbles are off during a conversation, or they would float above hidden players. The chat window still works.
+- `dialogueBoxHeight` must match the box in `DialogueView`. Update it when the box is replaced.
+- Terrain cannot be made transparent, so a shot blocked by it is a last resort.
+- Visible parts with `CanQuery` off cannot be detected. Leave it on for anything large enough to block a view.
 
 ### Touch (deferred)
 Mobile and touch are deferred. The code is in place but has never been run, so treat it as untested.

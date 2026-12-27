@@ -13,12 +13,13 @@ local Marker = {}
 
 -- Room for the line thickness beyond the outer radius
 local SIZE = Config.outerRadius * 2.2
--- A CanvasGroup cannot be sharper than 1024 pixels across
-local PIXELS_PER_STUD = math.min(100, math.floor(1024 / SIZE))
+-- Sharper costs more, because each CanvasGroup is redrawn every frame. It cannot exceed 1024 pixels across
+local PIXELS_PER_STUD = math.min(Config.pixelsPerStud, math.floor(1024 / SIZE))
 
 type Copy = {
 	group: CanvasGroup,
 	segments: { Frame },
+	count: number, -- segments in each crescent
 }
 
 type Effect = {
@@ -114,10 +115,11 @@ local function createEffect(color: Color3): Effect
 		group.Parent = gui
 
 		local segments = {}
-		for _ = 1, MarkerMath.crescents * Config.segments do
+		local count = MarkerMath.segmentCount(Config.segments, MarkerMath.copies[index].detail)
+		for _ = 1, MarkerMath.crescents * count do
 			table.insert(segments, roundFrame(group))
 		end
-		table.insert(copies, { group = group, segments = segments })
+		table.insert(copies, { group = group, segments = segments, count = count })
 	end
 
 	local ring = roundFrame(gui)
@@ -151,8 +153,8 @@ local function drawCopy(copy: Copy, p: number, opacity: number, color: Color3)
 	local middle = SIZE / 2
 	local next = 1
 	for crescent = 1, MarkerMath.crescents do
-		for index = 1, Config.segments do
-			local segment = MarkerMath.segment(state, crescent, index, Config.segments)
+		for index = 1, copy.count do
+			local segment = MarkerMath.segment(state, crescent, index, copy.count)
 			local frame = copy.segments[next]
 			frame.Position =
 				UDim2.fromOffset((middle + segment.x) * PIXELS_PER_STUD, (middle + segment.y) * PIXELS_PER_STUD)

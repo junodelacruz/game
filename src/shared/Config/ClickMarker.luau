@@ -7,5 +7,6 @@ return {
 	color = { 30, 155, 233 }, -- red, green, blue
 	failedColor = { 229, 72, 77 }, -- no way to get there
 	surfaceOffset = 0.05, -- gap above the clicked surface, so it does not flicker or clip
-	segments = 24, -- straight pieces in each crescent
+	segments = 16, -- straight pieces in each crescent; fewer is cheaper
+	pixelsPerStud = 70, -- sharpness; lower is cheaper
 }

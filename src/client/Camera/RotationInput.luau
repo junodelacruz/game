@@ -12,6 +12,7 @@ local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
 
 local RotationInput = {}
 
+local enabled = true
 local mouseDragging = false
 -- The one finger that is turning the camera, and where it was last
 local touch: InputObject? = nil
@@ -26,7 +27,7 @@ local function endMouseDrag()
 end
 
 local function onInputBegan(input: InputObject, gameProcessed: boolean)
-	if gameProcessed then
+	if gameProcessed or not enabled then
 		return
 	end
 
@@ -91,6 +92,18 @@ function RotationInput.start()
 	UserInputService.InputEnded:Connect(onInputEnded)
 end
 
+-- Off during conversations. Ends a drag in progress, which also frees the cursor.
+function RotationInput.setEnabled(value: boolean)
+	enabled = value
+	if not enabled then
+		if mouseDragging then
+			endMouseDrag()
+		end
+		touch = nil
+		pending = 0
+	end
+end
+
 -- True while a middle mouse drag is turning the camera
 function RotationInput.isDragging(): boolean
 	return mouseDragging
@@ -98,6 +111,9 @@ end
 
 -- Call once per frame. Returns how far to turn the camera this frame.
 function RotationInput.step(deltaTime: number): number
+	if not enabled then
+		return 0
+	end
 	if mouseDragging then
 		-- The release event can be missed, for example if the window loses focus
 		if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton3) then

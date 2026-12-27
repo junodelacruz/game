@@ -34,10 +34,11 @@ local MarkerMath = {}
 
 MarkerMath.crescents = 3
 -- The main spiral, then two trailing copies of it
+-- detail is the share of the segments drawn: the faint copies need fewer
 MarkerMath.copies = {
-	{ delay = 0, opacity = 1 },
-	{ delay = 0.07, opacity = 0.35 },
-	{ delay = 0.14, opacity = 0.18 },
+	{ delay = 0, opacity = 1, detail = 1 },
+	{ delay = 0.07, opacity = 0.35, detail = 0.5 },
+	{ delay = 0.14, opacity = 0.18, detail = 0.5 },
 }
 -- Progress at which everything has disappeared
 MarkerMath.finish = RIPPLE_END
@@ -55,6 +56,11 @@ function MarkerMath.state(p: number, outerRadius: number): State
 		arc = 109 - 29 * e,
 		thickness = 0.16 * outerRadius * (1 - 0.6 * e),
 	}
+end
+
+-- Straight pieces in each crescent of a copy
+function MarkerMath.segmentCount(segments: number, detail: number): number
+	return math.max(1, math.floor(segments * detail + 0.5))
 end
 
 -- 0 outside the animation, with a fade at each end
