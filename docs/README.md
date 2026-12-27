@@ -7,3 +7,4 @@
 - systems/: one file per major system; README.md holds the template
   - systems/npc-dialogue.md: NPC definitions, dialogue states, how to add an NPC, dialogue camera and camera modes
   - systems/outlines.md: ink outlines, the `Outlined` tag, the limit and performance
+  - systems/sword.md: carrying, drawing and sheathing the sword, its template and remotes
