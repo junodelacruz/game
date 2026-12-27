@@ -18,8 +18,8 @@ return {
 	keyRotationSpeed = 120, -- degrees per second while an arrow key is held
 
 	-- The glide between two views, used by every camera switch
-	glideTime = 0.5,
-	glideEasing = "sine" :: "sine" | "cubic", -- cubic is slower at the ends and faster in the middle
+	glideTime = 0.75,
+	glideEasing = "cubic" :: "sine" | "cubic", -- sine is gentler: less slow at the ends, less fast in the middle
 	-- Ways around things in the path. The size of the detour, as a share of the glide's length.
 	arcRise = 0.2,
 	arcSide = 0.25,
