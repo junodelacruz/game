@@ -11,7 +11,7 @@
 Players right-click or tap an NPC, run to it and talk. Adding or editing an NPC changes data only, never logic.
 
 ## How it works
-Client only: no remotes or server code.
+Client only: dialogue has no remotes or server code of its own.
 
 Shared data and logic:
 
@@ -105,6 +105,7 @@ Known problems, found by reading the code:
 ### Events
 `NpcInteraction.started` and `NpcInteraction.ended` fire with `(npcId, model)`. `started` fires on Yes, not when the
 question opens. `ended` fires once per `started`, whatever closed the conversation. Talk again fires neither.
+`DialogueCamera` and `SwordInput` listen to them.
 
 ### Adding an NPC
 1. Create `src/shared/Config/Npcs/<Id>.luau`. The file name must equal `id`.
@@ -158,5 +159,6 @@ Choices, quests or rewards become new optional fields, so existing NPC files sta
 `Types` and to the allowed field lists in `NpcValidator`, which rejects unknown fields to catch typos.
 
 ## Remotes
-None. If a conversation ever grants something, the server must track it and validate the request itself; a
+None for dialogue itself. `SwordInput` tells the server when a conversation starts and ends, so the sword is
+sheathed; see `docs/systems/sword.md`. The server takes that on trust. If a conversation ever grants something, the server must track it and validate the request itself; a
 client's dialogue state proves nothing.

@@ -3,12 +3,12 @@
 -- It only reports changes in yaw (degrees). The math lives in CameraMath.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Camera)
 local CameraMath = require(script.Parent.CameraMath)
 local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
+local Typing = require(script.Parent.Parent.UI.Typing)
 
 local RotationInput = {}
 
@@ -63,16 +63,10 @@ local function onInputEnded(input: InputObject)
 	end
 end
 
-local function isTyping(): boolean
-	-- GetFocusedTextBox does not report Roblox's own text boxes, so ask the chat bar separately
-	local chatBar = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
-	return UserInputService:GetFocusedTextBox() ~= nil or (chatBar ~= nil and chatBar.IsFocused)
-end
-
 -- -1 for left, 1 for right, 0 for neither or both
 local function keyDirection(): number
 	-- Arrows move the text cursor while typing
-	if isTyping() then
+	if Typing.isTyping() then
 		return 0
 	end
 

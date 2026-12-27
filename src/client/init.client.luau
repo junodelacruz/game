@@ -8,6 +8,7 @@ local NpcInteraction = require(script.Interaction.NpcInteraction)
 local DialogueCamera = require(script.DialogueCamera.DialogueCamera)
 local Outlines = require(script.Outline.Outlines)
 local CustomAnimations = require(script.Animation.CustomAnimations)
+local SwordInput = require(script.Sword.SwordInput)
 
 NoJump.start()
 CustomAnimations.start()
@@ -18,3 +19,4 @@ TopDownCamera.start()
 ClickToMove.start()
 NpcInteraction.start()
 DialogueCamera.start()
+SwordInput.start() -- last: it waits for the server's remotes

@@ -1,17 +1,19 @@
 # Sword
 
 **Owner:** junodelacruz
-**Code:** `src/server/Sword/`
+**Code:** `src/server/Sword/`, `src/client/Sword/`
 **Config:** `src/shared/Config/Sword.luau`
 **Studio tags:** `SwordTemplate` on the sword MeshPart in `ServerStorage`
 
 ## Purpose
-Every character carries a sword on its back and can draw it into the right hand. Server side only so far: there is
-no key, animation, combat or pickup yet.
+Every character carries a sword on its back and can draw it into the right hand with the draw key. There is no
+animation, combat or pickup yet, and no touch button.
 
 ## How it works
 - `SwordState`: the pure rules, with the tests.
 - `SwordService`: clones the template into the character and moves one `Motor6D` between two places.
+- `SwordInput` (client): the draw key, and telling the server when a conversation starts and ends.
+- `SwordInputLogic` (client): the pure decision for the draw key, with the tests.
 
 | Sword is | Body attachment | Sword attachment |
 | -------- | --------------- | ---------------- |
@@ -30,6 +32,11 @@ The `Motor6D` is the sword's own joint. The character's `AnimationConstraint` jo
 - Entering dialogue sheathes. Leaving it does not draw again.
 - A respawned character starts sheathed and not in dialogue.
 - Drawing does not depend on combat or noncombat mode.
+
+### Draw key
+`drawKey` in the config (R), bound with the Input Action System. It sends `SetDrawn` with the opposite of the
+character's `SwordDrawn`. Nothing is sent while typing, in a conversation or before the character has a sword. A
+conversation is from `NpcInteraction.started` to `ended`, so the key still works while the question is open.
 
 ## Studio setup
 Each place needs its own template.
@@ -57,5 +64,8 @@ In `ReplicatedStorage.SwordRemotes`, created by the server.
 `SetInDialogue` is taken on trust: a client that never sends it can draw while talking. That only affects looks
 today. Anything that depends on it later must track dialogue on the server.
 
-## Next
-The client must send `SetDrawn` on the draw key and `SetInDialogue` when a conversation starts and ends.
+## Known issues
+Seen in a playtest, to fix with the draw and carry animations:
+
+- Running with the sword sheathed, the lower blade sinks into the hips and legs. Standing still looks clean.
+- Standing with the sword drawn, the end of the handle is close to the hip and can touch it.
