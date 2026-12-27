@@ -73,7 +73,7 @@ local function feetPosition(humanoid: Humanoid, root: BasePart): Vector3
 end
 
 -- The ray under the mouse, or nil over UI
-local function pickRay(): Ray?
+function ClickToMove.pickRay(): Ray?
 	local camera = workspace.CurrentCamera
 	local mouse = UserInputService:GetMouseLocation()
 	-- Mouse coordinates include the top bar; GUI coordinates do not
@@ -87,7 +87,7 @@ end
 
 -- The ground point under the mouse, or nil for sky and UI
 local function pickPoint(): Vector3?
-	local ray = pickRay()
+	local ray = ClickToMove.pickRay()
 	if not ray then
 		return nil
 	end
@@ -349,7 +349,7 @@ local function onInputBegan(input: InputObject, gameProcessed: boolean)
 	if not humanoid or not root then
 		return
 	end
-	local ray = pickRay()
+	local ray = ClickToMove.pickRay()
 	if ray and clickClaim and clickClaim(ray) then
 		ignoredPress = true
 		return

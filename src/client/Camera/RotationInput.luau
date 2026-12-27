@@ -91,6 +91,11 @@ function RotationInput.start()
 	UserInputService.InputEnded:Connect(onInputEnded)
 end
 
+-- True while a middle mouse drag is turning the camera
+function RotationInput.isDragging(): boolean
+	return mouseDragging
+end
+
 -- Call once per frame. Returns how far to turn the camera this frame.
 function RotationInput.step(deltaTime: number): number
 	if mouseDragging then

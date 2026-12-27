@@ -2,7 +2,7 @@
 
 **Owner:** junodelacruz
 **Code:** `src/shared/Dialogue/`, `src/client/Interaction/`, `src/client/UI/DialogueView.luau`
-**Config:** `src/shared/Config/Npcs/<Id>.luau`, `src/shared/Config/Interaction.luau`
+**Config:** `src/shared/Config/Npcs/<Id>.luau`, `src/shared/Config/Interaction.luau`, `src/shared/Config/Highlight.luau`
 **Studio tags:** `NPC` on the Model, with a string attribute `NpcId`
 
 ## Purpose
@@ -27,6 +27,7 @@ Client:
 - `TapInput`: touch input only. Right clicks arrive through `ClickToMove`'s click claim.
 - `NpcPicker`: finds the NPC under a click and the places to stand next to it.
 - `InteractionLogic`: the pure decisions, with the tests.
+- `HoverHighlight`: outlines what a right click would pick. See below.
 - `DialogueView`: a temporary placeholder box built in code. To replace it, keep `start`, `show` and `hide`.
 
 ### Interaction rules
@@ -37,6 +38,18 @@ Client:
 - A ground click or the thumbstick ends the approach or the question. Clicking another NPC switches to it.
 - While `talking` or `finished`, right-click movement and the thumbstick are off.
 - Death, or removing the NPC or its tag, closes everything and turns the controls back on.
+
+### Hover highlight
+On desktop, the NPC under the mouse is outlined. `HoverHighlight.start(pick, isSuppressed)` knows nothing about
+NPCs: `pick` returns the model under a ray. To highlight other objects later, pass a picker that also returns them.
+
+- The ray comes from `ClickToMove.pickRay` and the NPC from `NpcPicker.pick`, the same as a right click, so walls
+  block it and UI hides it.
+- Nothing is outlined while `talking` or `finished`, or during a middle mouse camera drag.
+- One `Highlight` is reused: outline only, hidden behind walls. It is checked every frame, so an NPC that moves or
+  disappears under a still mouse is handled.
+- Color and transparency are in `Config/Highlight`. Roblox has no outline thickness setting.
+- There are no unit tests for it: it has no logic of its own beyond Roblox calls.
 
 ### Touch (deferred)
 Mobile and touch are deferred. The code is in place but has never been run, so treat it as untested.
