@@ -20,9 +20,27 @@ local WorldQuery = require(script.Parent.WorldQuery)
 
 local ClickToMove = {}
 
+export type MoveResult = "arrived" | "failed" | "cancelled"
+
+-- A walk another system asked for through moveTo
+type Request = {
+	hasArrived: () -> boolean,
+	onDone: (MoveResult) -> (),
+}
+
+local groundMoveEvent = Instance.new("BindableEvent")
+
+-- Fires when a click starts a walk to the ground, not for moveTo
+ClickToMove.groundMoveStarted = groundMoveEvent.Event
+
 local player = Players.LocalPlayer
 
 local holding = false
+local clickEnabled = true
+-- Right click is down but does not steer: another system claimed the click, or clicking is off
+local ignoredPress = false
+local clickClaim: ((Ray) -> boolean)? = nil
+local request: Request? = nil
 -- The humanoid that was told to move, so a respawn cancels the walk
 local walker: Humanoid? = nil
 local goal: Vector3? = nil
@@ -54,8 +72,8 @@ local function feetPosition(humanoid: Humanoid, root: BasePart): Vector3
 	return root.Position - Vector3.new(0, root.Size.Y / 2 + legs, 0)
 end
 
--- The ground point under the mouse, or nil for sky and UI
-local function pickPoint(): Vector3?
+-- The ray under the mouse, or nil over UI
+local function pickRay(): Ray?
 	local camera = workspace.CurrentCamera
 	local mouse = UserInputService:GetMouseLocation()
 	-- Mouse coordinates include the top bar; GUI coordinates do not
@@ -64,7 +82,15 @@ local function pickPoint(): Vector3?
 		return nil
 	end
 
-	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+	return camera:ViewportPointToRay(mouse.X, mouse.Y)
+end
+
+-- The ground point under the mouse, or nil for sky and UI
+local function pickPoint(): Vector3?
+	local ray = pickRay()
+	if not ray then
+		return nil
+	end
 	local result = WorldQuery.raycast(ray.Origin, ray.Direction * Config.rayLength)
 	return result and result.Position
 end
@@ -85,11 +111,21 @@ local function cancel()
 	stopRoute()
 end
 
--- Forget the walk without touching the humanoid
-local function clear()
+-- Forget the walk without touching the humanoid, and tell whoever asked for it how it ended.
+-- The callback runs last because it may start another walk.
+local function finish(result: MoveResult)
 	cancel()
 	goal = nil
 	walker = nil
+	local finished = request
+	request = nil
+	if finished then
+		finished.onDone(result)
+	end
+end
+
+local function clear()
+	finish("cancelled")
 end
 
 -- Moving to where we already are stops the humanoid
@@ -100,7 +136,9 @@ end
 local function giveUp(humanoid: Humanoid, root: BasePart)
 	cancel()
 	halt(humanoid, root)
-	if goal then
+	if request then
+		finish("failed")
+	elseif goal then
 		Marker.showFailed(goal)
 	end
 end
@@ -133,13 +171,13 @@ local function plan(humanoid: Humanoid, root: BasePart)
 	end
 
 	latestRequest += 1
-	local request = latestRequest
+	local pathRequest = latestRequest
 	pending = true
 	plannedAt = os.clock()
 
 	task.spawn(function()
 		local path, newRoute = WorldQuery.computePath(root.Position, feetPosition(humanoid, root), target)
-		if not PathLogic.isCurrent(request, latestRequest) then
+		if not PathLogic.isCurrent(pathRequest, latestRequest) then
 			return
 		end
 		pending = false
@@ -176,11 +214,10 @@ function retry(humanoid: Humanoid, root: BasePart)
 	plan(humanoid, root)
 end
 
-local function setDestination(humanoid: Humanoid, root: BasePart, point: Vector3, direct: boolean, newClick: boolean)
+local function walkTo(humanoid: Humanoid, root: BasePart, point: Vector3, direct: boolean)
 	goal = point
 	walker = humanoid
 	retries = 0
-	Marker.show(point, newClick)
 
 	if direct then
 		cancel()
@@ -188,6 +225,11 @@ local function setDestination(humanoid: Humanoid, root: BasePart, point: Vector3
 	else
 		plan(humanoid, root)
 	end
+end
+
+local function setDestination(humanoid: Humanoid, root: BasePart, point: Vector3, direct: boolean, newClick: boolean)
+	Marker.show(point, newClick)
+	walkTo(humanoid, root, point, direct)
 end
 
 local function updateHeld(humanoid: Humanoid, root: BasePart)
@@ -220,6 +262,12 @@ local function updateHeld(humanoid: Humanoid, root: BasePart)
 end
 
 local function updateRoute(humanoid: Humanoid, root: BasePart)
+	if request and request.hasArrived() then
+		halt(humanoid, root)
+		finish("arrived")
+		return
+	end
+
 	local currentRoute = route
 	if not currentRoute then
 		return
@@ -249,7 +297,8 @@ local function updateRoute(humanoid: Humanoid, root: BasePart)
 	elseif pending then
 		return -- a new route is coming, so do not end or retry the old one
 	elseif action == "arrived" and last then
-		clear()
+		-- A request that got here is not satisfied, or the check above would have ended it
+		finish(if request then "failed" else "arrived")
 	elseif action == "stalled" or (action == "arrived" and now - current.progressAt >= Config.stallTime) then
 		-- The second case is standing under or over a waypoint without reaching it
 		retry(humanoid, root)
@@ -258,8 +307,9 @@ end
 
 local function update()
 	-- The release event can be missed, for example if the window loses focus
-	if holding and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+	if (holding or ignoredPress) and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
 		holding = false
+		ignoredPress = false
 	end
 
 	local humanoid, root = getCharacterParts()
@@ -271,12 +321,14 @@ local function update()
 		clear()
 	end
 
-	if holding then
+	if holding or ignoredPress then
 		-- The default camera locks the cursor on right drag; unlock it so it can steer.
 		-- Except during a middle drag, where the camera needs it locked
 		if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton3) then
 			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		end
+	end
+	if holding then
 		updateHeld(humanoid, root)
 	end
 
@@ -288,14 +340,29 @@ local function onInputBegan(input: InputObject, gameProcessed: boolean)
 		return
 	end
 
+	if not clickEnabled then
+		ignoredPress = true
+		return
+	end
+
 	local humanoid, root = getCharacterParts()
+	if not humanoid or not root then
+		return
+	end
+	local ray = pickRay()
+	if ray and clickClaim and clickClaim(ray) then
+		ignoredPress = true
+		return
+	end
+
 	local point = pickPoint()
-	if humanoid and root and point then
+	if point then
 		holding = true
 		checkedAt = os.clock()
 		-- A new click always drops the current path straight away
-		cancel()
+		clear()
 		halt(humanoid, root)
+		groundMoveEvent:Fire()
 		setDestination(humanoid, root, point, WorldQuery.isClearLine(feetPosition(humanoid, root), point), true)
 	end
 end
@@ -303,15 +370,57 @@ end
 local function onInputEnded(input: InputObject)
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		holding = false
+		ignoredPress = false
 	end
 end
 
--- On a touchscreen laptop the thumbstick takes over, so drop the clicked destination
+-- On a touchscreen laptop the thumbstick takes over, so drop the clicked destination.
+-- Walks from moveTo can be started by touch, so whoever asked for them decides when to cancel.
 local function onLastInputTypeChanged(inputType: Enum.UserInputType)
 	if inputType == Enum.UserInputType.Touch then
 		holding = false
-		clear()
+		if not request then
+			clear()
+		end
 	end
+end
+
+-- Walk to a point without a marker. hasArrived is checked every frame and can end the walk early;
+-- reaching the point while it is still false counts as failed. onDone is called exactly once.
+function ClickToMove.moveTo(point: Vector3, hasArrived: () -> boolean, onDone: (MoveResult) -> ())
+	holding = false
+	clear()
+	local humanoid, root = getCharacterParts()
+	if not humanoid or not root then
+		onDone("failed")
+		return
+	end
+	halt(humanoid, root)
+	request = { hasArrived = hasArrived, onDone = onDone }
+	walkTo(humanoid, root, point, WorldQuery.isClearLine(feetPosition(humanoid, root), point))
+end
+
+-- Stop whatever walk is going on
+function ClickToMove.cancel()
+	holding = false
+	local humanoid, root = getCharacterParts()
+	if humanoid and root and walker then
+		halt(humanoid, root)
+	end
+	clear()
+end
+
+-- Turns right-click movement on or off. moveTo works either way.
+function ClickToMove.setClickEnabled(enabled: boolean)
+	clickEnabled = enabled
+	if not enabled then
+		ClickToMove.cancel()
+	end
+end
+
+-- The function gets every right click on the world first. Returning true keeps it from moving the character.
+function ClickToMove.setClickClaim(claim: (Ray) -> boolean)
+	clickClaim = claim
 end
 
 function ClickToMove.start()

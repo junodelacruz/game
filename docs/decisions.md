@@ -11,3 +11,4 @@
 - **2026-12-25:** Everyone spawns as one `StarterCharacter` model instead of their Roblox avatar. The model stays in the place file (Studio owns it); a server startup check warns when it is missing something, because git cannot review it.
 - **2026-12-25:** No jumping on any device, and click-to-move never drops off ledges (replaces "jumps happen only where a path asks for one"). Height changes go through ramps and steps, so level design controls where players can go.
 - **2026-12-26:** The game has no walking, only running. The custom run fills both the `walk` and `run` slots of Roblox's `Animate` script.
+- **2026-12-26:** The dialogue box is a temporary placeholder built in code, an approved exception to "Studio owns UI layout". It stays in one module (`DialogueView`) so a Studio-built UI can replace it.
