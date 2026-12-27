@@ -3,6 +3,7 @@
 
 ## Why
 
+<!-- Required: one "Closes #<number>" per issue this completes ("Part of #<number>" if it only does part). No issue yet? Create one first. -->
 Closes #
 
 ## How it was tested
