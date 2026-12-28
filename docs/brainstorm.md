@@ -55,6 +55,7 @@ A top-down, RuneScape-style dungeon crawler with plenty of grinding, where you c
 - Entering combat switches from top-down click-to-move to third person with WASD and mouse look
 - The camera returns to top-down a few seconds after combat ends
 - The character faces the way it moves, and toward the camera when attacking
+- Add a camera mode, with a free camera to take pictures.
 
 ### Attacks and abilities
 - Proposed: attacks are a short arc where the camera faces, with no lock-on
