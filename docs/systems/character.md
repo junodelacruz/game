@@ -33,14 +33,19 @@ ids in Studio has no effect. Each animation must be published under the group th
 
 Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
 
-### Sword idle
-`SwordIdle` plays `swordIdle` from the config as its own track, over the idle, while the character attribute
-`SwordDrawn` is true and the character stands still. It fades out on sheathing, moving, jumping, sitting and dying.
-`SwordIdleLogic` holds the rule and has the tests. Each client plays it on its own character and Roblox shows it to
-the others. Running with the sword drawn still uses the normal run.
+### Sword idle and run
+With the sword drawn (character attribute `SwordDrawn`), `SwordAnimation` plays one of two tracks of its own over
+`Animate`'s: `swordIdle` while the character stands still, `swordRun` while it moves faster than
+`swordMovingSpeed`. Both fade out on sheathing, jumping, falling, climbing, swimming, sitting and dying.
+`SwordAnimationLogic` holds the rules and has the tests. Each client plays them on its own character and Roblox
+shows them to the others.
+
+They are separate tracks because swapping the ids in `Animate` means restarting it, which stops every track and
+makes the character pop.
 
 **Run speed:** `Animate` speeds the run up with the character, so the feet match the ground at any `WalkSpeed`
 of 12.8 or more. Below that they slide. Changing `HipHeight` without resizing the legs also makes them slide.
+`SwordAnimation` sets the sword run's speed the same way: `speed / 16 * 1.25 / (HipHeight / 2)`.
 
 To make or change an animation, use the `blender-animation` skill in `.claude/skills/`.
 
