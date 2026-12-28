@@ -3,16 +3,17 @@ A run gets a floor scrolling at its own speed (sliding feet show up); anything e
 Run: blender --background --factory-startup run_v6.blend --python render.py [-- front|side|game]
 Name one view to render only that, so the three can run side by side. No name = all."""
 import bpy, json, os, sys
-from mathutils import Vector
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); sys.dont_write_bytecode = True
 import render_common as rc
 sc = bpy.context.scene
 V = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
 R = os.path.join(os.path.dirname(bpy.data.filepath), "renders", f"frames_{V}"); os.makedirs(R, exist_ok=True)
 front, game = rc.setup(); rc.solid_skin()
-c = bpy.data.cameras.new("CamSide"); c.type = "ORTHO"; c.ortho_scale = 7.6; c.clip_end = 500
-side = bpy.data.objects.new("CamSide", c); sc.collection.objects.link(side)
-side.location = Vector((40, 0, 6.5)); rc._look(side, Vector((0, 0, .55)))      # character's left, facing screen left; slightly raised to show the floor
+held = bool(sc.get("sword"))
+side = rc.side_camera(right=held)
+if held:
+    import sword; sword.attach()
+    front.data.ortho_scale, side.data.ortho_scale = 8.5, 10                    # room for the blade
 N = sc.frame_end; run = "run_cycle" in sc
 step = 1 if N <= 60 else 2                                                      # long, slow loops: every 2nd frame is enough
 nt = bpy.data.materials["RenderFloor"].node_tree

@@ -9,6 +9,10 @@
 - Renders need `render_common.solid_skin()`, or the head is invisible.
 - `render_common.py` copies its game camera from `src/shared/Config/Camera.luau`. Compare them before rendering.
 
+## Sword
+- `sword.py` holds copies of `RightGripAttachment`, `GripAttachment` and the mesh's size and origin from Studio. If the sword model or an attachment moves, update them and `docs/systems/sword.md` together.
+- At rest the blade points straight forward with the cutting edge down.
+
 ## How `Animate` plays movement
 - Playback speed is `speed / 16 * 1.25 / height scale`, where height scale is `HipHeight / 2`. At `WalkSpeed` 16 and `HipHeight` 2 the clip plays 1.25x faster than authored.
 - So planted feet must move at **12.8 studs/s in the clip**, whatever `WalkSpeed` is: playback scales with it. This is `GROUND_SPEED` in `make_run.py`.
