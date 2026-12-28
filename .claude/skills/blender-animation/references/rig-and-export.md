@@ -14,7 +14,7 @@
 - At rest the blade points straight forward with the cutting edge down.
 
 ## How `Animate` plays movement
-- Playback speed is `speed / 16 * 1.25 / height scale`, where height scale is `HipHeight / 2`. At `WalkSpeed` 16 and `HipHeight` 2 the clip plays 1.25x faster than authored.
+- Playback speed is `speed / 16 * 1.25 / height scale`, where height scale is `HipHeight / 2`. At the game's `WalkSpeed` 20 and `HipHeight` 2 the clip plays 1.5625x faster than authored. Previews use this speed (`WALK_SPEED` in `contact_sheet.py`).
 - So planted feet must move at **12.8 studs/s in the clip**, whatever `WalkSpeed` is: playback scales with it. This is `GROUND_SPEED` in `make_run.py`.
 - Below 12.8 studs/s, walk and run blend at 1x and feet slide. That is only noticeable while starting and stopping, unless `WalkSpeed` itself is below 12.8.
 - The walk and run slots both hold the run, because the game has no walking.

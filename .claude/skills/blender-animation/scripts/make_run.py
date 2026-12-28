@@ -1,7 +1,7 @@
-"""Build the in-place run loop. The values below are the approved run (v5). Refuses to overwrite unless "--force" is given.
-Run: blender --background --factory-startup rig_working.blend --python make_run.py -- <folder>/run_v6.blend [--force]
+"""Build the in-place run loop. The values below are the approved run (v9). Refuses to overwrite unless "--force" is given.
+Run: blender --background --factory-startup rig_working.blend --python make_run.py -- <folder>/run_v10.blend [--force]
 
-Timing: Roblox's Animate script plays the run at speed / 16 * 1.25, so at WalkSpeed 16 the clip runs 1.25x faster
+Timing: Roblox's Animate script plays the run at speed / 16 * 1.25, so at WalkSpeed 20 the clip runs 1.5625x faster
 than authored. The feet are therefore built for 12.8 studs/s, which matches the ground at any WalkSpeed above that.
 Left foot is planted on frames 0..CONTACT, the right foot half a cycle later. Frame N repeats frame 0.
 
@@ -14,26 +14,27 @@ from mathutils import Matrix, Quaternion, Vector
 
 # ============================== TUNING VALUES ==============================
 FPS = 30
-CYCLE = 32              # frames for two steps (must be even). More = longer, floatier strides
+CYCLE = 30              # frames for two steps (must be even). More = longer, floatier strides
 CONTACT = 6             # frames each foot is planted
 GROUND_SPEED = 12.8     # studs/s in the clip = 16 / 1.25, whatever WalkSpeed is
 
-SNAP = 2.0              # 0.1 = even swing, higher = holds the wide split longer, then switches faster
+SNAP = 1.0              # 0.1 = even swing, higher = holds the wide split longer, then switches faster
 
 # --- Body ---
 HIP_DROP = 0.18         # average hip height below rest: more = softer knees
 BOUNCE = 0.50           # total up/down travel, lowest mid-contact, highest in the air
 HIP_SHIFT = 0.0         # side-to-side travel
 HIP_ROLL = 0.0          # side-to-side tilt
-HIP_LEAN = 16.0          # forward lean of the hips
-HIP_TWIST = 3.0         # hips turn with the leading leg
-CHEST_LEAN = 19.0        # forward lean added by the chest
-CHEST_TWIST = 25.0       # chest turns against the hips
+HIP_LEAN = 20.0          # forward lean of the hips
+HIP_TWIST = 1.5         # hips turn with the leading leg
+CHEST_LEAN = 37.0        # forward lean added by the chest
+CHEST_TWIST = 9.0       # chest turns against the hips
 CHEST_NOD = 5.0         # chest dips forward on each landing
-CHEST_LAG = 1           # frames behind the hips
-HEAD_LEVEL = 0.85       # 1 = head stays level, 0 = rides the chest
+CHEST_LAG = 1.5         # frames behind the hips
+HEAD_LEVEL = 1.0       # 1 = head stays level, 0 = rides the chest
 HEAD_NOD = 1.5          # chin dips after each landing and lifts in the air
-HEAD_TURN = 6.0         # head turns a little with the chest
+HEAD_TURN = 1.0         # head turns a little with the chest
+HEAD_DOWN = 12.0        # constant downward tilt of the head
 HEAD_BOB = 0.01         # studs the head sinks into and rises off the neck
 HEAD_LAG = 2.5          # frames the head trails the body: higher = looser, springier
 
@@ -43,22 +44,22 @@ STANCE_WIDEN = 0.03     # studs each foot is moved outward
 LAND_TOE_UP = 20.0      # heel strikes first
 PUSH_HEEL_UP = 65.0     # rolls off the toe
 # Leg swing through the air: (part of the swing 0..1, studs forward of hips, ankle height, foot pitch)
-SWING = [(0.115, -1.40, 0.95, 92.0),   # back leg kicks out
-         (0.385, -1.55, 1.35, 104.0),  # held behind, still rising
-         (0.520, -0.10, 0.85, 45.0),   # snaps through under the body
-         (0.654,  1.18, 0.88, -8.0),   # front leg out
-         (0.846,  1.22, 0.80, -15.0)]  # held in front until landing
+SWING = [(0.125, -1.62, 1.08, 92.0),   # back leg kicks out
+         (0.340, -1.85, 1.62, 108.0),  # held behind, still rising
+         (0.520, -0.40, 1.08, 60.0),   # swings through under the body
+         (0.705,  1.42, 1.12, -6.0),   # front leg out
+         (0.868,  1.52, 0.95, -18.0)]  # reaches for the landing
 
 # --- Arms ---
-ARM_SWING = 70.0        # upper arm forward and back
-ARM_FORWARD = 25.0       # moves the middle of the swing forward
+ARM_SWING = 78.0        # upper arm forward and back
+ARM_FORWARD = 35.0       # moves the middle of the swing forward
 ARM_OUT = 10.0          # angle away from the body (keeps arms out of the torso)
-ELBOW_BEND = 20.0
-ELBOW_PUMP = 8.0       # extra bend in front, less behind
-FOREARM_LAG = 1.5       # frames the forearm trails the upper arm
-HAND_FLOP = 10.0        # hand trails the forearm
+ARM_ROUND = 0.94        # 1 = the swing turns around instantly, lower = rounder turnarounds (constant speed in between)
+ELBOW_BEND = 22.0
+ELBOW_PUMP = 16.0       # extra bend in front, less behind
+FOREARM_LAG = 2.0       # frames the forearm trails the upper arm
 SHOULDER_BOB = 0.07     # shoulders lift late in the bounce
-SHOULDER_OUT = 0.03     # studs the arms sit out from the torso sides, so they never graze it
+SHOULDER_OUT = -0.04    # studs from the torso side: negative = sunk in a little, so no gap shows
 # ===========================================================================
 
 N = CYCLE; HALF = N / 2
@@ -73,6 +74,11 @@ wave = lambda f, period=N: math.cos(2 * math.pi * f / period)
 def swing(f):
     """+1 = left leg held in front, -1 = held behind. Switches over at mid-contact."""
     return math.tanh(SNAP * wave(f - CONTACT / 2 + N / 4)) / math.tanh(SNAP)
+
+
+def even_swing(f):
+    """Same timing as swing(), but at one constant speed from end to end: no hold and no snap, only rounded turnarounds."""
+    return math.asin(ARM_ROUND * wave(f - CONTACT / 2 + N / 4)) / math.asin(ARM_ROUND)
 
 
 def rot(pitch=0., yaw=0., roll=0.):
@@ -149,15 +155,15 @@ def solve(f):
     h = f - HEAD_LAG
     local("Head", Matrix.Translation((0, HEAD_BOB * bounce(h), 0))
           @ Quaternion().slerp(chest_world.inverted(), HEAD_LEVEL).to_matrix().to_4x4()
-          @ rot(-HEAD_NOD * bounce(h), HEAD_TURN * swing(h)))
+          @ rot(HEAD_DOWN - HEAD_NOD * bounce(h), HEAD_TURN * swing(h)))
 
     for name, sgn, shift in (("Left", 1, 0), ("Right", -1, HALF)):
         g = f - shift
         # Arm: back when the same side's leg is forward
         local(name + "UpperArm", Matrix.Translation((sgn * SHOULDER_OUT, SHOULDER_BOB * bounce(f - 1.5), 0))
-              @ rot(ARM_SWING * swing(g) - ARM_FORWARD) @ rot(roll=sgn * ARM_OUT))
-        local(name + "LowerArm", rot(-ELBOW_BEND + ELBOW_PUMP * swing(g - FOREARM_LAG)))
-        local(name + "Hand", rot(HAND_FLOP * swing(g - FOREARM_LAG - 3)))
+              @ rot(ARM_SWING * even_swing(g) - ARM_FORWARD) @ rot(roll=sgn * ARM_OUT))
+        local(name + "LowerArm", rot(-ELBOW_BEND + ELBOW_PUMP * even_swing(g - FOREARM_LAG)))
+        local(name + "Hand", rot())                                     # the hand has no joint: never rotate it
 
         # Leg: two-bone IK to the foot path
         U, L, F = name + "UpperLeg", name + "LowerLeg", name + "Foot"
