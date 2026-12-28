@@ -12,6 +12,10 @@ Add to this file when the user gives feedback that should apply to later animati
   - Holds the wide split in the air, then snaps the legs through while a foot is planted.
   - Bouncy: 0.5 studs of body travel, with a knee squash on landing.
   - Arms swing far back (45° behind the torso), nearly straight.
+- The sword run, approved as v9 (`animations/make_sword_run_v9.py`):
+  - Leans further than the normal run (20° hips plus 37° chest), with the head tilted 45° down.
+  - A quicker leg cycle than the normal run (`CYCLE` 20), still with a thrown-back back leg and a hard landing.
+  - The sword shoulder is held back (`CHEST_TURN` -15), and there is no hip shift or tilt.
 
 ## Fixes to keep
 | Problem | Fix |

@@ -13,7 +13,7 @@ held = bool(sc.get("sword"))
 side = rc.side_camera(right=held)
 if held:
     import sword; sword.attach()
-    front.data.ortho_scale, side.data.ortho_scale = 8.5, 10                    # room for the blade
+    front.data.ortho_scale, side.data.ortho_scale = 10.5, 10                   # room for the blade
 N = sc.frame_end; run = "run_cycle" in sc
 step = 1 if N <= 60 else 2                                                      # long, slow loops: every 2nd frame is enough
 nt = bpy.data.materials["RenderFloor"].node_tree
@@ -29,6 +29,6 @@ if not args or "front" in args:                                                 
 for f in range(0, N, step):
     sc.frame_set(f)
     if run: off.inputs[1].default_value = (0, -cycle_studs * f / N, .5)
-    for name, cam, crop in (("front", front, None), ("side", side, None), ("game", game, .17)):
+    for name, cam, crop in (("front", front, None), ("side", side, None), ("game", game, .26 if held else .17)):
         if args and name not in args: continue
         rc.shot(cam, os.path.join(R, f"{name}_{f:03d}.png"), 400, crop=crop)

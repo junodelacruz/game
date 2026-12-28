@@ -7,8 +7,8 @@
 
 ## Purpose
 Every character carries a sword on its back and can draw it into the right hand with the draw key. There is no
-draw or run animation for it, combat or pickup yet, and no touch button. Standing with it drawn has its own idle
-(see [character.md](character.md#sword-idle)).
+draw animation for it, combat or pickup yet, and no touch button. With it drawn, standing and running have their
+own animations (see [character.md](character.md#sword-idle-and-run)).
 
 ## How it works
 - `SwordState`: the pure rules, with the tests.

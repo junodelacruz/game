@@ -19,6 +19,19 @@ return {
 		id = "rbxassetid://80906515684501",
 		priority = "Movement", -- an Enum.AnimationPriority name; above the idle, so the two do not mix
 		fadeTime = 0.2, -- seconds
-		movingSpeed = 0.75, -- studs per second; faster than this is running, as in Animate
 	},
+
+	-- Played over the run while the sword is drawn and the character moves
+	swordRun = {
+		id = "rbxassetid://115546443528195",
+		priority = "Movement",
+		fadeTime = 0.2, -- seconds
+		-- At referenceSpeed with legs of referenceHipHeight, the clip plays at referenceRate, as Animate's run does
+		referenceSpeed = 16, -- studs per second
+		referenceRate = 1.25,
+		referenceHipHeight = 2, -- studs
+	},
+
+	-- studs per second; with the sword drawn, faster than this plays the run, not the idle (as in Animate)
+	swordMovingSpeed = 0.75,
 }
