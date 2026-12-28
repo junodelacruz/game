@@ -7,7 +7,8 @@
 
 ## Purpose
 Every character carries a sword on its back and can draw it into the right hand with the draw key. There is no
-animation, combat or pickup yet, and no touch button.
+draw or run animation for it, combat or pickup yet, and no touch button. Standing with it drawn has its own idle
+(see [character.md](character.md#sword-idle)).
 
 ## How it works
 - `SwordState`: the pure rules, with the tests.
@@ -47,7 +48,7 @@ turn keeps the cutting edge down when drawn.
 
 | Attachment | Position | Orientation |
 | ---------- | -------- | ----------- |
-| `GripAttachment` | `0, -1.32, 0` | `0, -90, 0` |
+| `GripAttachment` | `0, -1.32, 0` | `18, -92, 27` |
 | `SheathAttachment` | `0, 0, -0.18` | `0, 0, -145` |
 
 The server sets the clone unanchored, massless and non-colliding, and removes its tags, so the template's own

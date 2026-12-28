@@ -6,6 +6,7 @@ Add to this file when the user gives feedback that should apply to later animati
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No sideways hip shift or tilt.** Disliked in the idle; kept at 0 in the run.
 - **Almost no head bob or nod.** 22° of nod was too much; about 4° in total was approved. A small turn with the chest is fine.
+- **The hand has no joint, in every animation.** Never rotate `LeftHand` or `RightHand`: the small square turning at the end of the arm looks awkward. Do not re-pose an approved arm to make up for it: straightening the elbow or turning the whole arm was rejected in the sword idle.
 - The run, approved as v5:
   - Strong forward lean (35°) and long, slow strides. An even jog (v1, v2) was rejected.
   - Holds the wide split in the air, then snaps the legs through while a foot is planted.

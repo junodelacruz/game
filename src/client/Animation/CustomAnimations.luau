@@ -48,7 +48,7 @@ local function watchCharacter(character: Model)
 		if not folder or not owner or not instance:IsA("Animation") then
 			return
 		end
-		local id = AnimationLogic.wantedId(Config, instance.ClassName, folder.Name, owner.Name)
+		local id = AnimationLogic.wantedId(Config.slots, instance.ClassName, folder.Name, owner.Name)
 		if not id then
 			return
 		end

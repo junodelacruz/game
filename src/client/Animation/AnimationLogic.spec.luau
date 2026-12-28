@@ -17,13 +17,13 @@ return {
 	end,
 	["config: idle, walk and run are set to asset ids"] = function()
 		for _, folder in { "idle", "walk", "run" } do
-			local id = Config[folder]
+			local id = Config.slots[folder]
 			assert(id and string.match(id, "^rbxassetid://%d+$"), folder)
 		end
 	end,
 	["config: walking plays the run, as the game has no walk"] = function()
-		assert(Config.walk == Config.run, "walk and run differ")
-		assert(Config.run ~= Config.idle, "run is the idle")
+		assert(Config.slots.walk == Config.slots.run, "walk and run differ")
+		assert(Config.slots.run ~= Config.slots.idle, "run is the idle")
 	end,
 	["apply: replaces another animation"] = function()
 		local slot = { AnimationId = "http://www.roblox.com/asset/?id=507766388" }

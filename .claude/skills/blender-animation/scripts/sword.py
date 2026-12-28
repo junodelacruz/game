@@ -7,7 +7,8 @@ from mathutils import Matrix, Vector
 NAME = "Sword_Preview"                       # must not end in _Geo: those are the character
 # Copied from Studio (StarterCharacter and the SwordTemplate part). CFrame order: x, y, z, then rows.
 HAND_C0 = (0, -0.149954513, 0,   1, 0, 0,   0, 0, 1,   0, -1, 0)    # RightHand.RightGripAttachment
-SWORD_C1 = (0, -1.32, 0,         0, 0, -1,  0, 1, 0,   1, 0, 0)     # sword GripAttachment
+SWORD_C1 = (0, -1.32, 0,         -0.171301, -0.259324, -0.950477,   # sword GripAttachment
+            0.431771, 0.847398, -0.309017,   0.885568, -0.463323, -0.033191)   # Orientation 18, -92, 27
 PIVOT = Vector((-0.01407, -1.32017, 0))      # the mesh's origin seen from the part's centre (PivotOffset)
 SIZE = Vector((0.741, 3.999, 0.352))
 # Roblox axes (x right, y up, z back) to this rig's (the character faces -Y, its right is -X)
@@ -36,7 +37,10 @@ def repo_sword():
 def load():
     folder = repo_sword()
     before = set(bpy.data.objects)
+    render = bpy.context.scene.render
+    fps, fps_base = render.fps, render.fps_base   # the import would leave the scene at 24 fps
     bpy.ops.import_scene.fbx(filepath=os.path.join(folder, "StarterSword.fbx"), use_anim=False)
+    render.fps, render.fps_base = fps, fps_base
     new = [o for o in bpy.data.objects if o not in before]
     assert len(new) == 1 and new[0].type == "MESH", f"expected one sword mesh, got {[o.name for o in new]}"
     obj = new[0]; obj.name = NAME
