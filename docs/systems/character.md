@@ -20,7 +20,7 @@ Camera and movement need no special setup. They use `Player.Character`, its `Hum
 `HumanoidRootPart`, which any character has.
 
 ## Animations
-`CustomAnimations` puts the ids from `Config/Animation.luau` into the matching folders of the character's
+`CustomAnimations` puts the ids from `slots` in `Config/Animation.luau` into the matching folders of the character's
 `Animate` script, and again if Roblox overwrites them. To change an animation, change the config; editing the
 ids in Studio has no effect. Each animation must be published under the group that owns the game
 (A6 Atelier), with Looping on.
@@ -32,6 +32,12 @@ ids in Studio has no effect. Each animation must be published under the group th
 | `run` | The custom run |
 
 Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
+
+### Sword idle
+`SwordIdle` plays `swordIdle` from the config as its own track, over the idle, while the character attribute
+`SwordDrawn` is true and the character stands still. It fades out on sheathing, moving, jumping, sitting and dying.
+`SwordIdleLogic` holds the rule and has the tests. Each client plays it on its own character and Roblox shows it to
+the others. Running with the sword drawn still uses the normal run.
 
 **Run speed:** `Animate` speeds the run up with the character, so the feet match the ground at any `WalkSpeed`
 of 12.8 or more. Below that they slide. Changing `HipHeight` without resizing the legs also makes them slide.

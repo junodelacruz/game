@@ -30,7 +30,7 @@ Scripts build each animation from tuning values, check it, render it and export 
    "$BLENDER" --background --factory-startup run_v6.blend --python-exit-code 1 --python <skill>/scripts/verify_fbx.py
    ```
 7. **Hand over** the Studio import steps from rig-and-export.md. Wait for the asset ID.
-8. **Wire it up** on a new branch from an up-to-date `main`: add the ID to `src/shared/Config/Animation.luau`. `CustomAnimations` handles every folder listed there, so do not add a second script. Update the tests, `docs/systems/character.md` and `docs/assets.md`. Run stylua, selene, `lune run tests/run` and `rojo build`, then give the user the Studio test steps.
+8. **Wire it up** on a new branch from an up-to-date `main`: add the ID to `src/shared/Config/Animation.luau`. `CustomAnimations` handles every folder listed in `slots`, so do not add a second script for those. Update the tests, `docs/systems/character.md` and `docs/assets.md`. Run stylua, selene, `lune run tests/run` and `rojo build`, then give the user the Studio test steps.
 
 ## Holding the sword
 For an animation played with the sword drawn, add `sc["sword"] = True` in the make script's `main()`, before it saves. Then:
