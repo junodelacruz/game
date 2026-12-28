@@ -9,6 +9,9 @@ sc = bpy.context.scene; arm = bpy.data.objects["Armature"]
 KEEP = {"Root", "HumanoidRootNode", "LowerTorso", "UpperTorso", "Head"} | {s + p for s in ("Left", "Right")
         for p in ("UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot")}
 
+# The sword is for renders and checks only (sword.py). One saved into the file means something went wrong.
+if any(o.name.startswith("Sword") for o in bpy.data.objects): raise SystemExit("the .blend holds a sword: not exporting")
+
 # Export copy only: attach the whole head to Head, then leave out the facial bones and helper meshes.
 for o in list(bpy.data.objects):
     if o.type == "MESH" and not o.name.endswith("_Geo"): bpy.data.objects.remove(o)

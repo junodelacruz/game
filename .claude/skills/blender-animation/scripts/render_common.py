@@ -54,6 +54,13 @@ def setup():
     sc.render.image_settings.file_format = "PNG"
     return front, game
 
+def side_camera(right=False):
+    """From the character's left, or its right so the body does not hide a held sword. Slightly raised to show the floor."""
+    c = bpy.data.cameras.new("CamSide"); c.type = "ORTHO"; c.ortho_scale = 7.6; c.clip_end = 500
+    o = bpy.data.objects.new("CamSide", c); bpy.context.scene.collection.objects.link(o)
+    o.location = Vector((-40 if right else 40, 0, 6.5)); _look(o, Vector((0, 0, .55)))
+    return o
+
 def shot(cam, path, size=600, crop=None):
     """crop = fraction of the frame height kept around the centre (true game perspective, enlarged)."""
     r = bpy.context.scene.render
