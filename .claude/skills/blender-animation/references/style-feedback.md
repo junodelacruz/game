@@ -7,15 +7,18 @@ Add to this file when the user gives feedback that should apply to later animati
 - **No sideways hip shift or tilt.** Disliked in the idle; kept at 0 in the run.
 - **Almost no head bob or nod.** 22° of nod was too much; about 4° in total was approved. A small turn with the chest is fine.
 - **The hand has no joint, in every animation.** Never rotate `LeftHand` or `RightHand`: the small square turning at the end of the arm looks awkward. Do not re-pose an approved arm to make up for it: straightening the elbow or turning the whole arm was rejected in the sword idle.
-- The run, approved as v5:
-  - Strong forward lean (35°) and long, slow strides. An even jog (v1, v2) was rejected.
-  - Holds the wide split in the air, then snaps the legs through while a foot is planted.
-  - Bouncy: 0.5 studs of body travel, with a knee squash on landing.
-  - Arms swing far back (45° behind the torso), nearly straight.
-- The sword run, approved as v9 (`animations/make_sword_run_v9.py`):
-  - Leans further than the normal run (20° hips plus 37° chest), with the head tilted 45° down.
-  - A quicker leg cycle than the normal run (`CYCLE` 20), still with a thrown-back back leg and a hard landing.
+- **Fluid over snappy, in both runs.** Holding a pose and then snapping was asked to be smoothed: `SNAP` 1, arms at a near-constant speed with rounded turnarounds (`ARM_ROUND`).
+- The run, approved as v9 (`make_run.py` in this skill):
+  - The same forward lean as the sword run (20° hips plus 37° chest), with the head looking forward and only slightly down (`HEAD_DOWN` 12).
+  - Long strides, with the back leg kicking back at least as far as in the sword run.
+  - A slight torso turn around the vertical axis (about 5° each way). 22° (v7) was too much and 2° (v8) was unnoticeable.
+  - Wide arm swing with a clearly bent elbow in front (about 38°) and nearly straight behind. Straight elbows were rejected.
+  - Bouncy: 0.5 studs of body travel, with a knee squash on landing. `CYCLE` 30.
+- The sword run, approved as v10 (`animations/make_sword_run_v10.py`):
+  - Leans 20° hips plus 37° chest, with the head tilted 45° down.
+  - A slightly quicker leg cycle than the normal run (`CYCLE` 28), still with a thrown-back back leg and a hard landing.
   - The sword shoulder is held back (`CHEST_TURN` -15), and there is no hip shift or tilt.
+- Both runs are tuned for `WalkSpeed` 20. A higher `WalkSpeed` speeds up both leg cycles, so lengthen `CYCLE` to match.
 
 ## Fixes to keep
 | Problem | Fix |

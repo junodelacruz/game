@@ -5,7 +5,8 @@ from PIL import Image, ImageDraw, ImageFont
 V = os.path.splitext(os.path.basename(sys.argv[1]))[0]
 R = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "renders"); F = os.path.join(R, "frames_" + V)
 M = json.load(open(os.path.join(F, "meta.json"))); N, STEP, C = M["frames"], M["step"], M["contact"]
-PLAYBACK = 1.25 if C else 1.0         # Animate plays the run faster than authored (WalkSpeed 16, HipHeight 2)
+WALK_SPEED = 20                       # the StarterCharacter's; HipHeight is 2
+PLAYBACK = WALK_SPEED / 16 * 1.25 if C else 1.0      # Animate plays the run faster than authored
 def font(s):
     try: return ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", s)
     except OSError: return ImageFont.load_default(s)
