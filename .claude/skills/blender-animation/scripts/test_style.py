@@ -1,0 +1,71 @@
+"""Tests for the pass/fail rules in style.py. No Blender needed.
+Run: python test_style.py"""
+import sys, unittest
+sys.dont_write_bytecode = True
+import style
+
+
+def judge(check, *values):
+    return style.judge({(check, "Parts"): [(i / 2, v) for i, v in enumerate(values)]})
+
+
+class Rules(unittest.TestCase):
+    def passes(self, check, *values):
+        self.assertEqual(judge(check, *values), [])
+
+    def fails(self, check, *values):
+        failures = judge(check, *values)
+        self.assertEqual(len(failures), 1)
+        self.assertIn(f"FAIL {check}: frame", failures[0])
+        self.assertIn("Parts", failures[0])
+        return failures[0]
+
+    def test_hand_rotation(self):
+        self.passes("hand rotation", 0, 0)
+        self.fails("hand rotation", 0, 5)
+
+    def test_hip_shift(self):
+        self.passes("hip shift", -0.1, -0.1)           # a constant offset is a pose, not a shift
+        self.fails("hip shift", -0.05, 0.05)
+
+    def test_hip_tilt(self):
+        self.passes("hip tilt", 2.0, 2.0)
+        self.fails("hip tilt", 0, 2.0)
+
+    def test_head_nod(self):
+        self.passes("head nod", -46, -43)              # head held 45 degrees down
+        self.fails("head nod", -11, 11)
+
+    def test_head_bob(self):
+        self.passes("head bob", 2.0, 2.33)
+        self.fails("head bob", 2.0, 2.6)
+
+    def test_gap(self):
+        self.passes("gap", 0, 0.024)
+        self.fails("gap", 0, 0.3)
+
+    def test_clipping(self):
+        for check, slight, far in (("arm in body", 0.08, 0.5), ("arm in arm", 0.05, 0.4),
+                                   ("leg in torso", 0.63, 0.9), ("leg in leg", 0.05, 0.4),
+                                   ("head in torso", 0.09, 0.4)):
+            with self.subTest(check):
+                self.passes(check, 0, slight)
+                self.fails(check, 0, far)
+
+    def test_sword_clipping(self):
+        self.passes("sword clipping", 0)
+        self.fails("sword clipping", 3)
+
+    def test_sword_below_floor(self):
+        self.passes("sword below floor")
+        self.fails("sword below floor", 0.2)
+
+    def test_message_names_the_worst_frame_and_value(self):
+        self.assertEqual(self.fails("gap", 0, 0.2, 0.31),
+                         "FAIL gap: frame 1, Parts, 0.310 studs (limit 0.05, over it in 2 samples)")
+        self.assertEqual(self.fails("head nod", 0, 10, -10),
+                         "FAIL head nod: frames 0.5 and 1, Parts, changes 20.000 deg (limit 8)")
+
+
+if __name__ == "__main__":
+    unittest.main()
