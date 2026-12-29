@@ -6,6 +6,8 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Interaction)
 local DialogueState = require(ReplicatedStorage.Shared.Dialogue.DialogueState)
@@ -39,14 +41,13 @@ NpcInteraction.ended = endedEvent.Event
 
 local player = Players.LocalPlayer
 local session: Session? = nil
--- Roblox's own control scripts, which run the thumbstick. They have no types.
-local controls: any = nil
+-- Roblox's own player scripts, which run the thumbstick. They have no types.
+local playerModule: any = (require)("@rbx/PlayerModule")
+local moveAction: InputAction? = nil
 
 local function setControlsEnabled(enabled: boolean)
 	ClickToMove.setClickEnabled(enabled)
-	if controls then
-		controls:Enable(enabled)
-	end
+	playerModule.ControlModule.Enabled = enabled
 end
 
 local function setMode(current: Session, mode: InteractionLogic.Mode)
@@ -192,7 +193,11 @@ local function update()
 		and humanoid.Health > 0
 		and current.root:IsDescendantOf(workspace)
 	local present = current.model:IsDescendantOf(workspace) and CollectionService:HasTag(current.model, Config.tag)
-	local moving = controls ~= nil and controls:GetMoveVector().Magnitude > Config.thumbstickDeadzone
+	local moving = InteractionLogic.thumbstickMoving(
+		UserInputService.PreferredInput == Enum.PreferredInput.Touch,
+		if moveAction then (moveAction:GetState() :: Vector2).Magnitude else 0,
+		Config.thumbstickDeadzone
+	)
 
 	if InteractionLogic.interrupted(current.mode, alive, present, moving) then
 		endSession()
@@ -207,14 +212,10 @@ function NpcInteraction.start()
 	HoverHighlight.start(pickModel, inConversation)
 	RunService.Heartbeat:Connect(update)
 
-	-- Roblox adds PlayerModule itself, possibly after this script starts
+	-- Roblox adds its player scripts itself, possibly after this script starts
 	task.spawn(function()
-		local playerModule: any = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
-		local loaded = (require)(playerModule):GetControls()
-		controls = loaded
-		if inConversation() then
-			loaded:Enable(false)
-		end
+		local contexts = StarterPlayer:WaitForChild("PlayerModule"):WaitForChild("InputContexts")
+		moveAction = contexts:WaitForChild("CharacterContext"):WaitForChild("MoveAction") :: InputAction
 	end)
 end
 

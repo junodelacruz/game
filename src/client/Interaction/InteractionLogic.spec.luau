@@ -75,6 +75,11 @@ return {
 			expect(InteractionLogic.interrupted(mode, true, false, false), true, `{mode}, NPC gone`)
 		end
 	end,
+	["only a touch player's movement input counts as moving"] = function()
+		expect(InteractionLogic.thumbstickMoving(true, 1, 0.1), true, "thumbstick")
+		expect(InteractionLogic.thumbstickMoving(true, 0.05, 0.1), false, "deadzone")
+		expect(InteractionLogic.thumbstickMoving(false, 1, 0.1), false, "WASD")
+	end,
 	["content: confirmation asks yes or no"] = function()
 		local content = assert(InteractionLogic.content("confirming", "Guide", "Talk?", nil))
 		expect(content.body, "Talk?", "body")
