@@ -52,6 +52,6 @@ def spans(frames):
 if __name__ == "__main__":
     sc = bpy.context.scene
     if not sc.get("sword"): raise SystemExit('this file does not ask for the sword: sc["sword"] = True')
-    cuts, under, low = measure(sword.attach(), sc.frame_start, sc.frame_end)
+    cuts, under, low = measure(sword.attach(), *sword.held(sc))
     print("SWORD INTERSECTIONS", {n: "frames " + spans(f) for n, f in cuts.items()} or "none")
     print("SWORD FLOOR", "below on frames " + spans(under) if under else "clear", "| lowest point %.4f studs" % low)

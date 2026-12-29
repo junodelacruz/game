@@ -133,7 +133,12 @@ def main():
     sc = bpy.context.scene
     found = measure_body(sc.frame_start, sc.frame_end)
     if sc.get("sword"):                                  # the sheathed sword is not checked (issue #58)
-        found.update(measure_sword(sword.attach(), sc.frame_start, sc.frame_end))
+        found.update(measure_sword(sword.attach(), *sword.held(sc)))
+    clip = sc.get("clip_bones")                          # layer_clip.py: only these bones come from the clip
+    if clip:
+        body = {k: v for k, v in found.items() if not style.concerns(k, clip)}
+        found = {k: v for k, v in found.items() if k not in body}
+        for line in style.judge(body): print(line.replace("FAIL", "BODY", 1), "- from the fade between two approved animations")
     failures = style.judge(found)
     for line in failures: print(line)
     print("STYLE", f"{len(failures)} failed" if failures else "passed")

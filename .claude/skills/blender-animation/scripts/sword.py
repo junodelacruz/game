@@ -1,4 +1,4 @@
-"""Puts the starter sword in the character's right hand, placed as SwordService places it in game.
+"""Puts the starter sword in the character's right hand or on its back, placed as SwordService places it in game.
 Only for renders and checks, and only in memory: nothing here saves a file, so the sword never
 reaches a .blend or an animation FBX. A make script asks for it with: sc["sword"] = True"""
 import bpy, os
@@ -9,6 +9,11 @@ NAME = "Sword_Preview"                       # must not end in _Geo: those are t
 HAND_C0 = (0, -0.149954513, 0,   1, 0, 0,   0, 0, 1,   0, -1, 0)    # RightHand.RightGripAttachment
 SWORD_C1 = (0, -1.32, 0,         -0.171301, -0.259324, -0.950477,   # sword GripAttachment
             0.431771, 0.847398, -0.309017,   0.885568, -0.463323, -0.033191)   # Orientation 18, -92, 27
+BACK_C0 = (0, -0.199986, 0.5,    1, 0, 0,   0, 1, 0,   0, 0, 1)     # UpperTorso.BodyBackAttachment
+SHEATH_C1 = (0, 0, -0.18,        -0.819152, 0.573576, 0,            # sword SheathAttachment
+             -0.573576, -0.819152, 0,   0, 0, 1)                    # Orientation 0, 0, -145
+# Where the sword can be: the part it follows, and that part's attachment and the sword's
+PLACES = {"hand": ("RightHand", HAND_C0, SWORD_C1), "back": ("UpperTorso", BACK_C0, SHEATH_C1)}
 PIVOT = Vector((-0.01407, -1.32017, 0))      # the mesh's origin seen from the part's centre (PivotOffset)
 SIZE = Vector((0.741, 3.999, 0.352))
 # Roblox axes (x right, y up, z back) to this rig's (the character faces -Y, its right is -X)
@@ -53,8 +58,23 @@ def load():
     return obj
 
 
-def attach():
-    """Import the sword and make it follow RightHand. Returns the object."""
+def place_at(sc, frame):
+    """"hand" or "back": where the sword is on a frame. A draw or sheathe clip has sc["sword_swap"], the frame
+    it changes place, and sc["sword_from"], where it is before that. Anything else holds it throughout."""
+    if "sword_swap" not in sc: return "hand"
+    first = sc["sword_from"]
+    return first if frame < sc["sword_swap"] else {"hand": "back", "back": "hand"}[first]
+
+
+def held(sc):
+    """First and last frame with the sword in the hand."""
+    if "sword_swap" not in sc: return sc.frame_start, sc.frame_end
+    return (sc["sword_swap"], sc.frame_end) if sc["sword_from"] == "back" else (sc.frame_start, sc["sword_swap"])
+
+
+def attach(place="hand"):
+    """Import the sword and make it follow the right hand, or the back when sheathed. Returns the object."""
+    part, c0, c1 = PLACES[place]
     arm = bpy.data.objects["Armature"]
     obj = load()
     low, high = bounds(obj)
@@ -65,16 +85,16 @@ def attach():
     pivot = back @ (obj.matrix_world.translation - centre)
     assert (pivot - PIVOT).length < .005, f"the sword's origin is not where Studio has it: {pivot}"
 
-    # sword.CFrame = hand.CFrame * C0 * C1:Inverse(), as the Motor6D does it
-    hand = sum(bounds(bpy.data.objects["RightHand_Geo"]), Vector()) / 2
-    place = (Matrix.Translation(hand) @ TO_BLENDER @ cframe(HAND_C0) @ cframe(SWORD_C1).inverted()
-             @ back @ Matrix.Translation(-centre))
-    rest = place @ obj.matrix_world
+    # sword.CFrame = part.CFrame * C0 * C1:Inverse(), as the Motor6D does it
+    middle = sum(bounds(bpy.data.objects[part + "_Geo"]), Vector()) / 2
+    move = (Matrix.Translation(middle) @ TO_BLENDER @ cframe(c0) @ cframe(c1).inverted()
+            @ back @ Matrix.Translation(-centre))
+    rest = move @ obj.matrix_world
     obj["blade"] = [v.index for v in obj.data.vertices if (obj.matrix_world @ v.co).z > BLADE_FROM]
 
     c = obj.constraints.new("CHILD_OF")
-    c.target, c.subtarget = arm, "RightHand"
-    c.inverse_matrix = (arm.matrix_world @ arm.data.bones["RightHand"].matrix_local).inverted()
+    c.target, c.subtarget = arm, part
+    c.inverse_matrix = (arm.matrix_world @ arm.data.bones[part].matrix_local).inverted()
     obj.matrix_basis = rest
     bpy.context.view_layer.update()
     return obj

@@ -43,3 +43,8 @@ def judge(measurements):
                 failures.append(f"FAIL {check}: frame {frame:g}, {parts}, {value:.3f} {unit} "
                                 f"(limit {limit:g}, over it in {over} samples)")
     return failures
+
+
+def concerns(key, bones):
+    """Does a measurement involve one of these bones, or the sword they carry?"""
+    return any(part in bones or part == "Sword" for part in key[1].split("/"))

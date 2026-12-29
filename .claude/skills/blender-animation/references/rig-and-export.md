@@ -9,6 +9,8 @@
 - Renders need `render_common.solid_skin()`, or the head is invisible.
 - `render_common.py` copies its game camera from `src/shared/Config/Camera.luau`. Compare them before rendering.
 
+- **The rig file is not identical to `StarterCharacter`.** In Studio the shoulder pivot is 0.19 studs lower and `BodyBackAttachment` 0.46 studs lower; the parts themselves match. Read positions from Studio, not from the rig file, when something must line up exactly.
+
 ## Sword
 - `sword.py` holds copies of `RightGripAttachment`, `GripAttachment` and the mesh's size and origin from Studio. If the sword model or an attachment moves, update them and `docs/systems/sword.md` together.
 - At rest the blade points straight forward with the cutting edge down.
@@ -27,6 +29,8 @@ Apply Scalings = FBX Unit Scale, no leaf bones, bake animation on, NLA Strips / 
 1. Open the Animation Editor on the `StarterCharacter` rig, then **⋯ > Import > From FBX Animation**.
 2. Turn **Looping** on (for loops), rename the last keyframe `End`, and set the priority.
 3. Publish under the group **A6 Atelier**, never a personal account, and send the asset ID.
+
+For the draw and sheathe, use `export_rbxmx.py` instead of the FBX: it writes the animation with looping off, priority Action and right arm keys only, from Studio's joint positions. If you do import an FBX: **Looping off**, priority **Action**. After importing, only the right arm may have keyframes. If other parts are listed, delete their tracks before publishing.
 
 The run looks slower in the editor than in the GIF, because only the game speeds it up.
 

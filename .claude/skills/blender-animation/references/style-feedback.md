@@ -22,6 +22,10 @@ Add to this file when the user gives feedback that should apply to later animati
   - Leans 20° hips plus 37° chest, with the head tilted 45° down.
   - A slightly quicker leg cycle than the normal run (`CYCLE` 28), still with a thrown-back back leg and a hard landing.
   - The sword shoulder is held back (`CHEST_TURN` -15), and there is no hip shift or tilt.
+- The draw and sheathe, v2 (`make_sword_swap.py`; same motion as the approved v1, with the grip moved to where the sword really is in Studio):
+  - Only the right arm moves, so the body keeps idling or running. Draw 0.6 s, sheathe 0.7 s.
+  - The forearm twists up to 30° at the grip, which keeps the handle out of the upper arm. The hand still never rotates.
+  - Accepted: while running, the sword cuts into the head and hips for 2-3 frames around the swap, because it is where it sits when sheathed (as in issue #58). `build_clip.sh` still prints these as `FAIL`; anything else it prints is a real failure.
 - Both runs are tuned for `WalkSpeed` 20. A higher `WalkSpeed` speeds up both leg cycles, so lengthen `CYCLE` to match.
 
 ## Fixes to keep

@@ -19,6 +19,10 @@ for c in cs:
     m = re.search(r'\["(.+?)"\]', c.data_path)
     if m: k.setdefault(m.group(1), set()).add(len(c.keyframe_points))
 print("KEYS PER BONE", k)
+if "clip_bones" in sc:
+    extra = set(k) - set(sc["clip_bones"])
+    if extra: raise SystemExit(f"the clip has keys for bones it must leave alone: {sorted(extra)}")
+    print("ONLY THE CLIP'S BONES have keys")
 rest = lambda o, n: o.matrix_world @ o.data.bones[n].matrix_local
 worst = [0, 0, 0]
 for n in pd: worst[0] = max(worst[0], (rest(src, n).translation - rest(dst, n).translation).length)
