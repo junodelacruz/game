@@ -53,7 +53,13 @@ local function isInside(position: Vector3, areas: { BasePart }): boolean
 end
 
 local function publish(player: Player, state: CombatModeState.State)
+	local previous = states[player]
 	states[player] = state
+	if not previous or previous.leaveAt ~= state.leaveAt then
+		-- The state uses os.clock(), which means nothing on a client, so send it as server time
+		local leaveAt = if state.leaveAt then Workspace:GetServerTimeNow() + state.leaveAt - os.clock() else nil
+		player:SetAttribute(Config.leaveAtAttribute, leaveAt)
+	end
 	if player:GetAttribute(Config.combatAttribute) == state.inCombat then
 		return
 	end

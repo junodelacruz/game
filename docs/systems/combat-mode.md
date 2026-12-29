@@ -1,7 +1,7 @@
 # Combat mode
 
 **Owner:** junodelacruz
-**Code:** `src/server/CombatMode/`
+**Code:** `src/server/CombatMode/`, `src/client/CombatMode/`
 **Config:** `src/shared/Config/CombatMode.luau`
 **Studio tags:** `CombatArea` on block Parts in `Workspace`
 
@@ -30,6 +30,14 @@ still inside and can miss a spawn or teleport into the middle of a part.
 be in combat, such as a quest. The player is in combat while any source is on, and the leave delay applies when
 the last one goes off. `"area"` is used by the service itself. Death does not turn a source off.
 
+## Reading the mode on the client
+Require `CombatModeClient` and use `isInCombat()`, or `observe(callback)` to also hear about changes.
+`getLeaveAt()` is when combat will end while the leave delay is running. It only reads attributes, so the client has no way to change the mode. Before the server's first value arrives the
+player counts as not in combat.
+
+In Studio only, `CombatModeLabel` shows red text on the left of the screen: `IN COMBAT`, then
+`LEAVING COMBAT - 3` counting down, and nothing out of combat. Clicks pass through it.
+
 ## Studio setup
 To add an area, no code changes are needed:
 
@@ -41,7 +49,7 @@ To add an area, no code changes are needed:
 5. Set `Transparency` to 1 when done testing.
 
 ## Remotes
-None. The attribute replicates to clients, and they send nothing.
+None. The attributes (`InCombatMode`, `CombatLeaveAt`) replicate to clients, and they send nothing.
 
 ## Known limits
 The client owns its character's physics, so an exploiter can fake being outside an area. This only matters once
