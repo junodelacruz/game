@@ -28,6 +28,9 @@ return {
 		fieldOfView = 70,
 		mouseSensitivity = 0.3, -- degrees per pixel of mouse movement
 		cursorKey = "LeftAlt", -- an Enum.KeyCode name; frees the cursor and locks it again
+		collisionRadius = 0.5, -- how close the camera may get to a wall
+		returnSpeed = 20, -- studs per second back out once the wall is gone; moving in is instant
+		fadeDistance = 4, -- closer than this, your own character is faded so it does not fill the screen
 	},
 	-- The glide between two views, used by every camera switch
 	glideTime = 0.75,

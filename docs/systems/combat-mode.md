@@ -54,7 +54,9 @@ rules and has the tests.
 - The character faces the way it moves. Strafing comes with issue #78.
 - Touch and gamepad players keep the noncombat camera and controls.
 - Settings are `combat` in `Config/Camera` and `combatKeys` in `Config/Movement`.
-- The camera does not yet move in front of walls.
+- A wall between the character and the camera moves the camera in front of it at once; it goes back out
+  gradually. Invisible parts, parts you can walk through and characters do not count. Very close in, your own
+  character is faded.
 
 ## Studio setup
 To add an area, no code changes are needed:

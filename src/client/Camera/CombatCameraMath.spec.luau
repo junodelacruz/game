@@ -24,6 +24,14 @@ return {
 		assertNear(high, 60, "max")
 		assertNear(low, -20, "min")
 	end,
+	["a wall moves the camera in at once"] = function()
+		assertNear(CombatCameraMath.follow(12, 3, 20, 0.1), 3, "distance")
+		assertNear(CombatCameraMath.follow(nil, 12, 20, 0.1), 12, "first frame")
+	end,
+	["it goes back out gradually and no further than allowed"] = function()
+		assertNear(CombatCameraMath.follow(3, 12, 20, 0.1), 5, "part way")
+		assertNear(CombatCameraMath.follow(11, 12, 20, 0.1), 12, "at the end")
+	end,
 	["shoulder is to the camera's right"] = function()
 		local x, z = CombatCameraMath.shoulder(0, 2)
 		assertNear(x, 2, "x at yaw 0")

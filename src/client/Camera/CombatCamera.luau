@@ -8,10 +8,12 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Camera)
+local CameraCollision = require(script.Parent.CameraCollision)
 local CameraController = require(script.Parent.CameraController)
 local CameraMath = require(script.Parent.CameraMath)
 local CombatCameraMath = require(script.Parent.CombatCameraMath)
 local GlideLogic = require(script.Parent.GlideLogic)
+local LocalVisibility = require(script.Parent.LocalVisibility)
 local RotationInput = require(script.Parent.RotationInput)
 local TopDownCamera = require(script.Parent.TopDownCamera)
 
@@ -25,6 +27,11 @@ local cursorFree = false
 local yaw = 0
 local pitch = SETTINGS.startPitch
 local focus: Vector3? = nil
+local distance: number? = nil -- from the pivot, shorter than usual near a wall
+
+local function fadeCharacter(character: Model?)
+	LocalVisibility.set("combat", if character then { character } else {}, Config.fadedTransparency, false)
+end
 
 local function releaseCursor()
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
@@ -47,8 +54,16 @@ local function update(deltaTime: number): CameraController.View?
 	local sideX, sideZ = CombatCameraMath.shoulder(yaw, SETTINGS.shoulderOffset)
 	local x, y, z = CameraMath.offset(pitch, yaw, SETTINGS.distance)
 	local lookYaw, lookPitch = GlideLogic.lookAngles(-x, -y, -z)
+	-- The pivot is inside the character's outline, so it is never behind a wall
+	local pivot = target + Vector3.new(0, SETTINGS.focusHeight, 0)
+	local offset = Vector3.new(sideX + x, y, sideZ + z)
+	local allowed = CameraCollision.distance(pivot, offset, SETTINGS.collisionRadius)
+	local out = CombatCameraMath.follow(distance, allowed, SETTINGS.returnSpeed, deltaTime)
+	distance = out
+	fadeCharacter(if out < SETTINGS.fadeDistance then character else nil)
+
 	return {
-		position = target + Vector3.new(sideX + x, SETTINGS.focusHeight + y, sideZ + z),
+		position = pivot + offset.Unit * out,
 		yaw = lookYaw,
 		pitch = lookPitch,
 		fieldOfView = SETTINGS.fieldOfView,
@@ -58,12 +73,14 @@ end
 local function setActive(value: boolean)
 	active = value
 	cursorFree = false
+	distance = nil
 	RotationInput.setEnabled(false)
 	if value then
 		-- Start on the same side as the top-down view, so forward is still up the screen
 		yaw = TopDownCamera.getYaw()
 		pitch = SETTINGS.startPitch
 	else
+		fadeCharacter(nil)
 		releaseCursor()
 	end
 end
