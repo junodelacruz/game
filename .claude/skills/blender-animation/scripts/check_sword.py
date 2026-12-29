@@ -21,8 +21,10 @@ def verts(obj):
     o.to_mesh_clear(); return v, p
 
 
-def measure(blade, first, last):
-    """Returns ({part: [frames it cuts]}, [frames below the floor], lowest point above the floor)."""
+def measure(blade, first, last, detail=None):
+    """Returns ({part: [frames it cuts]}, [frames below the floor], lowest point above the floor).
+    Pass a dict as detail to also get {(part or "floor", frame): face pairs or studs below}."""
+    detail = {} if detail is None else detail
     sc = bpy.context.scene
     cuts, under, low = {}, [], None
     for i in range(first * SUB, last * SUB + 1):
@@ -30,10 +32,11 @@ def measure(blade, first, last):
         v, p = verts(blade); tree = BVHTree.FromPolygons(v, p)
         edge = set(blade["blade"]); edge = BVHTree.FromPolygons(v, [q for q in p if edge.issuperset(q)])
         z = min(x.z for x in v) - FLOOR; low = z if low is None else min(low, z)
-        if z < 0: under.append(f)
+        if z < 0: under.append(f); detail["floor", f] = -z
         for n in PARTS:
-            if (edge if n == WRIST else tree).overlap(BVHTree.FromPolygons(*verts(bpy.data.objects[n + "_Geo"]))):
-                cuts.setdefault(n, []).append(f)
+            hit = (edge if n == WRIST else tree).overlap(BVHTree.FromPolygons(*verts(bpy.data.objects[n + "_Geo"])))
+            if hit:
+                cuts.setdefault(n, []).append(f); detail[n, f] = len(hit)
     return cuts, under, low
 
 

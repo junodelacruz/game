@@ -32,9 +32,27 @@ Add to this file when the user gives feedback that should apply to later animati
 | Leg overstretches or the knee locks | Legs ease off at 95% of full length in the air. If the script still stops, raise `HIP_DROP` or shorten the reach |
 | Hold and snap | `SNAP` for arms and chest, `SWING` rows for the legs |
 
-A clipping line from the check scripts is a prompt to look at the renders, not a failure by itself.
+## What the build fails on
+`scripts/style.py` turns the rules above into limits. The "approved" column is the worst value of idle v3, run v9, sword idle v9 and sword run v10.
 
-The run check always lists the inner thighs as overlapping. They already touch at rest and it does not show in renders, so it was accepted.
+| Check | Fails above | Approved |
+| --- | --- | --- |
+| Hand rotation | 0.1° | 0 |
+| Hips: sideways travel | 0.02 studs | 0 |
+| Hips: change in side tilt | 0.5° | 0 |
+| Head: change in nod | 8° | 5.9° |
+| Head: change in height above the hips | 0.40 studs | 0.33 |
+| Gap at a joint | 0.05 studs | 0.024 |
+| Arm inside torso, head or legs (share of the arm part) | 20% | 8% |
+| Arm inside the other arm | 15% | 0 |
+| Leg inside torso | 75% | 63% |
+| Leg inside the other leg | 15% | 0 |
+| Head inside upper torso | 20% | 9% |
+| Drawn sword into the body or floor | any | none |
+
+Hips and head are judged on how much they change, so a constant lean or head tilt passes: the sword idle holds its hips 0.10 studs and 2° toward the sword side.
+
+The printed `INTERSECTIONS` lines from `check_loop.py` and `check_idle.py` are only a prompt to look at the renders. The run check always lists the inner thighs; they already touch at rest.
 
 ## Reference videos
 - Look at every frame of one full loop. A few frames per second is too sparse to see the rhythm.

@@ -24,9 +24,9 @@ Scripts build each animation from tuning values, check it, render it and export 
    ```sh
    sh <skill>/scripts/build.sh animations/make_run_v6.py animations/run_v6.blend
    ```
-   It builds, checks and renders in parallel. Output goes to `renders/` next to the `.blend`: a contact sheet, a GIF at in-game speed and a slow GIF.
+   It builds, checks and renders in parallel, and exits non-zero if anything fails, including the [style checks](#style-checks). Output goes to `renders/` next to the `.blend`: a contact sheet, a GIF at in-game speed and a slow GIF.
    When a choice is uncertain (slide length, lean, speed), build 3 or 4 variants that differ only in that value, show them side by side and let the user pick.
-6. **Look** at the contact sheet yourself and fix anything that breaks style-feedback.md before showing it. Then report the check results, what changed and which values control it. Wait for approval, or make the next version.
+6. **Look** at the contact sheet yourself and fix every style failure, and anything else that breaks style-feedback.md, before showing it. Then report the check results, what changed and which values control it. Wait for approval, or make the next version.
 7. **Record** what changed between the first and the approved version in style-feedback.md, when it should apply to later animations.
 8. **Export** the approved version, then verify it. Both must exit 0, with differences near 0:
    ```sh
@@ -35,6 +35,21 @@ Scripts build each animation from tuning values, check it, render it and export 
    ```
 9. **Hand over** the Studio import steps from rig-and-export.md. Wait for the asset ID.
 10. **Wire it up** on a new branch from an up-to-date `main`: add the ID to `src/shared/Config/Animation.luau`. `CustomAnimations` handles every folder listed in `slots`, so do not add a second script for those. Update the tests, `docs/systems/character.md` and `docs/assets.md`. Run stylua, selene, `lune run tests/run` and `rojo build`, then give the user the Studio test steps.
+
+## Style checks
+`check_style.py` measures every half frame and fails the build. Each failure names the check, frame, body parts and value:
+
+```
+FAIL gap: frame 13.5, LeftUpperArm/UpperTorso, 0.512 studs (limit 0.05, over it in 61 samples)
+```
+
+It covers hand rotation, sideways hip shift and tilt, head nod and bob, gaps at the joints, clipping and the drawn sword. The limits are in `style.py`, set from the approved animations; how each is meant is in style-feedback.md. **Do not raise a limit or change an approved animation to get a pass.** Show the user the frame and ask.
+
+Passing does not replace looking at the renders:
+- A gap is only found when the two parts of a joint are apart. A wedge that opens while they still touch elsewhere passes.
+- Knees, elbows and ankles overlap by design, so they have no clipping check.
+
+`check_loop.py` and `check_idle.py` still print measurements (feet, seam, lag) without failing the build. After changing the style checks, run `test_style.py` and `test_check_style.py`.
 
 ## Holding the sword
 For an animation played with the sword drawn, add `sc["sword"] = True` in the make script's `main()`, before it saves. Then:
