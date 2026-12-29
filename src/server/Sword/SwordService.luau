@@ -14,6 +14,8 @@ local SwordService = {}
 
 local PART_TIMEOUT = 10 -- seconds to wait for a new character's parts
 
+local STYLE = SwordState.timings((Config.styles :: { [string]: SwordState.Style })[Config.style], Config.useClipTimes)
+
 type Grip = { part: BasePart, attachment: Attachment }
 
 -- The sword on one character, and the two places it can be
@@ -48,22 +50,43 @@ local function isAlive(player: Player, record: Record): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
--- Moves the sword to where drawn says. Changes no state, so an animation can later choose when to call it.
-local function attach(sword: Sword, drawn: boolean)
-	local body = if drawn then sword.hand else sword.back
-	local point = if drawn then sword.grip else sword.sheath
+-- Puts the sword in the hand or in its place. Changes no state.
+local function attach(sword: Sword, inHand: boolean)
+	local body = if inHand then sword.hand else sword.back
+	local point = if inHand then sword.grip else sword.sheath
 	sword.joint.Part0 = body.part
 	sword.joint.C0 = body.attachment.CFrame
 	sword.joint.C1 = point.CFrame
 end
 
-local function apply(record: Record, state: SwordState.State)
-	local changed = state.drawn ~= record.state.drawn
+-- The attribute follows drawn at once; the joint follows inHand, after the pending swap's delay
+local function apply(player: Player, record: Record, state: SwordState.State)
+	local previous = record.state
 	record.state = state
 	local sword = record.sword
-	if sword and changed then
+	if not sword then
+		return
+	end
+	if state.drawn ~= previous.drawn then
 		sword.character:SetAttribute(Config.drawnAttribute, state.drawn)
-		attach(sword, state.drawn)
+	end
+	if state.inHand ~= previous.inHand then
+		attach(sword, state.inHand)
+	end
+
+	local pending = state.pending
+	if not pending or pending == previous.pending then
+		return
+	end
+	local function swap()
+		if records[player] == record then -- the player has not left
+			apply(player, record, SwordState.swap(record.state, pending, isAlive(player, record)))
+		end
+	end
+	if pending.delay > 0 then
+		task.delay(pending.delay, swap)
+	else
+		swap()
 	end
 end
 
@@ -162,13 +185,13 @@ function SwordService.give(player: Player): boolean
 	return true
 end
 
--- True if the sword is now where asked
+-- True if the sword is now drawn as asked. It may still be on its way there.
 function SwordService.setDrawn(player: Player, drawn: boolean): boolean
 	local record = records[player]
 	if not record or not isAlive(player, record) then
 		return false
 	end
-	apply(record, SwordState.setDrawn(record.state, drawn, true))
+	apply(player, record, SwordState.setDrawn(record.state, drawn, true, os.clock(), STYLE))
 	return record.state.drawn == drawn
 end
 
@@ -204,13 +227,14 @@ local function createRemotes()
 		local record = records[player]
 		if record then
 			local alive = isAlive(player, record)
-			apply(record, SwordState.requestDrawn(record.state, value, alive, os.clock(), Config.drawCooldown))
+			local state = SwordState.requestDrawn(record.state, value, alive, os.clock(), Config.drawCooldown, STYLE)
+			apply(player, record, state)
 		end
 	end)
 	setInDialogue.OnServerEvent:Connect(function(player: Player, value: unknown)
 		local record = records[player]
 		if record then
-			apply(record, SwordState.requestInDialogue(record.state, value))
+			apply(player, record, SwordState.requestInDialogue(record.state, value, os.clock(), STYLE))
 		end
 	end)
 
