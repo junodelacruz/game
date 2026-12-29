@@ -9,7 +9,7 @@ Scripts build each animation from tuning values, check it, render it and export 
 
 ## Rules
 - Stop for approval after the plan, after the key poses, after every version and before export.
-- Slight clipping is fine. Fix it only when it is significant (see style-feedback.md).
+- No gaps between body parts. Slight clipping between body parts is fine; the sword and other objects should not clip (see style-feedback.md).
 - Never publish or upload. The user does it in Studio, under the group A6 Atelier.
 - Headless Blender only, no Blender MCP. Never rename bones or change the rig file.
 - Never overwrite a version: save v2, v3 and so on. Work in `animations/` in the repo root, which git ignores.

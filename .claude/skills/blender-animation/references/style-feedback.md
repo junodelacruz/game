@@ -4,7 +4,9 @@ Add to this file when the user gives feedback that should apply to later animati
 
 ## What the user likes
 - Cartoonish, with clear poses that read from the top-down camera.
-- **Slight clipping is fine** between limbs, torso and head. Fix it only when it is significant: easy to see in the game view at in-game speed, or a limb or the sword passing well into or through a part. Do not change an approved pose to remove slight clipping.
+- **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly, as `SHOULDER_OUT` does.
+- **Slight clipping between the character's own body parts is fine** (limbs, torso, head). Fix it only when it is easy to see in the game view at in-game speed, or a part passes well into or through another. Do not change an approved pose to remove slight clipping.
+- **The sword and other objects should not clip** into the body or the floor. The sheathed sword while running is an accepted exception (issue #58).
 - **No sideways hip shift or tilt.** Disliked in the idle; kept at 0 in the run.
 - **Almost no head bob or nod.** 22° of nod was too much; about 4° in total was approved. A small turn with the chest is fine.
 - **The hand has no joint, in every animation.** Never rotate `LeftHand` or `RightHand`: the small square turning at the end of the arm looks awkward. Do not re-pose an approved arm to make up for it: straightening the elbow or turning the whole arm was rejected in the sword idle.
