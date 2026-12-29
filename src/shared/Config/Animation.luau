@@ -32,6 +32,14 @@ return {
 		referenceHipHeight = 2, -- studs
 	},
 
+	-- The draw and sheathe clips (ids and times are in Config/Sword), played on the right arm over everything else
+	swordSwap = {
+		priority = "Action",
+		fadeInTime = 0.1, -- seconds for the clip to take over the arm
+		fadeOutTime = 4 / 30, -- it lets go over this long, ending with the clip
+		bodyFadeTime = 0.4, -- the idle or run changes to or from the sword's over this long
+	},
+
 	-- studs per second; with the sword drawn, faster than this plays the run, not the idle (as in Animate)
 	swordMovingSpeed = 0.75,
 }

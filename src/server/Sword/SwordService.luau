@@ -14,7 +14,7 @@ local SwordService = {}
 
 local PART_TIMEOUT = 10 -- seconds to wait for a new character's parts
 
-local STYLE = SwordState.timings((Config.styles :: { [string]: SwordState.Style })[Config.style], Config.useClipTimes)
+local STYLE = (Config.styles :: { [string]: SwordState.Style })[Config.style]
 
 type Grip = { part: BasePart, attachment: Attachment }
 

@@ -41,6 +41,12 @@ With the sword drawn (character attribute `SwordDrawn`), `SwordAnimation` plays 
 world, because loading at the first draw made the pose late by about half a second. Each client plays them on
 its own character and Roblox shows them to the others.
 
+**Draw and sheathe:** when `SwordDrawn` changes, `SwordAnimation` also plays the carry style's clip (ids and times
+in `Config/Sword.luau`). The clips move only the right arm, at Action priority, so the legs keep running. Meanwhile
+the idle or run crossfades to or from the sword's over `bodyFadeTime`, and the incoming run takes over at the same
+point of its stride as the outgoing one (the two clips differ in length, so they drift apart while running). No clip plays on spawn or death, and changing back before the sword has moved just
+stops the clip. Fade times are in `swordSwap` in `Config/Animation.luau`.
+
 They are separate tracks because swapping the ids in `Animate` means restarting it, which stops every track and
 makes the character pop.
 
