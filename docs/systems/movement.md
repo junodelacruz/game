@@ -15,7 +15,9 @@ and math, and have the tests.
 
 - Characters (players and NPCs), non-collidable parts and invisible layout frames do not block a click.
 - A clear, walkable straight line is walked directly. Otherwise a path is computed.
-- Nobody can jump, on any device (`NoJump`). Higher ground is reached by ramps and steps of at most `maxStep`.
+- Nobody can jump or climb, on any device (`NoJump`). Higher ground is reached by ramps and steps of at most
+  `maxStep`; ladders do not work. Climbing is off because walking into a rig made the character climb it and get
+  stuck.
 - Click-to-move never leads off a ledge: a path is rejected if the ground under it rises or drops more than
   `maxStep`. The touch thumbstick can still walk off an edge.
 - Ramps should be at least 4 studs wide (twice `agentRadius`) and no steeper than 45 degrees.
