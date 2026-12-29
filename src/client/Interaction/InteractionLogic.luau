@@ -66,6 +66,11 @@ function InteractionLogic.conversationChange(from: Mode, to: Mode): "started" | 
 	return if is then "started" else "ended"
 end
 
+-- The movement action also reports WASD, which must not count: desktop players move by clicking
+function InteractionLogic.thumbstickMoving(touch: boolean, magnitude: number, deadzone: number): boolean
+	return touch and magnitude > deadzone
+end
+
 -- Must the interaction stop now?
 function InteractionLogic.interrupted(
 	mode: Mode,
