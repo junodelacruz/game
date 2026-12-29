@@ -6,8 +6,8 @@
 **Studio tags:** `SwordTemplate` on the sword MeshPart in `ServerStorage`
 
 ## Purpose
-Every character carries a sword on its back and can draw it into the right hand with the draw key. There is no
-draw animation for it, combat or pickup yet, and no touch button. With it drawn, standing and running have their
+Every character carries a sword on its back and can draw it into the right hand with the draw key. The draw and
+sheathe clips are published but not played yet (issue #46), and there is no combat, pickup or touch button. With it drawn, standing and running have their
 own animations (see [character.md](character.md#sword-idle-and-run)).
 
 ## How it works
@@ -24,13 +24,28 @@ own animations (see [character.md](character.md#sword-idle-and-run)).
 The `Motor6D` is the sword's own joint. The character's `AnimationConstraint` joints are not touched.
 
 - `give(player)` gives the current character a sheathed sword. Spawning calls it; a pickup can call it later.
-- `setDrawn(player, drawn)` draws or sheathes, with no cooldown. Combat can call it.
-- The character attribute `SwordDrawn` says which it is.
-- Changing the state and moving the sword are separate (`attach`), so an animation can later time the swap.
+- `setDrawn(player, drawn)` draws or sheathes, with no cooldown or clip lock. Combat can call it.
+- The character attribute `SwordDrawn` says which was asked for. It changes at once.
+
+### Swap timing
+The sword moves at the clip's swap time, not when `SwordDrawn` changes. Each carry style in the config (`styles`)
+has a draw and a sheathe clip with an `id`, a `length` and a `swapTime`; a weapon carried the same way reuses them.
+
+| Clip (`back`) | Length | Swap time |
+| ------------- | ------ | --------- |
+| draw | 0.6 s | 7/30 s |
+| sheathe | 0.7 s | 14/30 s |
+
+**`useClipTimes` is off** until the clips are played, so the sword still moves at once. With it on:
+
+- The draw key is ignored until the clip ends.
+- A newer change, death, respawn or leaving cancels a pending swap.
+- Entering dialogue after the draw's swap sheathes normally. Before it, the sword has not left the back, so the
+  draw is only cancelled. The client will have to stop the draw clip in that case.
 
 ### Rules
 - No drawing or sheathing when dead, without a sword or in dialogue.
-- Entering dialogue sheathes. Leaving it does not draw again.
+- Entering dialogue sheathes, even during a clip. Leaving it does not draw again.
 - A respawned character starts sheathed and not in dialogue.
 - Drawing does not depend on combat or noncombat mode.
 
