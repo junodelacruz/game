@@ -18,3 +18,4 @@
 - **2026-12-27:** The cel-shaded look comes from flat palettes and matte materials, since Roblox has no custom shaders. Lighting stays unchanged for now because the environment is still a foundation; proposed values are in `docs/art-style.md`.
 - **2026-12-27:** Every feature and bug is tracked in GitHub Issues with type, priority and area labels, and pull requests close them with `Closes #<number>`. Both developers and Claude can see what is planned, taken and done.
 - **2026-12-28:** Animations allow no gaps between body parts and accept slight clipping between them (not by the sword or other objects), and the animation skill approves key poses first and compares variants, to cut the number of review rounds.
+- **2026-12-29:** Combat mode is decided by the server checking each character's position against tagged box parts, not by `Touched`, which misses spawns and teleports and needs enter and exit counting. Entering or leaving never draws or sheathes the sword.
