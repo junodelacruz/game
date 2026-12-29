@@ -2,7 +2,7 @@
 -- Character animation asset ids. The owner of the game must own them (group: A6 Atelier).
 
 -- The game has no walking, so the walk slot plays the run too. Animate blends the two by speed.
-local RUN = "rbxassetid://96939084069007"
+local RUN = "rbxassetid://85083067869174"
 
 -- Each key is a folder of the character's Animate script; folders not listed keep Roblox's animations.
 local slots: { [string]: string } = {
