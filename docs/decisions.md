@@ -17,3 +17,4 @@
 - **2026-12-27:** One client module, `Outlines`, owns every `Highlight`, and hover only changes the color. Roblox draws one per object and 255 in total, so separate systems would clash. The nearest objects in view come first.
 - **2026-12-27:** The cel-shaded look comes from flat palettes and matte materials, since Roblox has no custom shaders. Lighting stays unchanged for now because the environment is still a foundation; proposed values are in `docs/art-style.md`.
 - **2026-12-27:** Every feature and bug is tracked in GitHub Issues with type, priority and area labels, and pull requests close them with `Closes #<number>`. Both developers and Claude can see what is planned, taken and done.
+- **2026-12-28:** Animations accept slight clipping, and the animation skill approves key poses first and compares variants, to cut the number of review rounds.
