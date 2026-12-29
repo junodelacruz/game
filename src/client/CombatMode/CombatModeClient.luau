@@ -16,13 +16,17 @@ function CombatModeClient.isInCombat(): boolean
 	return CombatModeLogic.isInCombat(player:GetAttribute(Config.combatAttribute))
 end
 
--- Calls callback(inCombat) with the current mode at once, then after every change
-function CombatModeClient.observe(callback: (inCombat: boolean) -> ()): RBXScriptConnection
-	local connection = player:GetAttributeChangedSignal(Config.combatAttribute):Connect(function()
-		callback(CombatModeClient.isInCombat())
-	end)
-	callback(CombatModeClient.isInCombat())
-	return connection
+-- When combat will end, in Workspace:GetServerTimeNow() time, or nil while not leaving
+function CombatModeClient.getLeaveAt(): number?
+	local value = player:GetAttribute(Config.leaveAtAttribute)
+	return if type(value) == "number" then value else nil
+end
+
+-- Calls callback now, then whenever isInCombat() or getLeaveAt() changes
+function CombatModeClient.observe(callback: () -> ())
+	player:GetAttributeChangedSignal(Config.combatAttribute):Connect(callback)
+	player:GetAttributeChangedSignal(Config.leaveAtAttribute):Connect(callback)
+	callback()
 end
 
 return CombatModeClient

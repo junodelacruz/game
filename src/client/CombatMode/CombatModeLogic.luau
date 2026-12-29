@@ -8,8 +8,17 @@ function CombatModeLogic.isInCombat(value: unknown): boolean
 	return value == true
 end
 
-function CombatModeLogic.label(inCombat: boolean): string
-	return if inCombat then "Mode: combat" else "Mode: noncombat"
+-- What to show on screen, or nil for nothing. leaveAt is when combat will end, or nil while not leaving.
+function CombatModeLogic.label(inCombat: boolean, leaveAt: number?, now: number, leaveDelay: number): string?
+	if not inCombat then
+		return nil
+	end
+	if not leaveAt then
+		return "IN COMBAT"
+	end
+	-- Clamped because the client's idea of server time is slightly off, and the mode arrives after a delay
+	local seconds = math.clamp(math.ceil(leaveAt - now), 1, math.ceil(leaveDelay))
+	return `LEAVING COMBAT - {seconds}`
 end
 
 return CombatModeLogic
