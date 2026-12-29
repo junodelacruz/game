@@ -46,6 +46,30 @@ return {
 		assert(pick(true, "Running", 0, 0) == nil, "standing")
 		assert(pick(true, "Running", 16, 0) == nil, "moving")
 	end,
+	["transition: draws and sheathes on a change"] = function()
+		assert(SwordAnimationLogic.transition(false, true, 100, nil, 0, 0) == "draw", "draw")
+		assert(SwordAnimationLogic.transition(true, false, 100, nil, 0, 0) == "sheathe", "sheathe")
+	end,
+	["transition: nothing for a new sword, no change or death"] = function()
+		assert(SwordAnimationLogic.transition(nil, false, 100, nil, 0, 0) == nil, "spawn")
+		assert(SwordAnimationLogic.transition(true, nil, 100, nil, 0, 0) == nil, "sword gone")
+		assert(SwordAnimationLogic.transition(true, true, 100, nil, 0, 0) == nil, "no change")
+		assert(SwordAnimationLogic.transition(true, false, 0, nil, 0, 0) == nil, "dead")
+	end,
+	["transition: turning back before the swap plays nothing"] = function()
+		assert(SwordAnimationLogic.transition(true, false, 100, "draw", 0.1, 0.23) == nil, "draw cancelled")
+		assert(SwordAnimationLogic.transition(false, true, 100, "sheathe", 0.3, 0.47) == nil, "sheathe cancelled")
+	end,
+	["transition: turning back after the swap plays the other clip"] = function()
+		assert(SwordAnimationLogic.transition(true, false, 100, "draw", 0.3, 0.23) == "sheathe", "sheathe")
+		assert(SwordAnimationLogic.transition(false, true, 100, "sheathe", 0.5, 0.47) == "draw", "draw")
+	end,
+	["matchedTime: keeps the point in the cycle"] = function()
+		close(assert(SwordAnimationLogic.matchedTime(0.25, 1, 2), "expected a time"), 0.5)
+		close(assert(SwordAnimationLogic.matchedTime(1.25, 1, 2), "expected a time"), 0.5)
+		assert(SwordAnimationLogic.matchedTime(0.25, 0, 2) == nil, "other not loaded")
+		assert(SwordAnimationLogic.matchedTime(0.25, 1, 0) == nil, "own not loaded")
+	end,
 	["runRate: matches Animate's run"] = function()
 		close(rate(16, 2), 1.25)
 		close(rate(32, 2), 2.5)

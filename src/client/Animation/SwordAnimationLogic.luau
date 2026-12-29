@@ -4,6 +4,7 @@
 local SwordAnimationLogic = {}
 
 export type Track = "idle" | "run"
+export type Swap = "draw" | "sheathe"
 
 -- Humanoid states (Enum.HumanoidStateType names) in which a character is on the ground, standing or running
 local GROUNDED: { [string]: boolean } = {
@@ -25,6 +26,35 @@ function SwordAnimationLogic.pick(
 		return nil
 	end
 	return if speed > movingSpeed then "run" else "idle"
+end
+
+-- The clip to play when the drawn attribute goes from was to drawn, or nil for none. Whatever is playing stops.
+-- nil for a new sword and for a dead character. playing is the clip still running, elapsed seconds into it.
+function SwordAnimationLogic.transition(
+	was: unknown,
+	drawn: unknown,
+	health: number,
+	playing: Swap?,
+	elapsed: number,
+	playingSwapTime: number
+): Swap?
+	if type(was) ~= "boolean" or type(drawn) ~= "boolean" or was == drawn or health <= 0 then
+		return nil
+	end
+	local wanted: Swap = if drawn then "draw" else "sheathe"
+	-- Turned back before the sword changed place: the server moves nothing, so there is nothing to act out
+	if playing and playing ~= wanted and elapsed < playingSwapTime then
+		return nil
+	end
+	return wanted
+end
+
+-- Where to start a looping clip so it is at the same point of its cycle as another. nil until both have loaded.
+function SwordAnimationLogic.matchedTime(fromTime: number, fromLength: number, toLength: number): number?
+	if fromLength <= 0 or toLength <= 0 then
+		return nil
+	end
+	return (fromTime / fromLength) % 1 * toLength
 end
 
 -- Playback speed that keeps the feet on the ground, as Animate does for its run:

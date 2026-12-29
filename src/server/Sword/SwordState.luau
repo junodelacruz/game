@@ -44,15 +44,6 @@ local function change(state: State, drawn: boolean, now: number, style: Style): 
 	return table.freeze(new)
 end
 
--- The times to use. With enabled false, the sword moves at once and nothing waits for a clip.
-function SwordState.timings(style: Style, enabled: boolean): Style
-	if enabled then
-		return style
-	end
-	local instant = { length = 0, swapTime = 0 }
-	return { draw = instant, sheathe = instant }
-end
-
 function SwordState.new(): State
 	return table.freeze({ hasSword = false, drawn = false, inHand = false, inDialogue = false })
 end

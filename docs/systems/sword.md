@@ -6,8 +6,9 @@
 **Studio tags:** `SwordTemplate` on the sword MeshPart in `ServerStorage`
 
 ## Purpose
-Every character carries a sword on its back and can draw it into the right hand with the draw key. The draw and
-sheathe clips are published but not played yet (issue #46), and there is no combat, pickup or touch button. With it drawn, standing and running have their
+Every character carries a sword on its back and can draw it into the right hand with the draw key. Drawing and
+sheathing are animated (see [character.md](character.md#sword-idle-and-run)). There is no combat, pickup or touch
+button. With it drawn, standing and running have their
 own animations (see [character.md](character.md#sword-idle-and-run)).
 
 ## How it works
@@ -36,12 +37,10 @@ has a draw and a sheathe clip with an `id`, a `length` and a `swapTime`; a weapo
 | draw | 0.6 s | 7/30 s |
 | sheathe | 0.7 s | 14/30 s |
 
-**`useClipTimes` is off** until the clips are played, so the sword still moves at once. With it on:
-
 - The draw key is ignored until the clip ends.
 - A newer change, death, respawn or leaving cancels a pending swap.
 - Entering dialogue after the draw's swap sheathes normally. Before it, the sword has not left the back, so the
-  draw is only cancelled. The client will have to stop the draw clip in that case.
+  draw is only cancelled, and the client stops the draw clip.
 
 ### Rules
 - No drawing or sheathing when dead, without a sword or in dialogue.

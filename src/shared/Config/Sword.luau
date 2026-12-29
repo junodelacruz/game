@@ -18,9 +18,6 @@ return {
 
 	style = "back", -- how this sword is carried: a key of styles
 
-	-- Off until the clips are played (issue #46): every time below then counts as 0
-	useClipTimes = false,
-
 	-- The draw and sheathe clips of each carry style, shared by every weapon carried that way.
 	-- length and swapTime are in seconds; at swapTime the sword moves between its place and the hand.
 	styles = {

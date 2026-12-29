@@ -3,9 +3,9 @@ local SwordState = require("./SwordState")
 local Config = require("../../shared/Config/Sword")
 
 local COOLDOWN = 0.25
--- The real clip times; useClipTimes only decides whether the game uses them yet
-local STYLE = Config.styles.back
-local INSTANT = SwordState.timings(STYLE, false)
+local STYLE = Config.styles.back -- the real clip times
+local NO_CLIP = { length = 0, swapTime = 0 }
+local INSTANT: SwordState.Style = { draw = NO_CLIP, sheathe = NO_CLIP }
 
 local function setDrawn(state: SwordState.State, value: boolean, alive: boolean, now: number?): SwordState.State
 	return SwordState.setDrawn(state, value, alive, now or 0, STYLE)
@@ -85,7 +85,7 @@ return {
 		assert(not setDrawn(state, true, true).drawn, "expected refusal")
 	end,
 	["rapid toggles are dropped"] = function()
-		-- no clip times, so only the cooldown is at work
+		-- no clip times, so only the cooldown is at work here
 		local function quick(state: SwordState.State, value: boolean, now: number): SwordState.State
 			return SwordState.requestDrawn(state, value, true, now, COOLDOWN, INSTANT)
 		end
@@ -184,7 +184,7 @@ return {
 		assert(SwordState.swap(state, pendingOf(drawing), true) == state, "expected no move")
 		assert(request(state, true, 10.3).drawn, "expected the new character not locked")
 	end,
-	["without clip times the sword moves at once and only the cooldown applies"] = function()
+	["a style with no clip times only has the cooldown"] = function()
 		local state = SwordState.requestDrawn(armed(), true, true, 10, COOLDOWN, INSTANT)
 		assert(assert(state.pending).delay == 0, "expected no delay")
 		state = SwordState.requestDrawn(swap(state), false, true, 10.25, COOLDOWN, INSTANT)
