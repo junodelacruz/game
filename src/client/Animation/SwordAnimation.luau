@@ -23,8 +23,7 @@ local function watchCharacter(character: Model)
 		return if name == "run" then Config.swordRun else Config.swordIdle
 	end
 
-	-- Loaded at the first use: the character is in the world by then
-	local function load(name: SwordAnimationLogic.Track): AnimationTrack
+	local function load(name: SwordAnimationLogic.Track)
 		local settings = settingsFor(name)
 		local animation = Instance.new("Animation")
 		animation.AnimationId = settings.id
@@ -32,8 +31,15 @@ local function watchCharacter(character: Model)
 		loaded.Priority = (Enum.AnimationPriority :: any)[settings.priority]
 		loaded.Looped = true
 		tracks[name] = loaded
-		return loaded
 	end
+
+	-- Loaded now, not at the first draw: an asset takes a moment to download and the pose would be late.
+	-- LoadAnimation needs the character to be in the world.
+	while not character:IsDescendantOf(workspace) do
+		character.AncestryChanged:Wait()
+	end
+	load("idle")
+	load("run")
 
 	local function update()
 		local wanted = SwordAnimationLogic.pick(
@@ -49,8 +55,7 @@ local function watchCharacter(character: Model)
 			end
 			playing = wanted
 			if wanted then
-				local track = tracks[wanted] or load(wanted)
-				track:Play(settingsFor(wanted).fadeTime)
+				tracks[wanted]:Play(settingsFor(wanted).fadeTime)
 			end
 		end
 		if wanted == "run" then

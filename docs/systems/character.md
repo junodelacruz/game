@@ -37,8 +37,9 @@ Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
 With the sword drawn (character attribute `SwordDrawn`), `SwordAnimation` plays one of two tracks of its own over
 `Animate`'s: `swordIdle` while the character stands still, `swordRun` while it moves faster than
 `swordMovingSpeed`. Both fade out on sheathing, jumping, falling, climbing, swimming, sitting and dying.
-`SwordAnimationLogic` holds the rules and has the tests. Each client plays them on its own character and Roblox
-shows them to the others.
+`SwordAnimationLogic` holds the rules and has the tests. Both tracks are loaded when the character enters the
+world, because loading at the first draw made the pose late by about half a second. Each client plays them on
+its own character and Roblox shows them to the others.
 
 They are separate tracks because swapping the ids in `Animate` means restarting it, which stops every track and
 makes the character pop.
