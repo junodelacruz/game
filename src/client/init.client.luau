@@ -1,8 +1,10 @@
 --!strict
 local CameraController = require(script.Camera.CameraController)
+local CombatCamera = require(script.Camera.CombatCamera)
 local LocalVisibility = require(script.Camera.LocalVisibility)
 local TopDownCamera = require(script.Camera.TopDownCamera)
 local ClickToMove = require(script.Movement.ClickToMove)
+local CombatMovement = require(script.Movement.CombatMovement)
 local NoJump = require(script.Movement.NoJump)
 local NpcInteraction = require(script.Interaction.NpcInteraction)
 local DialogueCamera = require(script.DialogueCamera.DialogueCamera)
@@ -11,6 +13,7 @@ local CustomAnimations = require(script.Animation.CustomAnimations)
 local SwordAnimation = require(script.Animation.SwordAnimation)
 local SwordInput = require(script.Sword.SwordInput)
 local CombatModeLabel = require(script.CombatMode.CombatModeLabel)
+local PlayModeController = require(script.PlayMode.PlayModeController)
 
 NoJump.start()
 CustomAnimations.start()
@@ -19,8 +22,11 @@ LocalVisibility.start()
 Outlines.start()
 CameraController.start()
 TopDownCamera.start()
+CombatCamera.start()
 ClickToMove.start()
+CombatMovement.start()
 NpcInteraction.start()
 DialogueCamera.start()
+PlayModeController.start() -- after the camera modes and what it switches
 CombatModeLabel.start() -- Studio only
 SwordInput.start() -- last: it waits for the server's remotes

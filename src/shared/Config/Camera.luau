@@ -17,6 +17,21 @@ return {
 	touchSensitivity = 0.4, -- degrees per pixel of finger drag
 	keyRotationSpeed = 120, -- degrees per second while an arrow key is held
 
+	-- Third person in combat
+	combat = {
+		distance = 12,
+		shoulderOffset = 1.75, -- to the right of the character
+		focusHeight = 1.5, -- above the root part
+		startPitch = 12,
+		minPitch = -20, -- below 0 the camera looks up
+		maxPitch = 60,
+		fieldOfView = 70,
+		mouseSensitivity = 0.3, -- degrees per pixel of mouse movement
+		cursorKey = "LeftAlt", -- an Enum.KeyCode name; frees the cursor and locks it again
+		collisionRadius = 0.5, -- how close the camera may get to a wall
+		returnSpeed = 20, -- studs per second back out once the wall is gone; moving in is instant
+		fadeDistance = 4, -- closer than this, your own character is faded so it does not fill the screen
+	},
 	-- The glide between two views, used by every camera switch
 	glideTime = 0.75,
 	glideEasing = "cubic" :: "sine" | "cubic", -- sine is gentler: less slow at the ends, less fast in the middle

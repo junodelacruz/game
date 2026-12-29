@@ -40,6 +40,7 @@ Client:
 - A ground click or the thumbstick ends the approach or the question. Clicking another NPC switches to it.
 - While `talking` or `finished`, right-click movement and the thumbstick are off.
 - Death, or removing the NPC or its tag, closes everything and turns the controls back on.
+- Entering [combat mode](combat-mode.md) closes everything, and NPCs are ignored until it ends.
 
 ### Hover highlight
 On desktop, the outline of the NPC under the mouse turns white. `HoverHighlight.start(pick, isSuppressed)` knows nothing about

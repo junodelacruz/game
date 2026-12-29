@@ -19,7 +19,8 @@
     "StarterPlayer": {
       "$properties": {
         "DevComputerMovementMode": "Scriptable",
-        "DevTouchMovementMode": "DynamicThumbstick"
+        "DevTouchMovementMode": "DynamicThumbstick",
+        "EnableMouseLockOption": false
       },
       "StarterPlayerScripts": {
         "Client": {

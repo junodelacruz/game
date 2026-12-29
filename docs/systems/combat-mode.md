@@ -6,8 +6,8 @@
 **Studio tags:** `CombatArea` on block Parts in `Workspace`
 
 ## Purpose
-Each player is in noncombat or combat mode. The server decides which; the client only reads it. Changing the
-camera and controls is a later feature (issue #48).
+Each player is in noncombat or combat mode. The server decides which; the client only reads it, and switches
+the camera and controls to match.
 
 ## How it works
 - `CombatModeState`: the pure rules, with tests.
@@ -37,6 +37,26 @@ player counts as not in combat.
 
 In Studio only, `CombatModeLabel` shows red text on the left of the screen: `IN COMBAT`, then
 `LEAVING COMBAT - 3` counting down, and nothing out of combat. Clicks pass through it.
+
+## Camera and controls
+`PlayModeController` (`src/client/PlayMode/`) is the only code that switches them. `PlayModeLogic` holds the
+rules and has the tests.
+
+| | Noncombat | Combat (keyboard and mouse) |
+| --- | --- | --- |
+| Camera | Top-down | Third person, mouse locked |
+| Movement | Right click | WASD, relative to the camera |
+| NPCs | Can be talked to | Ignored; an open question or conversation closes |
+
+- Left Alt frees the cursor and stops the camera turning. While free, a middle mouse drag turns it.
+- The camera glides between the two. Combat starts on the side the top-down view was on, and leaving returns to
+  the saved top-down view.
+- The character faces the way it moves. Strafing comes with issue #78.
+- Touch and gamepad players keep the noncombat camera and controls.
+- Settings are `combat` in `Config/Camera` and `combatKeys` in `Config/Movement`.
+- A wall between the character and the camera moves the camera in front of it at once; it goes back out
+  gradually. Invisible parts, parts you can walk through and characters do not count. Very close in, your own
+  character is faded.
 
 ## Studio setup
 To add an area, no code changes are needed:

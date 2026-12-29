@@ -1,5 +1,5 @@
 --!strict
--- The camera during a conversation. Follows NpcInteraction's started and ended and knows no dialogue rules.
+-- The camera during a conversation. PlayModeController switches to it. Follows NpcInteraction's started and ended and knows no dialogue rules.
 -- The shots come from ShotFraming and the choice between them from ShotSelector.
 
 local Players = game:GetService("Players")
@@ -182,7 +182,6 @@ local function onEnded()
 	setBubblesHidden(false)
 	LocalVisibility.set("players", {}, 0, true)
 	LocalVisibility.set("shot", {}, 0, false)
-	CameraController.setMode("topDown")
 end
 
 local function onStarted(_npcId: string, model: Model)
@@ -210,7 +209,6 @@ local function onStarted(_npcId: string, model: Model)
 	hideOtherPlayers()
 	setBubblesHidden(true)
 	Facing.start(character, player.root, model, npc.root)
-	CameraController.setMode(MODE)
 end
 
 local function update(deltaTime: number)
