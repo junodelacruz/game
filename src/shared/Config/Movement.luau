@@ -1,7 +1,9 @@
 --!strict
--- Right-click-to-move tuning. Distances in studs, times in seconds.
+-- Right-click-to-move and combat movement tuning. Distances in studs, times in seconds.
 
 return {
+	-- WASD in combat: InputBinding properties and Enum.KeyCode names
+	combatKeys = { Up = "W", Down = "S", Left = "A", Right = "D" },
 	arriveRadius = 2, -- horizontal distance that counts as "there"
 
 	-- MoveTo gives up after 8 seconds, so send it again before then

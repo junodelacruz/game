@@ -1,0 +1,24 @@
+--!strict
+local CombatMoveLogic = require("./CombatMoveLogic")
+
+local function assertDirection(inputX: number, inputY: number, yaw: number, x: number, z: number)
+	local actualX, actualZ = CombatMoveLogic.direction(inputX, inputY, yaw)
+	assert(math.abs(actualX - x) < 0.01 and math.abs(actualZ - z) < 0.01, `got {actualX}, {actualZ}`)
+end
+
+return {
+	["forward follows the camera"] = function()
+		assertDirection(0, 1, 0, 0, -1)
+		assertDirection(0, 1, 90, -1, 0)
+	end,
+	["right is to the camera's right"] = function()
+		assertDirection(1, 0, 0, 1, 0)
+		assertDirection(1, 0, 90, 0, -1)
+	end,
+	["diagonals are no faster"] = function()
+		assertDirection(1, 1, 0, 0.707, -0.707)
+	end,
+	["no input does not move"] = function()
+		assertDirection(0, 0, 45, 0, 0)
+	end,
+}

@@ -63,6 +63,10 @@ local function onInputChanged(input: InputObject, gameProcessed: boolean)
 	distance = CameraMath.zoom(distance, input.Position.Z, Config.zoomStep, Config.minDistance, Config.maxDistance)
 end
 
+function TopDownCamera.getYaw(): number
+	return yaw
+end
+
 function TopDownCamera.start()
 	RotationInput.start()
 	UserInputService.InputChanged:Connect(onInputChanged)

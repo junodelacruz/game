@@ -39,13 +39,14 @@ NpcInteraction.ended = endedEvent.Event
 
 local player = Players.LocalPlayer
 local session: Session? = nil
+local enabled = true -- off in combat
 -- Roblox's own control scripts, which run the thumbstick. They have no types.
 local controls: any = nil
 
-local function setControlsEnabled(enabled: boolean)
-	ClickToMove.setClickEnabled(enabled)
+-- Right-click movement is PlayModeController's; this is the thumbstick
+local function setControlsEnabled(on: boolean)
 	if controls then
-		controls:Enable(enabled)
+		controls:Enable(on)
 	end
 end
 
@@ -174,7 +175,7 @@ local function pickModel(ray: Ray): Model?
 end
 
 local function onTap(ray: Ray)
-	if inConversation() then
+	if not enabled or inConversation() then
 		return
 	end
 	interact(ray)
@@ -199,12 +200,22 @@ local function update()
 	end
 end
 
+-- Turning it off closes whatever is open, and NPCs cannot be hovered or tapped
+function NpcInteraction.setEnabled(value: boolean)
+	enabled = value
+	if not value then
+		endSession()
+	end
+end
+
 function NpcInteraction.start()
 	DialogueView.start(act)
 	ClickToMove.setClickClaim(interact)
 	ClickToMove.groundMoveStarted:Connect(endSession)
 	TapInput.start(onTap)
-	HoverHighlight.start(pickModel, inConversation)
+	HoverHighlight.start(pickModel, function()
+		return not enabled or inConversation()
+	end)
 	RunService.Heartbeat:Connect(update)
 
 	-- Roblox adds PlayerModule itself, possibly after this script starts

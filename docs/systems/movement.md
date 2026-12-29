@@ -6,7 +6,7 @@
 **Studio tags:** none
 
 ## Purpose
-Desktop players right-click the ground to walk there. Touch players use the default dynamic thumbstick.
+Desktop players right-click the ground to walk there, and use WASD in [combat mode](combat-mode.md). Touch players use the default dynamic thumbstick.
 
 ## How it works
 Client only. `ClickToMove` handles input and walks the route; `WorldQuery` does the raycasts and calls
