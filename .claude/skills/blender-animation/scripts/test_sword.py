@@ -49,5 +49,26 @@ forearm = sum(sword.bounds(bpy.data.objects["RightLowerArm_Geo"]), Vector()) / 2
 blade.matrix_basis = Matrix.Translation(forearm - middle) @ blade.matrix_basis
 assert "RightLowerArm" in cut()[0], "the blade through the right forearm was not reported"
 
+# Sheathed: it sits behind the back with the handle over the right shoulder, and follows the chest, not the hand
+sheathed = sword.attach("back")
+def back_points():
+    bpy.context.view_layer.update(); return check_sword.verts(sheathed)[0]
+before = back_points()
+handle, tip = max(before, key=lambda p: p.z), min(before, key=lambda p: p.z)
+assert handle.x < -.5 and tip.x > .5, f"the handle is not over the right shoulder: {handle} {tip}"
+assert min(p.y for p in before) > .5, "the sheathed sword is inside the torso"
+arm.pose.bones["RightUpperArm"].rotation_mode = "XYZ"; arm.pose.bones["RightUpperArm"].rotation_euler = (1, 0, 0)
+assert (back_points()[0] - before[0]).length < 1e-5, "the sheathed sword followed the arm"
+arm.pose.bones["UpperTorso"].location = (0, 1, 0)
+assert (back_points()[0] - before[0] - Vector((0, 0, 1))).length < 1e-4, "the sheathed sword did not follow the chest"
+
+# A draw changes place on its swap frame, a sheathe the other way round, and anything else holds the sword throughout
+sc.frame_start, sc.frame_end = 0, 18
+assert sword.place_at(sc, 0) == "hand" and sword.held(sc) == (0, 18)
+sc["sword_swap"], sc["sword_from"] = 7, "back"
+assert [sword.place_at(sc, f) for f in (0, 6, 7, 18)] == ["back", "back", "hand", "hand"] and sword.held(sc) == (7, 18)
+sc["sword_from"] = "hand"
+assert [sword.place_at(sc, f) for f in (0, 6, 7, 18)] == ["hand", "hand", "back", "back"] and sword.held(sc) == (0, 7)
+
 assert check_sword.spans([0, .25, .5, 3]) == "0-0.5, 3"
 print("SWORD TESTS passed")

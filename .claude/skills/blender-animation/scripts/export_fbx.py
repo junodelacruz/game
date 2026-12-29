@@ -23,6 +23,8 @@ for b in [b for b in arm.data.edit_bones if b.name not in KEEP]: arm.data.edit_b
 bpy.ops.object.mode_set(mode="OBJECT")
 assert {b.name for b in arm.data.bones} == KEEP
 sc.frame_set(0)
+# A clip that moves only some bones (a draw) must have no keys for the rest, or it would freeze them in game
+if "clip_bones" in sc: print("CLIP moves only", list(sc["clip_bones"]))
 
 bpy.ops.export_scene.fbx(
     filepath=OUT, check_existing=False, object_types={"ARMATURE", "MESH"},
@@ -30,6 +32,6 @@ bpy.ops.export_scene.fbx(
     axis_forward="-Z", axis_up="Y",              # same axes as the source FBX
     use_custom_props=True, path_mode="COPY", embed_textures=True,
     add_leaf_bones=False, primary_bone_axis="Y", secondary_bone_axis="X",
-    bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False,
+    bake_anim=True, bake_anim_use_all_bones="clip_bones" not in sc, bake_anim_use_nla_strips=False,
     bake_anim_use_all_actions=False, bake_anim_force_startend_keying=False,
-    bake_anim_step=1.0, bake_anim_simplify_factor=0.0)
+    bake_anim_step=1.0, bake_anim_simplify_factor=1e-4 if "clip_bones" in sc else 0.0)   # 0 would also keep the keys of still bones

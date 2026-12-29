@@ -12,7 +12,8 @@ front, game = rc.setup(); rc.solid_skin()
 held = bool(sc.get("sword"))
 side = rc.side_camera(right=held)
 if held:
-    import sword; sword.attach()
+    import sword
+    swords = {p: sword.attach(p) for p in (("hand", "back") if "sword_swap" in sc else ("hand",))}
     front.data.ortho_scale, side.data.ortho_scale = 10.5, 10                   # room for the blade
 N = sc.frame_end; run = "run_cycle" in sc
 step = 1 if N <= 60 else 2                                                      # long, slow loops: every 2nd frame is enough
@@ -28,6 +29,8 @@ if not args or "front" in args:                                                 
         json.dump({"frames": N, "step": step, "fps": sc.render.fps, "contact": int(sc["run_contact"]) if run else None}, f)
 for f in range(0, N, step):
     sc.frame_set(f)
+    if held:
+        for p, o in swords.items(): o.hide_render = p != sword.place_at(sc, f)
     if run: off.inputs[1].default_value = (0, -cycle_studs * f / N, .5)
     for name, cam, crop in (("front", front, None), ("side", side, None), ("game", game, .26 if held else .17)):
         if args and name not in args: continue

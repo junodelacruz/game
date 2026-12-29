@@ -20,6 +20,13 @@ class Rules(unittest.TestCase):
         self.assertIn("Parts", failures[0])
         return failures[0]
 
+    def test_concerns(self):
+        bones = ["RightUpperArm", "RightHand"]
+        self.assertTrue(style.concerns(("gap", "RightUpperArm/UpperTorso"), bones))
+        self.assertTrue(style.concerns(("sword clipping", "Sword/Head"), bones))
+        self.assertFalse(style.concerns(("hip shift", "LowerTorso"), bones))
+        self.assertFalse(style.concerns(("gap", "LeftUpperArm/UpperTorso"), bones))
+
     def test_hand_rotation(self):
         self.passes("hand rotation", 0, 0)
         self.fails("hand rotation", 0, 5)

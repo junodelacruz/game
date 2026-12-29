@@ -59,5 +59,13 @@ For an animation played with the sword drawn, add `sc["sword"] = True` in the ma
 
 `render_rest.py` makes stills of the rest pose with the sword, to compare with Studio. After changing the sword scripts, run `test_sword.py`. The run command is at the top of each.
 
+## Clips that move only some bones
+For a draw, a sheathe or anything else played over the idle or run. `make_sword_swap.py` is the draw and sheathe: poses in one table, timing in another. A new carry style is a new set of poses.
+- The make script sets `sc["clip_bones"]`, plus `sc["sword_swap"]` (frame) and `sc["sword_from"]` (`back` or `hand`) if the sword changes place.
+- Build with `build_clip.sh` instead of `build.sh`. It checks the clip alone, then over the idles and over the runs at four points of the stride, using `layer_clip.py`. Lines marked `BODY` come from fading between the two body animations and do not fail the build.
+- Hold the grip pose for about 3 frames around the swap: the server moves the sword, so it can land a little late.
+- Export with `export_rbxmx.py`. It writes a ready-to-publish animation from Studio's joint positions, so the Animation Editor is not needed. `export_fbx.py` also works, but the rig file's shoulder is higher than Studio's, so a pose that must line up exactly will be off.
+- The FBX export keys only the clip's bones, and `verify_fbx.py` fails if any other bone has keys, which would freeze the legs in game.
+
 ## Setup
 Blender 5.3 (set `BLENDER` if it is not in the default place), and Python with Pillow. `import_rig.py` is only for a new character model.
