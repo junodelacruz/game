@@ -1,7 +1,7 @@
 # Combat mode
 
 **Owner:** junodelacruz
-**Code:** `src/server/CombatMode/`
+**Code:** `src/server/CombatMode/`, `src/client/CombatMode/`
 **Config:** `src/shared/Config/CombatMode.luau`
 **Studio tags:** `CombatArea` on block Parts in `Workspace`
 
@@ -29,6 +29,13 @@ still inside and can miss a spawn or teleport into the middle of a part.
 `CombatModeService.setSource(player, source, active)` is the one way to change the mode. A source is a reason to
 be in combat, such as a quest. The player is in combat while any source is on, and the leave delay applies when
 the last one goes off. `"area"` is used by the service itself. Death does not turn a source off.
+
+## Reading the mode on the client
+Require `CombatModeClient` and use `isInCombat()`, or `observe(callback)` to also hear about changes. It only
+reads the attribute, so the client has no way to change the mode. Before the server's first value arrives the
+player counts as not in combat.
+
+In Studio only, a label at the top of the screen shows the mode (`CombatModeLabel`). Clicks pass through it.
 
 ## Studio setup
 To add an area, no code changes are needed:

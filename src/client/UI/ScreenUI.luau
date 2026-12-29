@@ -7,6 +7,9 @@ local MoveLogic = require(script.Parent.Parent.Movement.MoveLogic)
 
 local ScreenUI = {}
 
+-- Set this attribute to true on a visible element that clicks and taps should pass through
+ScreenUI.CLICK_THROUGH = "ClickThrough"
+
 local function findThumbstick(): GuiObject?
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	-- Created by Roblox's own control scripts, not built in Studio
@@ -37,6 +40,9 @@ function ScreenUI.blocks(x: number, y: number, ignoreThumbstick: boolean?): bool
 	local thumbstick = if ignoreThumbstick then findThumbstick() else nil
 	for _, object in playerGui:GetGuiObjectsAtPosition(x, y) do
 		if thumbstick and (object == thumbstick or object:IsDescendantOf(thumbstick)) then
+			continue
+		end
+		if object:GetAttribute(ScreenUI.CLICK_THROUGH) then
 			continue
 		end
 		local content = 1

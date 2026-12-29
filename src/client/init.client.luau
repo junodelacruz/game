@@ -10,6 +10,7 @@ local Outlines = require(script.Outline.Outlines)
 local CustomAnimations = require(script.Animation.CustomAnimations)
 local SwordAnimation = require(script.Animation.SwordAnimation)
 local SwordInput = require(script.Sword.SwordInput)
+local CombatModeLabel = require(script.CombatMode.CombatModeLabel)
 
 NoJump.start()
 CustomAnimations.start()
@@ -21,4 +22,5 @@ TopDownCamera.start()
 ClickToMove.start()
 NpcInteraction.start()
 DialogueCamera.start()
+CombatModeLabel.start() -- Studio only
 SwordInput.start() -- last: it waits for the server's remotes
