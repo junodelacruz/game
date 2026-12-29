@@ -6,3 +6,7 @@ StarterCharacterCheck.start()
 local SwordService = require(script.Sword.SwordService)
 
 SwordService.start()
+
+local CombatModeService = require(script.CombatMode.CombatModeService)
+
+CombatModeService.start()
