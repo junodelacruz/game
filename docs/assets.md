@@ -10,7 +10,7 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Sword idle animation (`80906515684501`) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-28 |
 | Sword run animation (`114627472495283`) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-28 |
 | Unsheathe animation (`97318148938848`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
-| Sheathe animation (`109228202963130`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Sheathe animation (`86414808542323`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
 | Sword attack animation (`74364268334381`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Sword attack while running animation (`99156996817801`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Back pedal animation (`90968580238427`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |

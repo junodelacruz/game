@@ -25,7 +25,7 @@ Add to this file when the user gives feedback that should apply to later animati
   - A slightly quicker leg cycle than the normal run (`CYCLE` 28), still with a thrown-back back leg and a hard landing.
   - The sword shoulder is held back (`CHEST_TURN` -15), and there is no hip shift or tilt.
 - The draw and sheathe, v2 (`make_sword_swap.py`; same motion as the approved v1, with the grip moved to where the sword really is in Studio):
-  - Only the right arm moves, so the body keeps idling or running. Draw 0.6 s, sheathe 0.7 s.
+  - Only the right arm moves, so the body keeps idling or running. Draw 0.6 s, sheathe 0.83 s (v3 slowed the return).
   - The forearm twists up to 30° at the grip, which keeps the handle out of the upper arm. The hand still never rotates.
   - Accepted: while running, the sword cuts into the head, hips and left leg for 2-3 frames around the swap, because it is where it sits when sheathed (as in issue #58). `build_clip.sh` prints these as `ACCEPTED`; any `FAIL` is a real failure.
 - The sword attack, v3 (`animations/make_sword_attack_v3.py`), a 0.8 s diagonal slash:
@@ -41,6 +41,7 @@ One row after each approval, to see whether rounds are going down.
 | Animation | Review rounds | Changed from the first version shown to the approved one |
 | --- | --- | --- |
 | Draw and sheathe, v2 | not counted | Grip moved to where the sword really is in Studio |
+| Sheathe, v3 (#95) | 1 | The return from the grip to the side takes 4 frames longer (0.83 s in all), because the arm whipped back |
 
 ## Fixes to keep
 | Problem | Fix |

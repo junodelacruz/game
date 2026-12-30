@@ -1,4 +1,4 @@
-"""Build the draw or the sheathe. The values below are v2 (issue #46): right arm only, not looping. The output's name picks the clip.
+"""Build the draw or the sheathe. The values below are draw v2 (issue #46) and sheathe v3 (#95): right arm only, not looping. The output's name picks the clip.
 Run: blender --background --factory-startup rig_working.blend --python make_sword_swap.py -- <folder>/draw_v2.blend | sheathe_v2.blend [--force]
 
 A pose is where the arm is, seen from the torso (x right, y up, z back):
@@ -23,7 +23,7 @@ POSES = {
 # (frame, pose). The same pose twice is a hold: the server swaps the sword, so it can land a frame or so late.
 CLIPS = {
     "draw":    {"from": "back", "swap": 7, "keys": [(0, "side"), (3.5, "reach"), (6, "grip"), (9, "grip"), (11, "pull"), (14, "over"), (18, "ready")]},
-    "sheathe": {"from": "hand", "swap": 14, "keys": [(0, "ready"), (6, "over"), (10, "pull"), (13, "grip"), (16, "grip"), (18.5, "reach"), (21, "side")]},
+    "sheathe": {"from": "hand", "swap": 14, "keys": [(0, "ready"), (6, "over"), (10, "pull"), (13, "grip"), (16, "grip"), (20, "reach"), (25, "side")]},
 }
 SHOULDER_SINK = 0.02     # studs: wherever the turning shoulder would leave the torso, it is moved back in by this much
 # ===========================================================================

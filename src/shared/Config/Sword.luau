@@ -24,7 +24,7 @@ return {
 	styles = {
 		back = {
 			draw = { id = "rbxassetid://97318148938848", length = 0.6, swapTime = 7 / 30 },
-			sheathe = { id = "rbxassetid://109228202963130", length = 0.7, swapTime = 14 / 30 },
+			sheathe = { id = "rbxassetid://86414808542323", length = 25 / 30, swapTime = 14 / 30 },
 		},
 	},
 
