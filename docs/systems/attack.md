@@ -23,9 +23,10 @@ the combo is issue #50 and visual effects are #84.
 
 ### Rules
 - Attacking needs combat mode, a living character and the sword in the hand. A click with it sheathed does
-  nothing, and neither does one with the cursor freed (Left Alt).
-- The attack goes the way the character faces. With the sword drawn in combat that follows the camera, also during
-  the swing (see [combat-mode.md](combat-mode.md#facing-with-the-sword-drawn)). A swing does not turn or slow the
+  nothing, and neither does one in UI mode (Left Alt). Locked and unlocked modes both attack (see
+  [combat-mode.md](combat-mode.md#cursor-modes)).
+- The attack goes the way the character faces. In locked mode that follows the camera, and unlocked the movement
+  keys, also during the swing (see [combat-mode.md](combat-mode.md#facing-with-the-sword-drawn)). A swing does not turn or slow the
   character.
 - One swing takes `duration`; clicks during it are ignored, not saved up.
 - The hit is decided `hitTime` after the click, from where the attacker is and faces then. Sheathing or dying before that

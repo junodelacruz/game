@@ -1,6 +1,7 @@
 --!strict
 -- The third-person camera in combat, one of the modes of CameraController. The mouse is locked and turns the
--- camera. The cursor key frees the cursor, and then only a middle mouse drag turns it.
+-- camera, except in ui mode, where the cursor is free and only a middle mouse drag turns it. The unlock key stops
+-- the camera aiming the character. The modes are in CursorModeLogic.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,8 @@ local CameraCollision = require(script.Parent.CameraCollision)
 local CameraController = require(script.Parent.CameraController)
 local CameraMath = require(script.Parent.CameraMath)
 local CombatCameraMath = require(script.Parent.CombatCameraMath)
+local Crosshair = require(script.Parent.Crosshair)
+local CursorModeLogic = require(script.Parent.CursorModeLogic)
 local GlideLogic = require(script.Parent.GlideLogic)
 local LocalVisibility = require(script.Parent.LocalVisibility)
 local RotationInput = require(script.Parent.RotationInput)
@@ -23,7 +26,7 @@ local MODE = "combat"
 local SETTINGS = Config.combat
 
 local active = false
-local cursorFree = false
+local cursor = CursorModeLogic.new()
 local yaw = 0
 local pitch = SETTINGS.startPitch
 local focus: Vector3? = nil
@@ -36,6 +39,14 @@ end
 local function releaseCursor()
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	UserInputService.MouseIconEnabled = true
+end
+
+local function isMouseLocked(): boolean
+	return active and CursorModeLogic.locksMouse(cursor.mode)
+end
+
+local function isAiming(): boolean
+	return active and CursorModeLogic.aimsWithCamera(cursor.mode)
 end
 
 local function update(deltaTime: number): CameraController.View?
@@ -72,7 +83,7 @@ end
 
 local function setActive(value: boolean)
 	active = value
-	cursorFree = false
+	cursor = CursorModeLogic.new()
 	distance = nil
 	RotationInput.setEnabled(false)
 	if value then
@@ -83,29 +94,52 @@ local function setActive(value: boolean)
 		fadeCharacter(nil)
 		releaseCursor()
 	end
+	Crosshair.setVisible(isAiming())
 end
 
 -- Every frame and after everything else, because other scripts also write MouseBehavior
 local function holdCursor()
-	if active and not cursorFree then
+	if isMouseLocked() then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 		UserInputService.MouseIconEnabled = false
 	end
 end
 
-local function toggleCursor()
-	if not active then
-		return
-	end
-	cursorFree = not cursorFree
-	RotationInput.setEnabled(cursorFree)
-	if cursorFree then
-		releaseCursor()
+local function setCursor(state: CursorModeLogic.State)
+	local wasLocked = CursorModeLogic.locksMouse(cursor.mode)
+	cursor = state
+	local locked = CursorModeLogic.locksMouse(cursor.mode)
+	Crosshair.setVisible(isAiming())
+	-- Only on a change, so switching between locked and unlocked leaves the mouse alone
+	if locked ~= wasLocked then
+		RotationInput.setEnabled(not locked)
+		if not locked then
+			releaseCursor()
+		end
 	end
 end
 
+local function bindKey(
+	context: InputContext,
+	name: string,
+	key: string,
+	press: (CursorModeLogic.State) -> CursorModeLogic.State
+)
+	local action = Instance.new("InputAction")
+	action.Name = name
+	action.Parent = context
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = (Enum.KeyCode :: any)[key]
+	binding.Parent = action
+	action.Pressed:Connect(function()
+		if active then
+			setCursor(press(cursor))
+		end
+	end)
+end
+
 local function onInputChanged(input: InputObject)
-	if active and not cursorFree and input.UserInputType == Enum.UserInputType.MouseMovement then
+	if isMouseLocked() and input.UserInputType == Enum.UserInputType.MouseMovement then
 		yaw, pitch = CombatCameraMath.look(
 			yaw,
 			pitch,
@@ -123,22 +157,24 @@ function CombatCamera.getYaw(): number
 	return yaw
 end
 
--- True while the combat camera is on and the mouse is locked to it
+-- True while the combat camera is on and the mouse is locked to it, aiming or not
+function CombatCamera.isMouseLocked(): boolean
+	return isMouseLocked()
+end
+
+-- True while the combat camera is on and aims the character
 function CombatCamera.isAiming(): boolean
-	return active and not cursorFree
+	return isAiming()
 end
 
 function CombatCamera.start()
+	Crosshair.start()
+
 	local context = Instance.new("InputContext")
 	context.Name = "CombatCamera"
-	local action = Instance.new("InputAction")
-	action.Name = "ToggleCursor"
-	action.Parent = context
-	local binding = Instance.new("InputBinding")
-	binding.KeyCode = (Enum.KeyCode :: any)[SETTINGS.cursorKey]
-	binding.Parent = action
+	bindKey(context, "ToggleUnlock", SETTINGS.unlockKey, CursorModeLogic.pressUnlock)
+	bindKey(context, "ToggleUi", SETTINGS.uiKey, CursorModeLogic.pressUi)
 	context.Parent = ReplicatedStorage
-	action.Pressed:Connect(toggleCursor)
 
 	UserInputService.InputChanged:Connect(onInputChanged)
 	RunService:BindToRenderStep("CombatCursor", Enum.RenderPriority.Camera.Value + 6, holdCursor)
