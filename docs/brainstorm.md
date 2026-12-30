@@ -3,7 +3,7 @@
 ## Overview
 
 ### Title idea
-"In This Town"
+"In This World"
 
 ### The game in one sentence
 A top-down, RuneScape-style dungeon crawler with plenty of grinding, where you come of age, become a hero, and rise through dungeons.
@@ -13,6 +13,14 @@ A top-down, RuneScape-style dungeon crawler with plenty of grinding, where you c
 - Inspiration: "in this town, you get a sword when you are 18" videos
 - A short tutorial, so players do not leave
 - After the tutorial, you become some sort of "hero"
+
+### Story idea: stolen color
+- You live in a world without color: everything is black and white
+- As a child, you were born with a gift: you can see color
+- That power was stolen and spread across the world
+- Fight through areas and bosses to get each color back
+- Each color you unlock returns that color in game and unlocks new powers for each class
+- May shape future weapons, armor, clothing and especially VFX
 
 ## Classes and luck (RNG)
 - Choose a class: swordsman, mage, others
