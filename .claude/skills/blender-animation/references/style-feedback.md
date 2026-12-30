@@ -74,6 +74,12 @@ Hips and head are judged on how much they change, so a constant lean or head til
 
 The printed `INTERSECTIONS` lines from `check_loop.py` and `check_idle.py` are only a prompt to look at the renders. The run check always lists the inner thighs; they already touch at rest.
 
+## Accepted limits of the checks
+Accepted on 2026-12-30 (issue #66). Look for these in the renders, because the build does not fail on them.
+
+- **A wedge-shaped gap** at a bent joint passes while the two parts still touch. Measuring it was tried: approved bends open joints as far as a fault would.
+- **The sheathed sword** is not checked for clipping (issue #58).
+
 ## Reference videos
 - Look at every frame of one full loop. A few frames per second is too sparse to see the rhythm.
 - Measure loop length, lean, limb angles, and how long poses are held. Propose values next to the current ones before building.
