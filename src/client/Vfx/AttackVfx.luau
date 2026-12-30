@@ -11,9 +11,11 @@ local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local Config = require(ReplicatedStorage.Shared.Config.AttackVfx)
 local DustConfig = require(ReplicatedStorage.Shared.Config.Dust)
 local DummyConfig = require(ReplicatedStorage.Shared.Config.TrainingDummy)
+local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
 local AttackAnimation = require(script.Parent.Parent.Attack.AttackAnimation)
 local AttackSound = require(script.Parent.AttackSound)
 local DustVfx = require(script.Parent.DustVfx)
+local GlintView = require(script.Parent.GlintView)
 local HitShape = require(script.Parent.HitShape)
 local HitView = require(script.Parent.HitView)
 local SlashView = require(script.Parent.SlashView)
@@ -54,6 +56,7 @@ local function onHit(target: BasePart)
 	if character and root:IsDescendantOf(character) and not swing.frozen then
 		swing.frozen = true -- once, however many targets it hits
 		AttackAnimation.freeze(Config.hit.freeze.time, Config.hit.freeze.catchUp)
+		CameraShake.play(swing.attack)
 	end
 	AttackSound.hit(target, swing.attack)
 	if isNear(target.Position) then
@@ -83,7 +86,14 @@ local function watchCharacter(character: Model)
 	animator.AnimationPlayed:Connect(function(track)
 		local animation = track.Animation
 		local attack = animation and attackOf[animation.AnimationId]
-		if not attack or known[track] then
+		if not attack then
+			return
+		end
+		local sword = character:FindFirstChild(Config.glint.sword)
+		if sword and sword:IsA("BasePart") and isNear(root.Position) then
+			GlintView.play(sword, attack)
+		end
+		if known[track] then
 			return
 		end
 		known[track] = true

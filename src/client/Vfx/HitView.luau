@@ -10,15 +10,12 @@ local BeamStrip = require(script.Parent.BeamStrip)
 local EffectLoop = require(script.Parent.EffectLoop)
 local HitShape = require(script.Parent.HitShape)
 local Mist = require(script.Parent.Mist)
+local Strokes = require(script.Parent.Strokes)
 
 local HitView = {}
 
-type Strip = BeamStrip.Strip
-
--- A white strip and the wider black one behind it
-type Pair = { white: Strip, dark: Strip? }
-
-type Ring = { settings: any, arcs: { Pair }, darkScale: number }
+type Pair = Strokes.Pair
+type Ring = Strokes.Ring
 
 type Hit = {
 	anchor: Part, -- faces the camera
@@ -34,36 +31,21 @@ type Hit = {
 local free: { Hit } = {}
 local random = Random.new()
 
-local function newPair(anchor: Part, settings: any, pieces: number, segments: number, faceCamera: boolean?): Pair
-	return {
-		white = BeamStrip.new(anchor, settings.look, pieces, segments, faceCamera),
-		dark = if settings.dark then BeamStrip.new(anchor, settings.dark, pieces, segments, faceCamera) else nil,
-	}
-end
-
-local function newRing(anchor: Part, settings: any, looks: any, pieces: number): Ring
-	local arcs = {}
-	for index in settings.arcs do
-		arcs[index] = newPair(anchor, looks, pieces, 4)
-	end
-	return { settings = settings, arcs = arcs, darkScale = looks.darkScale or 1 }
-end
-
 local function build(): Hit
 	local anchor = BeamStrip.newAnchor("Hit")
 	local ground = BeamStrip.newAnchor("HitGround")
 	local core, spikes, rings, sparks = {}, {}, {}, {}
 	for index = 1, Config.core.points do
-		core[index] = newPair(anchor, Config.core, 2, 1)
+		core[index] = Strokes.newPair(anchor, Config.core, 2, 1)
 	end
 	for index = 1, Config.spikes.count do
-		spikes[index] = { pair = newPair(anchor, Config.spikes, 2, 1), angle = 0, length = 0 }
+		spikes[index] = { pair = Strokes.newPair(anchor, Config.spikes, 2, 1), angle = 0, length = 0 }
 	end
 	for index, ring in Config.rings.list do
-		rings[index] = newRing(anchor, ring, Config.rings, Config.rings.pieces)
+		rings[index] = Strokes.newRing(anchor, ring, Config.rings, Config.rings.pieces)
 	end
 	for index = 1, Config.sparks.count do
-		sparks[index] = { pair = newPair(anchor, Config.sparks, 1, 1, true), velocity = Vector3.zero, life = 0 }
+		sparks[index] = { pair = Strokes.newPair(anchor, Config.sparks, 1, 1, true), velocity = Vector3.zero, life = 0 }
 	end
 	local light = Instance.new("PointLight")
 	light.Color = Config.light.color
@@ -76,71 +58,10 @@ local function build(): Hit
 		spikes = spikes,
 		rings = rings,
 		ground = ground,
-		groundRing = newRing(ground, Config.ground.ring, Config.ground, Config.rings.pieces),
+		groundRing = Strokes.newRing(ground, Config.ground.ring, Config.ground, Config.rings.pieces),
 		sparks = sparks,
 		light = light,
 	}
-end
-
-local function hidePair(pair: Pair)
-	BeamStrip.hide(pair.white)
-	if pair.dark then
-		BeamStrip.hide(pair.dark)
-	end
-end
-
-local function drawPair(pair: Pair, widths: { number }, darkScale: number)
-	BeamStrip.draw(pair.white, widths)
-	if pair.dark then
-		local wider = table.create(#widths)
-		for index, width in widths do
-			wider[index] = width * darkScale
-		end
-		BeamStrip.draw(pair.dark, wider)
-	end
-end
-
-local function place(pair: Pair, index: number, point: CFrame)
-	pair.white.points[index].CFrame = point
-	if pair.dark then
-		pair.dark.points[index].CFrame = point
-	end
-end
-
--- A straight point in the anchor's plane, widest at middle
-local function drawLine(pair: Pair, angle: number, from: number, to: number, width: number, darkScale: number)
-	local along = Vector3.new(math.cos(angle), math.sin(angle), 0)
-	local across = Vector3.new(-along.Y, along.X, 0)
-	for index = 1, 3 do
-		local distance = from + (to - from) * (index - 1) / 2
-		place(pair, index, CFrame.fromMatrix(along * distance, along, across))
-	end
-	drawPair(pair, { 0, width, 0 }, darkScale)
-end
-
-local function drawRing(ring: Ring, time: number, scale: number)
-	local settings = ring.settings
-	local progress = time / settings.life
-	local spread = HitShape.easeOut(progress)
-	local radius = (settings.radius.from + (settings.radius.to - settings.radius.from) * spread) * scale
-	for index, pair in ring.arcs do
-		if progress >= 1 then
-			hidePair(pair)
-			continue
-		end
-		local from, to = HitShape.arc(settings.arcs[index], settings.turn, progress)
-		local pieces = #pair.white.beams
-		local widths = table.create(pieces + 1)
-		for step = 0, pieces do
-			local along = step / pieces
-			local angle = math.rad(from + (to - from) * along)
-			local outward = Vector3.new(math.cos(angle), math.sin(angle), 0)
-			local tangent = Vector3.new(-outward.Y, outward.X, 0)
-			place(pair, step + 1, CFrame.fromMatrix(outward * radius, tangent, outward))
-			widths[step + 1] = settings.width * scale * HitShape.arcWidth(along, progress)
-		end
-		drawPair(pair, widths, ring.darkScale)
-	end
 end
 
 local function drawSparks(hit: Hit, origin: Vector3, time: number, scale: number)
@@ -149,35 +70,35 @@ local function drawSparks(hit: Hit, origin: Vector3, time: number, scale: number
 	for _, spark in hit.sparks do
 		local progress = time / spark.life
 		if progress >= 1 then
-			hidePair(spark.pair)
+			Strokes.hidePair(spark.pair)
 			continue
 		end
 		local before = math.max(time - settings.length, 0)
 		local back = CFrame.new(origin + spark.velocity * before + gravity * before * before)
 		local front = CFrame.new(origin + spark.velocity * time + gravity * time * time)
-		place(spark.pair, 1, hit.anchor.CFrame:ToObjectSpace(back))
-		place(spark.pair, 2, hit.anchor.CFrame:ToObjectSpace(front))
-		drawPair(spark.pair, { 0, settings.width * scale * (1 - progress) }, settings.darkScale)
+		Strokes.place(spark.pair, 1, hit.anchor.CFrame:ToObjectSpace(back))
+		Strokes.place(spark.pair, 2, hit.anchor.CFrame:ToObjectSpace(front))
+		Strokes.drawPair(spark.pair, { 0, settings.width * scale * (1 - progress) }, settings.darkScale)
 	end
 end
 
 local function hideAll(hit: Hit)
 	for _, pair in hit.core do
-		hidePair(pair)
+		Strokes.hidePair(pair)
 	end
 	for _, spike in hit.spikes do
-		hidePair(spike.pair)
+		Strokes.hidePair(spike.pair)
 	end
 	for _, ring in hit.rings do
 		for _, pair in ring.arcs do
-			hidePair(pair)
+			Strokes.hidePair(pair)
 		end
 	end
 	for _, pair in hit.groundRing.arcs do
-		hidePair(pair)
+		Strokes.hidePair(pair)
 	end
 	for _, spark in hit.sparks do
-		hidePair(spark.pair)
+		Strokes.hidePair(spark.pair)
 	end
 	hit.light.Enabled = false
 end
@@ -263,9 +184,9 @@ function HitView.play(target: BasePart, attacker: BasePart, attack: number)
 				local length = if index % 2 == 0 then reach * 0.6 else reach
 				local angle = turned + index / #hit.core * math.pi
 				local width = Config.core.width * scale * (1 - core)
-				drawLine(pair, angle, -length, length, width, Config.core.darkScale)
+				Strokes.drawLine(pair, angle, -length, length, width, Config.core.darkScale)
 			else
-				hidePair(pair)
+				Strokes.hidePair(pair)
 			end
 		end
 
@@ -275,17 +196,24 @@ function HitView.play(target: BasePart, attacker: BasePart, attack: number)
 				local from, to, width = HitShape.spike(spiked)
 				local thickness = Config.spikes.width * scale * width
 				local length = spike.length
-				drawLine(spike.pair, spike.angle, from * length, to * length, thickness, Config.spikes.darkScale)
+				Strokes.drawLine(
+					spike.pair,
+					spike.angle,
+					from * length,
+					to * length,
+					thickness,
+					Config.spikes.darkScale
+				)
 			else
-				hidePair(spike.pair)
+				Strokes.hidePair(spike.pair)
 			end
 		end
 
 		for _, ring in hit.rings do
-			drawRing(ring, time, scale)
+			Strokes.drawRing(ring, time, scale)
 		end
 		if grounded then
-			drawRing(hit.groundRing, time, scale)
+			Strokes.drawRing(hit.groundRing, time, scale)
 		end
 		drawSparks(hit, origin, time, scale)
 

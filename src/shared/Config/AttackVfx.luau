@@ -9,6 +9,62 @@ return {
 	startMarker = "SlashStart", -- the animation marker that starts a slash
 	maxDistance = 150, -- from the camera; further away nothing is shown
 
+	-- The glint on the sword's tip while an attack winds up. It is over about when the slash starts, 6 to 8 frames in.
+	glint = {
+		sword = "StarterSword", -- the part's name in the character
+		tip = Vector3.new(-0.24, 2, 0), -- on the sword
+		delay = 0.5 / 30, -- after the attack's clip starts
+		scales = { 1, 1, 1, 1.4 }, -- for each attack of the combo
+		-- Core: gone within a few frames
+		star = {
+			count = 2,
+			length = 1.5,
+			width = 0.32,
+			life = 3 / 30,
+			look = { color = WHITE, transparency = 0, glow = 1, brightness = 3, zOffset = 1.6 },
+			dark = { color = BLACK, transparency = 0.6, glow = 0, zOffset = 1.1 },
+			darkScale = 2,
+		},
+		-- Form and tail: an almost closed circle that opens, then breaks
+		ring = {
+			pieces = 8,
+			radius = { from = 0.35, to = 0.95 },
+			width = 0.1,
+			life = 7 / 30,
+			turn = 40,
+			arcs = { { at = 0, span = 175 }, { at = 180, span = 175 } },
+			look = { color = WHITE, transparency = 0.05, glow = 0.6, brightness = 2, zOffset = 1.5 },
+			dark = { color = BLACK, transparency = 0.7, glow = 0, zOffset = 1 },
+			darkScale = 2.6,
+		},
+		-- Form and motion: the cross turns inside it
+		cross = {
+			count = 4,
+			length = 0.75,
+			width = 0.09,
+			delay = 1 / 30,
+			life = 6 / 30,
+			turn = 35,
+			look = { color = WHITE, transparency = 0.05, glow = 0.6, brightness = 2, zOffset = 1.5 },
+			dark = { color = BLACK, transparency = 0.7, glow = 0, zOffset = 1 },
+			darkScale = 2.6,
+		},
+		-- Debris: small slivers that fly out
+		flecks = {
+			count = 5,
+			from = 0.5,
+			to = 1.5,
+			length = 0.35,
+			width = 0.07,
+			life = 5 / 30,
+			look = { color = WHITE, transparency = 0, glow = 0.6, brightness = 2, zOffset = 1.5 },
+			dark = { color = BLACK, transparency = 0.7, glow = 0, zOffset = 1 },
+			darkScale = 2.4,
+		},
+		-- Light, and contact: it shines on the blade and the hands
+		light = { color = WHITE, brightness = 1.2, range = 6, fade = 4 / 30 },
+	},
+
 	slash = {
 		-- reveal lasts from SlashStart to the hit in every clip. The slash follows the character during it, then
 		-- stays where it is.

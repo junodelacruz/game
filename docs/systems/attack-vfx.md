@@ -1,13 +1,14 @@
 # Attack VFX
 
 **Owner:** junodelacruz
-**Code:** `src/client/Vfx/`
-**Config:** `src/shared/Config/AttackVfx.luau`, `src/shared/Config/Dust.luau`, `src/shared/Config/AttackSound.luau`
+**Code:** `src/client/Vfx/`, `src/client/Camera/CameraShake.luau`
+**Config:** `src/shared/Config/AttackVfx.luau`, `src/shared/Config/Dust.luau`, `src/shared/Config/AttackSound.luau`,
+`src/shared/Config/CameraShake.luau`
 **Studio tags:** none
 
 ## Purpose
-Sword attacks and running look fast and heavy (issue #84). Done so far: the slash of each combo attack, the hit,
-dust under the feet, and sounds.
+Sword attacks and running look fast and heavy (issue #84). Done so far: a glint on the sword, the slash of
+each combo attack, the hit, dust under the feet, sounds, and a light camera shake.
 
 ## How it works
 - `AttackVfx`: watches the attack animations of every player's character. Roblox replicates them, so each client starts
@@ -16,14 +17,22 @@ dust under the feet, and sounds.
 - `SlashView`: draws it.
 - `HitShape` (pure, with tests): the shapes of a hit over time, and which swing a hit belongs to.
 - `HitView`: draws the hit on the target.
+- `GlintView`: draws the glint on the sword's tip.
+- `Strokes`: the white lines and broken rings, with their black copies, that the hit and the glint share.
 - `Mist`: bursts of soft smoke and dust. These are `ParticleEmitter`s with a texture built into Roblox.
 - `StepLogic` (pure, with tests): when a running foot lands, from its height.
 - `DustVfx`: kicks up dust at each running step, and where an attack plants a foot.
 - `AttackSound`: plays the swing and hit sounds. `VoiceLogic` (pure, with tests) picks which of its players to use.
+- `CameraShake` and `ShakeLogic` (pure, with tests): the shake of your own camera.
 - `BeamStrip` and `EffectLoop`: what the views share. The other shapes are made of `Beam`s, which need no uploaded images, and
   finished effects are kept and reused.
 
 Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from the sword hip to the target.
+
+### The glint
+- It starts with the attack's clip, not at a marker, and is over about when the slash starts.
+- It follows `tip`, a point on the sword part. Another sword model needs its own `tip`.
+- `scales` has its size for each attack. The finisher's is bigger.
 
 ### The hit
 - It starts when a dummy's `DummyHealth` drops. The server does not say who hit it, so the client takes the latest swing
@@ -46,25 +55,32 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
   several fights at once do not cut each other off.
 - How the sounds are designed and built: `docs/sound-style.md`.
 
+### Camera shake
+- Only your own camera shakes, once for each swing of yours that hits, at the same moment as the freeze.
+- The first push goes the way the sword goes. The finisher's is stronger and longer. A new shake replaces the last one.
+- `CameraController` adds it to the picture only. Aiming and moving do not shake.
+- Players who turned on reduced motion on their device get no shake.
+
 ### Layers
 Every effect has these layers.
 
-| Layer | Slash | Hit | Dust |
-| --- | --- | --- | --- |
-| Core | Glowing white band behind the leading end, gone first | Glowing star, gone first | Dense puff right under the planted foot, gone first (attacks only) |
-| Form | White crescent or spear, made of three strands lying edge to edge | Spikes, and two rings already broken into arcs | Soft, pale puffs |
-| Dark backdrop | Two transparent black ribbons behind it, wider than the form | A wider black strip behind the star, spikes, rings and sparks; a soft dark layer in the smoke | A soft dark layer behind |
-| Motion | Sweeps out during `reveal`, up to the hit, then drifts on a little | Spikes are longer along the push, and sparks and smoke fly that way | Kicked back against the run, or outward from a planted foot |
-| Contact | A scratch on the ground where an arc passes close to it | A broken ring on the ground under the target | It starts on the ground, runs along it and takes its color |
-| Debris | Thin streaks beside it, and slivers thrown off the leading end | Sparks that fall | Dark specks that fall |
-| Tail | The strands shrink apart, break across at their `tears` and wear away from where the swing began | Rings shorten and break again; the smoke spreads and thins out | It slows down, spreads and thins out |
-| Light | A short, weak `PointLight` | The same, on the target | None of its own: the scene lights it |
+| Layer | Slash | Hit | Dust | Glint |
+| --- | --- | --- | --- | --- |
+| Core | Glowing white band behind the leading end, gone first | Glowing star, gone first | Dense puff right under the planted foot, gone first (attacks only) | Glowing four-pointed star, gone first |
+| Form | White crescent or spear, made of three strands lying edge to edge | Spikes, and two rings already broken into arcs | Soft, pale puffs | Thin circle with a cross in it |
+| Dark backdrop | Two transparent black ribbons behind it, wider than the form | A wider black strip behind the star, spikes, rings and sparks; a soft dark layer in the smoke | A soft dark layer behind | A wider black line behind every line |
+| Motion | Sweeps out during `reveal`, up to the hit, then drifts on a little | Spikes are longer along the push, and sparks and smoke fly that way | Kicked back against the run, or outward from a planted foot | The circle opens and the cross turns, following the tip |
+| Contact | A scratch on the ground where an arc passes close to it | A broken ring on the ground under the target | It starts on the ground, runs along it and takes its color | None on the ground: its light falls on the blade and hands |
+| Debris | Thin streaks beside it, and slivers thrown off the leading end | Sparks that fall | Dark specks that fall | Slivers that fly out |
+| Tail | The strands shrink apart, break across at their `tears` and wear away from where the swing began | Rings shorten and break again; the smoke spreads and thins out | It slows down, spreads and thins out | The circle breaks, and the cross comes apart from the middle |
+| Light | A short, weak `PointLight` | The same, on the target | None of its own: the scene lights it | A short, weak `PointLight` |
 
 ### Rules
 - The slash follows the character during `reveal`, then stays where it is.
 - `reveal` must match the time from `SlashStart` to the hit, which is 3 frames in every clip.
 - A new run animation must lift its feet above `step.lift` and plant them below `step.land`, strafing included.
-- An attack added to the combo needs a shape in `slash.shapes` and a foot in `plants` (Dust), in the same order.
+- An attack added to the combo needs a shape in `slash.shapes`, a foot in `plants` (Dust), a size in
+  `glint.scales` and a shake in `CameraShake`, in the same order.
 - Beams are flat. `pitch` and `bank` turn an arc towards the combat camera; check a new shape from there.
 - Keep the backdrop's `zOffset` well behind the form's. At -0.3 it was drawn over the white in places.
 - Smoke is soft, realistic mist with no outline, unlike the hard shapes around it.
