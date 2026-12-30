@@ -16,6 +16,7 @@ local SwordInput = require(script.Sword.SwordInput)
 local CombatModeLabel = require(script.CombatMode.CombatModeLabel)
 local DummyHealthView = require(script.Attack.DummyHealthView)
 local AttackInput = require(script.Attack.AttackInput)
+local AttackVfx = require(script.Vfx.AttackVfx)
 local PlayModeController = require(script.PlayMode.PlayModeController)
 
 NoJump.start()
@@ -34,5 +35,6 @@ DialogueCamera.start()
 PlayModeController.start() -- after the camera modes and what it switches
 CombatModeLabel.start() -- Studio only
 DummyHealthView.start()
+AttackVfx.start()
 SwordInput.start() -- these two last: they wait for the server's remotes
 AttackInput.start()

@@ -7,7 +7,8 @@
 
 ## Purpose
 Left click swings the sword in combat mode, and training dummies show the damage they take. Clicking again in time
-chains a combo of four attacks ending in a finisher (issue #50). Visual effects are #84.
+chains a combo of four attacks ending in a finisher (issue #50). Visual effects are in
+[attack-vfx.md](attack-vfx.md).
 
 ## How it works
 - `AttackState`: the pure rules of one player's attacks, with tests.
@@ -56,7 +57,8 @@ Each attack's `clip` is in `combo` in the config:
 - A new clip must match its attack's `hitTime`, `chainAt` and `step`.
 - The hand never rotates, so the clips turn the sword in the fist: they have a pose named `StarterSword`, which moves
   the `SwordJoint` that `SwordService` makes. A sword with another part name would not turn.
-- The clips have the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects.
+- The clips have the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects
+  (see [attack-vfx.md](attack-vfx.md)).
 - There are no running versions. The dash swing (#52) will be a separate ability with its own clip.
 
 ## Studio setup
