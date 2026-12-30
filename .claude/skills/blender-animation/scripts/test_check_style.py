@@ -51,10 +51,7 @@ only("arm in body", "LeftUpperArm/UpperTorso")
 pose("LeftHand", turn=Matrix.Rotation(math.radians(20), 4, "X"))
 only("hand rotation", "LeftHand")
 pose("LeftFoot", turn=Matrix.Rotation(math.radians(20), 4, "X"))
-only("foot rotation", "LeftFoot")
-bpy.context.scene["loose_feet"] = True
-assert not any("foot rotation" in f for f in failures()), "clips from before the rule may turn the feet"
-del bpy.context.scene["loose_feet"]
+assert not failures(), f"the foot may turn at the ankle: {failures()}"
 
 # A thigh flipped round its own length for one frame looks the same in renders, but not once blended
 for f, turn in ((0, 0), (1, 150)):

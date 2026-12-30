@@ -223,7 +223,6 @@ def main():
         for k in c.keyframe_points: k.interpolation = "LINEAR"
     sc["run_cycle"], sc["run_contact"], sc["run_ground_speed"] = CYCLE, CONTACT, GROUND_SPEED
     sc.frame_set(0)
-    sc["loose_feet"] = True                                 # approved before feet had to stay fixed to the leg
     bpy.ops.wm.save_as_mainfile(filepath=OUT)
 
 
