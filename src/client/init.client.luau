@@ -13,6 +13,8 @@ local CustomAnimations = require(script.Animation.CustomAnimations)
 local SwordAnimation = require(script.Animation.SwordAnimation)
 local SwordInput = require(script.Sword.SwordInput)
 local CombatModeLabel = require(script.CombatMode.CombatModeLabel)
+local DummyHealthView = require(script.Attack.DummyHealthView)
+local AttackInput = require(script.Attack.AttackInput)
 local PlayModeController = require(script.PlayMode.PlayModeController)
 
 NoJump.start()
@@ -29,4 +31,6 @@ NpcInteraction.start()
 DialogueCamera.start()
 PlayModeController.start() -- after the camera modes and what it switches
 CombatModeLabel.start() -- Studio only
-SwordInput.start() -- last: it waits for the server's remotes
+DummyHealthView.start()
+SwordInput.start() -- these two last: they wait for the server's remotes
+AttackInput.start()

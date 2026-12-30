@@ -7,8 +7,8 @@
 
 ## Purpose
 Every character carries a sword on its back and can draw it into the right hand with the draw key. Drawing and
-sheathing are animated (see [character.md](character.md#sword-idle-and-run)). There is no combat, pickup or touch
-button. With it drawn, standing and running have their
+sheathing are animated (see [character.md](character.md#sword-idle-and-run)). [Attacking](attack.md) needs it in
+the hand. There is no pickup or touch button. With it drawn, standing and running have their
 own animations (see [character.md](character.md#sword-idle-and-run)).
 
 ## How it works
@@ -27,6 +27,8 @@ The `Motor6D` is the sword's own joint. The character's `AnimationConstraint` jo
 - `give(player)` gives the current character a sheathed sword. Spawning calls it; a pickup can call it later.
 - `setDrawn(player, drawn)` draws or sheathes, with no cooldown or clip lock. Combat can call it.
 - The character attribute `SwordDrawn` says which was asked for. It changes at once.
+- The character attribute `SwordInHand` says where the sword is. It changes at the swap time.
+- `isReady(player)` is true while the living character holds the sword and is not putting it away.
 
 ### Swap timing
 The sword moves at the clip's swap time, not when `SwordDrawn` changes. Each carry style in the config (`styles`)
@@ -76,8 +78,9 @@ In `ReplicatedStorage.SwordRemotes`, created by the server.
 | `SetDrawn` | client to server | boolean | type; one request per 0.25 s; the rules above |
 | `SetInDialogue` | client to server | boolean | type; no cooldown, so it is never lost |
 
-`SetInDialogue` is taken on trust: a client that never sends it can draw while talking. That only affects looks
-today. Anything that depends on it later must track dialogue on the server.
+`SetInDialogue` is taken on trust: a client that never sends it can draw while talking. Attacking also needs
+combat mode, where NPCs cannot be talked to, and only hits training dummies. Anything where this would matter for
+fairness must track dialogue on the server.
 
 ## Known issues
 Seen in a playtest, to fix with the draw and carry animations:

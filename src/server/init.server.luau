@@ -10,3 +10,7 @@ SwordService.start()
 local CombatModeService = require(script.CombatMode.CombatModeService)
 
 CombatModeService.start()
+
+local AttackService = require(script.Attack.AttackService)
+
+AttackService.start()

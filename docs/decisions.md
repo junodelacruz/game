@@ -20,3 +20,5 @@
 - **2026-12-28:** Animations allow no gaps between body parts and accept slight clipping between them (not by the sword or other objects), and the animation skill approves key poses first and compares variants, to cut the number of review rounds.
 - **2026-12-29:** Combat mode is decided by the server checking each character's position against tagged box parts, not by `Touched`, which misses spawns and teleports and needs enter and exit counting. Entering or leaving never draws or sheathes the sword.
 - **2026-12-29:** Combat uses a third-person camera with a locked mouse, and Left Alt frees the cursor. Aim follows the view and left click stays free for attacks.
+- **2026-12-29:** An attack request carries only the aim's direction; the server decides hits from its own character positions, `hitTime` after the click. The client never says what it hit.
+- **2026-12-29:** The sword attack has two clips with the same timing: a full-body one with a step for standing, and an upper-body one for running. A planted lunge would slide at running speed. The dash swing (#52) stays a separate ability.

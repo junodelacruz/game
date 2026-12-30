@@ -26,6 +26,11 @@ Add to this file when the user gives feedback that should apply to later animati
   - Only the right arm moves, so the body keeps idling or running. Draw 0.6 s, sheathe 0.7 s.
   - The forearm twists up to 30° at the grip, which keeps the handle out of the upper arm. The hand still never rotates.
   - Accepted: while running, the sword cuts into the head and hips for 2-3 frames around the swap, because it is where it sits when sheathed (as in issue #58). `build_clip.sh` still prints these as `FAIL`; anything else it prints is a real failure.
+- The sword attack, v3 (`animations/make_sword_attack_v3.py`), a 0.8 s diagonal slash:
+  - A fast strike (3 frames) is right for an attack, with everything around it smooth.
+  - **A standing attack needs leg movement and a step.** An upper-body-only plan was sent back for this. Feet stay planted because the game pushes the root forward along `ADVANCE`.
+  - The running version keys only the chest, head and arms, over the run's own legs.
+  - Accepted: the running version fails head nod (29°) and bob (0.88 studs), because the body straightens out of the run's lean to swing.
 - Both runs are tuned for `WalkSpeed` 20. A higher `WalkSpeed` speeds up both leg cycles, so lengthen `CYCLE` to match.
 
 ## Fixes to keep

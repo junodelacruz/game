@@ -1,0 +1,103 @@
+--!strict
+-- Takes attack requests and decides what they hit. The rules live in AttackState and HitShape.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config.Attack)
+local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
+local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local AttackState = require(script.Parent.AttackState)
+local DummyService = require(script.Parent.DummyService)
+local HitShape = require(script.Parent.HitShape)
+local SwordService = require(script.Parent.Parent.Sword.SwordService)
+
+local AttackService = {}
+
+local states: { [Player]: AttackState.State } = {}
+
+-- The root part of a living character, or nil
+local function findRoot(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
+		return nil
+	end
+	return root
+end
+
+local function hit(root: BasePart, yaw: number)
+	local forwardX, forwardZ = AimMath.forward(yaw)
+	for _, target in DummyService.getTargets() do
+		local offset = target.position - root.Position
+		if HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, Config) then
+			DummyService.damage(target.model, Config.damage)
+		end
+	end
+end
+
+local function onAttack(player: Player, yaw: unknown)
+	local previous = states[player]
+	if not previous then
+		return
+	end
+	local inCombat = player:GetAttribute(CombatModeConfig.combatAttribute) == true
+	local ready = inCombat and findRoot(player) ~= nil and SwordService.isReady(player)
+	local state = AttackState.request(previous, yaw, ready, os.clock(), Config)
+	if state == previous then
+		return
+	end
+	states[player] = state
+
+	local swing = state.swing :: AttackState.Swing
+	task.delay(Config.hitTime, function()
+		local current = states[player]
+		if not current then
+			return
+		end
+		-- Where the attacker is now, not where they clicked
+		local root = findRoot(player)
+		local after, landed = AttackState.land(current, swing, root ~= nil and SwordService.isReady(player))
+		states[player] = after
+		if landed and root then
+			hit(root, swing.yaw)
+		end
+	end)
+end
+
+local function onPlayerAdded(player: Player)
+	states[player] = AttackState.new()
+	player.CharacterAdded:Connect(function()
+		local state = states[player]
+		if state then
+			states[player] = AttackState.respawn(state)
+		end
+	end)
+end
+
+local function createRemotes()
+	local folder = Instance.new("Folder")
+	folder.Name = Config.remotes.folder
+
+	local attack = Instance.new("RemoteEvent")
+	attack.Name = Config.remotes.attack
+	attack.Parent = folder
+	attack.OnServerEvent:Connect(onAttack)
+
+	folder.Parent = ReplicatedStorage
+end
+
+function AttackService.start()
+	DummyService.start()
+	createRemotes()
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player)
+		states[player] = nil
+	end)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+end
+
+return AttackService

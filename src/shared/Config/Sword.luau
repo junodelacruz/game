@@ -15,6 +15,7 @@ return {
 	},
 
 	drawnAttribute = "SwordDrawn", -- boolean on the character
+	inHandAttribute = "SwordInHand", -- boolean on the character: where the sword is, after the swap time
 
 	style = "back", -- how this sword is carried: a key of styles
 
