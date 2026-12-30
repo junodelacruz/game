@@ -1,10 +1,25 @@
 --!strict
 local AttackConfig = require("../../shared/Config/Attack")
+local ComboRules = require("../../shared/Attack/ComboRules")
 local AttackLogic = require("./AttackLogic")
+
+local function nextStep(last: AttackLogic.Last?, now: number): number?
+	return ComboRules.next(last, now, AttackConfig.combo)
+end
+
+local function click(state: AttackLogic.State, now: number): (AttackLogic.State, number?)
+	return AttackLogic.advance(state, true, true, now, nextStep, #AttackConfig.combo.hits)
+end
+
+local function wait(state: AttackLogic.State, now: number, ready: boolean?): (AttackLogic.State, number?)
+	return AttackLogic.advance(state, false, ready ~= false, now, nextStep, #AttackConfig.combo.hits)
+end
+
+local FRESH: AttackLogic.State = { buffered = false }
 
 local function input(changes: { [string]: any }): AttackLogic.Input
 	local value: any =
-		{ mouseLocked = true, inHand = true, drawn = true, alive = true, typing = false, now = 10, readyAt = 10 }
+		{ mouseLocked = true, inHand = true, drawn = true, alive = true, grounded = true, typing = false }
 	for key, changed in changes do
 		value[key] = changed
 	end
@@ -21,22 +36,51 @@ return {
 			{ inHand = false },
 			{ drawn = false },
 			{ alive = false },
+			{ grounded = false },
 			{ typing = true },
-			{ readyAt = 10.1 },
 		}
 		for _, changes in cases do
 			local key = next(changes)
 			assert(not AttackLogic.canAttack(input(changes)), `attacked despite {key}`)
 		end
 	end,
-	["plays the clip that fits the legs"] = function()
-		assert(AttackLogic.clip(nil, false) == "stand", "expected the standing clip")
-		assert(AttackLogic.clip(nil, true) == "run", "expected the running clip")
+	["a click starts the first attack"] = function()
+		local _, step = click(FRESH, 10)
+		assert(step == 1, "expected step 1")
 	end,
-	["moving off turns a standing swing into a running one, and it stays one"] = function()
-		assert(AttackLogic.clip("stand", false) == "stand", "changed without moving")
-		assert(AttackLogic.clip("stand", true) == "run", "kept the lunge while moving")
-		assert(AttackLogic.clip("run", false) == "run", "went back to the lunge")
+	["a click during a swing waits for the chain to open"] = function()
+		local state = click(FRESH, 10)
+		local waiting, step = click(state, 10.2)
+		assert(step == nil and waiting.buffered, "expected the click to wait")
+		local still, early = wait(waiting, 10.4)
+		assert(early == nil and still.buffered, "too soon")
+		local after, second = wait(still, 10.5)
+		assert(second == 2 and not after.buffered, "expected step 2, once")
+	end,
+	["only one click waits"] = function()
+		local state = click(FRESH, 10)
+		state = click(state, 10.1)
+		state = click(state, 10.2)
+		state = wait(state, 10.5)
+		local _, step = wait(state, 11.5)
+		assert(step == nil, "the second extra click was kept")
+	end,
+	["a click during the finisher is not kept"] = function()
+		local last = { step = #AttackConfig.combo.hits, startedAt = 10 }
+		local state, step = click({ last = last, buffered = false }, 10.5)
+		assert(step == nil and not state.buffered, "the click was kept")
+		local _, later = wait(state, 12)
+		assert(later == nil, "attacked by itself")
+	end,
+	["a waiting click is dropped when the player cannot attack"] = function()
+		local state = click(click(FRESH, 10), 10.2)
+		local dropped = wait(state, 10.3, false)
+		local _, step = wait(dropped, 10.5)
+		assert(step == nil, "the click survived")
+	end,
+	["without a click nothing starts"] = function()
+		local _, step = wait(FRESH, 10)
+		assert(step == nil, "attacked by itself")
 	end,
 	["the step eases between its keys and holds outside them"] = function()
 		local keys = { { time = 1, distance = 0 }, { time = 2, distance = 4 }, { time = 3, distance = 4 } }
@@ -45,13 +89,15 @@ return {
 			assert(math.abs(actual - expected) < 1e-9, `{time}: {actual}, expected {expected}`)
 		end
 	end,
-	["the configured step only goes forward and ends within the swing"] = function()
-		local last = 0
-		for frame = 0, 48 do
-			local distance = AttackLogic.stepDistance(AttackConfig.step, frame / 60)
-			assert(distance >= last, `moved back at frame {frame}`)
-			last = distance
+	["config: each step only goes forward and is over before it can be cut"] = function()
+		for number, hit in AttackConfig.combo.hits do
+			local last = hit.step[1]
+			for _, key in hit.step do
+				assert(key.distance >= last.distance and key.time >= last.time, `attack {number} goes back`)
+				last = key
+			end
+			local chainAt: number? = (hit :: any).chainAt
+			assert(last.time <= (chainAt or hit.duration), `attack {number}'s step is cut short`)
 		end
-		assert(AttackConfig.step[#AttackConfig.step].time <= AttackConfig.duration, "the step outlasts the swing")
 	end,
 }

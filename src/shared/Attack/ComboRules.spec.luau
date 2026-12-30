@@ -77,9 +77,4 @@ return {
 			end
 		end
 	end,
-	-- Until the server and client read the combo, the single attack still uses its own values
-	["config: step 1 is the current attack"] = function()
-		local first = AttackConfig.combo.hits[1]
-		assert(first.duration == AttackConfig.duration, "duration differs")
-	end,
 }

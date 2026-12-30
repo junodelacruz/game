@@ -1,17 +1,15 @@
 --!strict
--- The local character's attack clips. Roblox shows them to other players, so there is no remote.
+-- The local character's attack clip. Roblox shows it to other players, so there is no remote.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Attack)
-local AttackLogic = require(script.Parent.AttackLogic)
 
 local AttackAnimation = {}
 
-local tracks: { [string]: AnimationTrack } = {}
-local owner: Model? = nil -- the character the tracks belong to
-local playing: AttackLogic.Clip? = nil
+local track: AnimationTrack? = nil
+local owner: Model? = nil -- the character the track belongs to
 
 local function watchCharacter(character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -22,34 +20,27 @@ local function watchCharacter(character: Model)
 	end
 
 	-- Loaded now, not at the first attack: an asset takes a moment to download and the swing would be late
-	local loaded = {}
-	for name, id in Config.clips :: { [string]: string } do
-		local animation = Instance.new("Animation")
-		animation.AnimationId = id
-		local track = animator:LoadAnimation(animation)
-		track.Priority = (Enum.AnimationPriority :: any)[Config.clipPriority]
-		track.Looped = false
-		loaded[name] = track
-	end
-	tracks, owner, playing = loaded, character, nil
+	local animation = Instance.new("Animation")
+	animation.AnimationId = Config.clip
+	local loaded = animator:LoadAnimation(animation)
+	loaded.Priority = (Enum.AnimationPriority :: any)[Config.clipPriority]
+	loaded.Looped = false
+	track, owner = loaded, character
 end
 
-function AttackAnimation.stop(fadeTime: number?)
-	if playing then
-		tracks[playing]:Stop(fadeTime or Config.fadeOutTime)
-		playing = nil
+function AttackAnimation.stop()
+	if track and track.IsPlaying then
+		track:Stop(Config.fadeOutTime)
 	end
 end
 
--- Plays a clip from time, in place of the one playing
-function AttackAnimation.play(character: Model, clip: AttackLogic.Clip, fadeTime: number, time: number)
-	if character ~= owner then
+-- Plays the attack clip from its start, also while the last attack is still showing
+function AttackAnimation.play(character: Model)
+	if character ~= owner or not track then
 		return
 	end
-	AttackAnimation.stop(fadeTime)
-	playing = clip
-	tracks[clip]:Play(fadeTime)
-	tracks[clip].TimePosition = time
+	track:Play(Config.fadeInTime)
+	track.TimePosition = 0
 end
 
 function AttackAnimation.start()
