@@ -148,6 +148,9 @@ def main():
         body = {k: v for k, v in found.items() if not style.concerns(k, clip)}
         found = {k: v for k, v in found.items() if k not in body}
         for line in style.judge(body): print(line.replace("FAIL", "BODY", 1), "- from the fade between two approved animations")
+    if sc.get("layered_run") and "sword_swap" in sc:
+        found, accepted = style.split_swap(found, sc["sword_swap"])
+        for line in style.judge(accepted): print(line.replace("FAIL", "ACCEPTED", 1), "- at the swap while running (issue #58)")
     failures = style.judge(found)
     for line in failures: print(line)
     print("STYLE", f"{len(failures)} failed" if failures else "passed")

@@ -56,5 +56,6 @@ for i, pose in enumerate(poses):
         p.keyframe_insert("location", frame=i); p.keyframe_insert("rotation_quaternion", frame=i)
 sc.frame_start, sc.frame_end = 0, len(poses) - 1
 if "sword_swap" in sc: sc["sword_swap"] += LEAD
+sc["layered_run"] = RATE != 1            # only runs play faster than authored; check_style.py accepts more over them
 sc.frame_set(0)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)

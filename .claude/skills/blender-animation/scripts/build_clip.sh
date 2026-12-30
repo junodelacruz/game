@@ -15,7 +15,7 @@ one() {   # name, then layer_clip.py's arguments
   n=$1; shift; f="$L/${V}_$n.blend"
   blend "$OUT" "$H/layer_clip.py" "$f" "$@" > "$L/${V}_$n.log" 2>&1 || { echo "$n: LAYER FAILED"; grep Error "$L/${V}_$n.log"; return 1; }
   blend "$f" "$H/check_style.py" > "$L/${V}_$n.log" 2>&1; r=$?
-  grep -E "^(FAIL|BODY|STYLE) |Error" "$L/${V}_$n.log" | sed "s/^/$n: /"
+  grep -E "^(FAIL|BODY|ACCEPTED|STYLE) |Error" "$L/${V}_$n.log" | sed "s/^/$n: /"
   return $r
 }
 blend "$OUT" "$H/check_style.py" > "$L/${V}_alone.log" 2>&1 & p="$!"
