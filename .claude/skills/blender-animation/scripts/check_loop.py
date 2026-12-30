@@ -1,6 +1,7 @@
 """Measure a finished run (or any loop saved by make_run.py) from the saved file. Changes nothing.
 Run: blender --background --factory-startup run_v6.blend --python check_loop.py"""
 import bpy, math, re
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sc = bpy.context.scene; arm = bpy.data.objects["Armature"]; act = arm.animation_data.action; W = arm.matrix_world
 N, CONTACT, SPEED = int(sc["run_cycle"]), int(sc["run_contact"]), sc["run_ground_speed"]
@@ -30,14 +31,16 @@ for f in range(1, N):
     sp.append(max(((pos(k) - b1[k]) - (b1[k] - a[k])).length for k in a))
 print("SEAM speed change %.4f studs/frame (largest elsewhere in the loop %.4f)" % (kick, max(sp)))
 
-# Feet: the lowest sole vertex must move backwards (+Y) exactly with the ground while planted
+# Feet: the lowest sole vertex must move exactly with the ground while planted: backwards (+Y), or sideways for a strafe
+way = sc.get("run_ground_side", 0)                           # 1 = the ground moves to the character's left (+X)
+GROUND = Vector((way, 0, 0) if way else (0, 1, 0))
 low = 9
 for side, start in (("Left", 0), ("Right", N // 2)):
     g = f"{side}Foot_Geo"; drift = worst = 0; air = 9; lift = 0
     for i in range(CONTACT * SUB):
         at(start + i / SUB); a = verts(g)[0]; k = min(range(len(a)), key=lambda j: a[j].z); lift = max(lift, a[k].z - FLOOR)
         at(start + (i + 1) / SUB); b = verts(g)[0]
-        slip = (b[k].y - a[k].y) - SPEED / sc.render.fps / SUB
+        slip = (b[k] - a[k]).dot(GROUND) - SPEED / sc.render.fps / SUB
         drift += slip; worst = max(worst, abs(drift))
     for i in range(N * SUB):
         f = i / SUB; at(f); z = min(v.z for v in verts(g)[0]) - FLOOR; low = min(low, z)

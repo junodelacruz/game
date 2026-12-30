@@ -26,12 +26,15 @@ chk.inputs["Color2"].default_value = (.36, .46, .36, 1)
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if not args or "front" in args:                                                 # for contact_sheet.py
     with open(os.path.join(R, "meta.json"), "w") as f:
-        json.dump({"frames": N, "step": step, "fps": sc.render.fps, "contact": int(sc["run_contact"]) if run else None}, f)
+        json.dump({"frames": N, "step": step, "fps": sc.render.fps, "contact": int(sc["run_contact"]) if run else None,
+                   "speed": sc.get("walk_speed", 20), "backward": run and sc["run_ground_speed"] < 0}, f)
 for f in range(0, N, step):
     sc.frame_set(f)
     if held:
         for p, o in swords.items(): o.hide_render = p != sword.place_at(sc, f)
-    if run: off.inputs[1].default_value = (0, -cycle_studs * f / N, .5)
+    if run:                                                                     # sideways for a strafe
+        moved = -cycle_studs * f / N; way = sc.get("run_ground_side", 0)
+        off.inputs[1].default_value = (moved * way, 0, .5) if way else (0, moved, .5)
     for name, cam, crop in (("front", front, None), ("side", side, None), ("game", game, .26 if held else .17)):
         if args and name not in args: continue
         rc.shot(cam, os.path.join(R, f"{name}_{f:03d}.png"), 400, crop=crop)

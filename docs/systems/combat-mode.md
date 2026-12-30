@@ -69,7 +69,7 @@ alive and not sitting. `FacingLogic` holds the rules and has the tests.
 - Sheathing, freeing the cursor (Left Alt) or leaving combat gives facing back to the Humanoid at full speed. There
   is no timed switch back.
 - Speed is applied on the client, which owns its movement. It can only be slower than `WalkSpeed`.
-- Strafe and backpedal animations come with issue #78. Until then those directions look like sliding.
+- With the sword drawn, each direction has its own running animation: see "Movement directions" in `character.md`.
 
 ## Studio setup
 To add an area, no code changes are needed:

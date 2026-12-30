@@ -13,5 +13,9 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Sheathe animation (`109228202963130`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Sword attack animation (`74364268334381`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Sword attack while running animation (`99156996817801`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Back pedal animation (`90968580238427`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Strafe left animation (`73673895499017`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Strafe right animation (`89411574112434`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Sword movement animation graph (`97314082294157`) | Original, `assets/animation/SwordMovementGraph.luau` | Published from Studio under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Animation rig (`rig_working.blend` in the `blender-animation` skill) | Official Roblox rig, imported into Blender | Downloaded from Roblox | Publicly shared by Roblox | junodelacruz | 2026-12-26 |
 | Starter sword model (`StarterSword.fbx` and its palette) | Original, made in Blender from concept art | `assets/sword/build_sword.py` | Original | junodelacruz | 2026-12-26 |

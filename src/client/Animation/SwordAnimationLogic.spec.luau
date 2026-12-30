@@ -7,12 +7,20 @@ local function pick(drawn: unknown, state: string, speed: number, health: number
 end
 
 local function rate(speed: number, hipHeight: number): number
-	local run = Config.swordRun
+	local run = Config.swordMove
 	return SwordAnimationLogic.runRate(speed, hipHeight, run.referenceSpeed, run.referenceRate, run.referenceHipHeight)
 end
 
 local function close(actual: number, expected: number)
 	assert(math.abs(actual - expected) < 1e-6, `expected {expected}, got {actual}`)
+end
+
+local LENGTHS = Config.swordMove.lengths
+
+local function checkDirection(moveX: number, moveZ: number, lookX: number, lookZ: number, x: number, y: number)
+	local actualX, actualY = SwordAnimationLogic.direction(moveX, moveZ, lookX, lookZ)
+	close(assert(actualX, "expected a direction"), x)
+	close(assert(actualY, "expected a direction"), y)
 end
 
 local GROUNDED = { "Running", "RunningNoPhysics", "Landed" }
@@ -64,23 +72,70 @@ return {
 		assert(SwordAnimationLogic.transition(true, false, 100, "draw", 0.3, 0.23) == "sheathe", "sheathe")
 		assert(SwordAnimationLogic.transition(false, true, 100, "sheathe", 0.5, 0.47) == "draw", "draw")
 	end,
-	["matchedTime: keeps the point in the cycle"] = function()
-		close(assert(SwordAnimationLogic.matchedTime(0.25, 1, 2), "expected a time"), 0.5)
-		close(assert(SwordAnimationLogic.matchedTime(1.25, 1, 2), "expected a time"), 0.5)
-		assert(SwordAnimationLogic.matchedTime(0.25, 0, 2) == nil, "other not loaded")
-		assert(SwordAnimationLogic.matchedTime(0.25, 1, 0) == nil, "own not loaded")
-	end,
 	["runRate: matches Animate's run"] = function()
 		close(rate(16, 2), 1.25)
 		close(rate(32, 2), 2.5)
 		close(rate(8, 2), 0.625)
 		close(rate(16, 4), 0.625)
 	end,
-	["config: the sword animations are their own"] = function()
-		for name, settings in { idle = Config.swordIdle, run = Config.swordRun } do
-			assert(string.match(settings.id, "^rbxassetid://%d+$"), name)
-			assert(settings.id ~= Config.slots.idle and settings.id ~= Config.slots.run, name)
+	["direction: one clip for each straight direction"] = function()
+		-- Looking along -Z, so +X is to the right
+		checkDirection(0, -1, 0, -1, 0, 1)
+		checkDirection(0, 1, 0, -1, 0, -1)
+		checkDirection(-1, 0, 0, -1, -1, 0)
+		checkDirection(1, 0, 0, -1, 1, 0)
+	end,
+	["direction: an even mix of two on the diagonals"] = function()
+		checkDirection(1, -1, 0, -1, 0.5, 0.5)
+		checkDirection(-1, -1, 0, -1, -0.5, 0.5)
+		checkDirection(1, 1, 0, -1, 0.5, -0.5)
+		checkDirection(-1, 1, 0, -1, -0.5, -0.5)
+	end,
+	["direction: relative to where the character looks"] = function()
+		-- Looking along +X, so +Z is to the right
+		checkDirection(1, 0, 1, 0, 0, 1)
+		checkDirection(0, 1, 1, 0, 1, 0)
+		checkDirection(0, -1, 1, 0, -1, 0)
+		checkDirection(-1, 0, 1, 0, 0, -1)
+	end,
+	["direction: speed does not matter, standing still has none"] = function()
+		checkDirection(0.85, 0, 0, -1, 1, 0)
+		checkDirection(0, 0.7, 0, -1, 0, -1)
+		assert(SwordAnimationLogic.direction(0, 0, 0, -1) == nil, "standing")
+	end,
+	["approach: stops at the target"] = function()
+		close(SwordAnimationLogic.approach(0, 1, 0.25), 0.25)
+		close(SwordAnimationLogic.approach(0, -1, 0.25), -0.25)
+		close(SwordAnimationLogic.approach(0.9, 1, 0.25), 1)
+	end,
+	["strideRate: each clip alone, and the average when mixed"] = function()
+		close(SwordAnimationLogic.strideRate(0, 1, LENGTHS), 1 / LENGTHS.run)
+		close(SwordAnimationLogic.strideRate(0, -1, LENGTHS), 1 / LENGTHS.back)
+		close(SwordAnimationLogic.strideRate(-1, 0, LENGTHS), 1 / LENGTHS.left)
+		close(SwordAnimationLogic.strideRate(1, 0, LENGTHS), 1 / LENGTHS.right)
+		close(SwordAnimationLogic.strideRate(0.5, 0.5, LENGTHS), 2 / (LENGTHS.run + LENGTHS.right))
+		local total = LENGTHS.run + LENGTHS.back + LENGTHS.left + LENGTHS.right
+		close(SwordAnimationLogic.strideRate(0, 0, LENGTHS), 4 / total)
+	end,
+	["catchUpSpeed: reaches the wanted point in one frame, going forward"] = function()
+		for _, case in { { 0.2, 0.7 }, { 0.7, 0.2 } } do
+			local speed = assert(SwordAnimationLogic.catchUpSpeed(case[1], case[2], 1.25, 1 / 60, 0.03), "needed")
+			assert(speed > 0, "forward")
+			close((case[1] + speed * 1.25 / 60) % 1, case[2])
 		end
-		assert(Config.swordIdle.id ~= Config.swordRun.id, "idle and run differ")
+	end,
+	["catchUpSpeed: nothing when close, also across the end of the stride"] = function()
+		assert(SwordAnimationLogic.catchUpSpeed(0.5, 0.52, 1, 1 / 60, 0.03) == nil, "ahead")
+		assert(SwordAnimationLogic.catchUpSpeed(0.99, 0.01, 1, 1 / 60, 0.03) == nil, "across the end")
+		assert(SwordAnimationLogic.catchUpSpeed(0.01, 0.99, 1, 1 / 60, 0.03) == nil, "just past it")
+		assert(SwordAnimationLogic.catchUpSpeed(0, 0.5, 1, 0, 0.03) == nil, "no time passes")
+	end,
+	["config: the sword animations are their own"] = function()
+		local seen = { [Config.slots.idle] = "the idle", [Config.slots.run] = "the run" }
+		for name, id in { idle = Config.swordIdle.id, move = Config.swordMove.id } do
+			assert(string.match(id, "^rbxassetid://%d+$"), `{name} has no published id`)
+			assert(not seen[id], `{name} is the same as {seen[id]}`)
+			seen[id] = name
+		end
 	end,
 }

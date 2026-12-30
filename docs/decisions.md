@@ -22,3 +22,4 @@
 - **2026-12-29:** Combat uses a third-person camera with a locked mouse, and Left Alt frees the cursor. Aim follows the view and left click stays free for attacks.
 - **2026-12-29:** An attack request carries only the aim's direction; the server decides hits from its own character positions, `hitTime` after the click. The client never says what it hit.
 - **2026-12-29:** The sword attack has two clips with the same timing: a full-body one with a step for standing, and an upper-body one for running. A planted lunge would slide at running speed. The dash swing (#52) stays a separate ability.
+- **2026-12-29:** Running with the sword drawn is one Roblox animation graph that blends four clips by direction, not four tracks weighted by our code. Roblox recommends graphs for this and keeps clips of different lengths in step. A script in the repo builds it, so git tracks it.

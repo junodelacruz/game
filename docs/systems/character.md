@@ -35,17 +35,29 @@ Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
 
 ### Sword idle and run
 With the sword drawn (character attribute `SwordDrawn`), `SwordAnimation` plays one of two tracks of its own over
-`Animate`'s: `swordIdle` while the character stands still, `swordRun` while it moves faster than
+`Animate`'s: `swordIdle` while the character stands still, `swordMove` while it moves faster than
 `swordMovingSpeed`. Both fade out on sheathing, jumping, falling, climbing, swimming, sitting and dying.
 `SwordAnimationLogic` holds the rules and has the tests. Both tracks are loaded when the character enters the
 world, because loading at the first draw made the pose late by about half a second. Each client plays them on
 its own character and Roblox shows them to the others.
 
+**Movement directions:** `swordMove` is an animation graph ("Sword movement") that blends four clips: forward, back,
+left and right. A diagonal is an even mix of two. The side and back clips play only while the character faces the
+camera (`CombatFacing.isFacing()`); otherwise it faces the way it moves and runs forward. The script sends the graph
+three parameters: `MoveX`, `MoveY` and `Speed`.
+
+- `assets/animation/SwordMovementGraph.luau` builds the graph. To change it, edit that file, run it in Studio's Command
+  Bar and publish the result as a new version of the same asset.
+- `AdjustSpeed` and setting `TimePosition` do not move a graph along in the game, and stopping it does not reset it.
+  So `SwordAnimation` works out where it is in its stride, and catches up with `Animate`'s run by speeding it up for a
+  frame while it is still faded out.
+- If a clip's length changes, update `swordMove.lengths` in `Config/Animation.luau`.
+
 **Draw and sheathe:** when `SwordDrawn` changes, `SwordAnimation` also plays the carry style's clip (ids and times
 in `Config/Sword.luau`). The clips move only the right arm, at Action priority, so the legs keep running. Meanwhile
 the idle or run crossfades to or from the sword's over `bodyFadeTime`, and the incoming run takes over at the same
-point of its stride as the outgoing one (the two clips differ in length, so they drift apart while running). No clip plays on spawn or death, and changing back before the sword has moved just
-stops the clip. Fade times are in `swordSwap` in `Config/Animation.luau`.
+point of its stride as the outgoing one (the two clips differ in length, so they drift apart while running). No clip
+plays on spawn or death, and changing back before the sword has moved just stops the clip. Fade times are in `swordSwap` in `Config/Animation.luau`.
 
 They are separate tracks because swapping the ids in `Animate` means restarting it, which stops every track and
 makes the character pop.
