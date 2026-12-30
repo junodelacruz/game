@@ -18,6 +18,8 @@ A top-down, RuneScape-style dungeon crawler with plenty of grinding, where you c
 - Choose a class: swordsman, mage, others
 - Lots of randomness
 - When you come "of age" at the start, roll for a class or some sort of power
+- Stealth class idea: sneak up on enemies and strike before they notice you
+- Stealth mage idea: a hybrid of stealth and magic, fighting with a dagger and a wand
 
 ## Progression
 - Unlock levels
