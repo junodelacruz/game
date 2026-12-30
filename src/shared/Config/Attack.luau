@@ -18,8 +18,6 @@ return {
 	halfAngle = 60, -- each side of the aim
 	maxHeight = 4, -- up or down
 
-	turnTime = 0.08, -- the character turns to the aim over this long
-
 	-- Both clips are the same slash with the same timing, duration long, so one can take over from the other
 	clips = {
 		stand = "rbxassetid://74364268334381", -- the whole body, with a step

@@ -5,7 +5,7 @@
 local AttackState = {}
 
 export type Timing = { duration: number, cooldownSlack: number }
-export type Swing = { yaw: number }
+export type Swing = {} -- one attack; each is its own table, so an old one cannot land
 
 export type State = {
 	readyAt: number, -- no new attack before this
@@ -21,19 +21,15 @@ function AttackState.respawn(state: State): State
 	return table.freeze({ readyAt = state.readyAt })
 end
 
--- A client's attack request: yaw can be anything. ready is whether the player may attack at all.
+-- A client's attack request. ready is whether the player may attack at all.
 -- The caller waits hitTime, then calls land with the new state's swing.
-function AttackState.request(state: State, yaw: unknown, ready: boolean, now: number, timing: Timing): State
-	-- yaw ~= yaw is only true for "not a number"
-	if type(yaw) ~= "number" or yaw ~= yaw or math.abs(yaw) == math.huge then
-		return state
-	end
+function AttackState.request(state: State, ready: boolean, now: number, timing: Timing): State
 	if not ready or now < state.readyAt then
 		return state
 	end
 	return table.freeze({
 		readyAt = now + timing.duration - timing.cooldownSlack,
-		swing = table.freeze({ yaw = yaw % 360 }),
+		swing = table.freeze({}),
 	})
 end
 

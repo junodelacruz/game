@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Movement)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
+local CombatFacing = require(script.Parent.CombatFacing)
 local CombatMoveLogic = require(script.Parent.CombatMoveLogic)
 
 local CombatMovement = {}
@@ -26,7 +27,13 @@ local function update()
 	end
 	local input = moveAction:GetState() :: Vector2
 	local x, z = CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
-	humanoid:Move(Vector3.new(x, 0, z))
+	local scale = 1
+	if CombatFacing.isFacing() then
+		local speeds = Config.combatSpeed
+		scale = CombatMoveLogic.speedScale(input.X, input.Y, speeds.sideways, speeds.backward)
+	end
+	-- A shorter vector moves slower than WalkSpeed
+	humanoid:Move(Vector3.new(x, 0, z) * scale)
 end
 
 function CombatMovement.setEnabled(value: boolean)

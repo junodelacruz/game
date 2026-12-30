@@ -4,6 +4,10 @@
 return {
 	-- WASD in combat: InputBinding properties and Enum.KeyCode names
 	combatKeys = { Up = "W", Down = "S", Left = "A", Right = "D" },
+	-- With the sword drawn in combat, the character faces the camera and moves at these shares of its speed
+	combatSpeed = { sideways = 0.85, backward = 0.7 },
+	combatTurnRate = 720, -- degrees per second it turns to the camera's direction
+
 	arriveRadius = 2, -- horizontal distance that counts as "there"
 
 	-- MoveTo gives up after 8 seconds, so send it again before then

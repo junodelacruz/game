@@ -1,5 +1,5 @@
 --!strict
--- Left click attacks in combat: swings toward the camera's direction and asks the server.
+-- Left click attacks in combat: swings the way the character faces (see Movement/CombatFacing) and asks the server.
 -- The server decides what is hit; see docs/systems/attack.md.
 
 local Players = game:GetService("Players")
@@ -39,27 +39,20 @@ local function isMoving(humanoid: Humanoid, root: BasePart): boolean
 		or humanoid.FloorMaterial == Enum.Material.Air
 end
 
--- Plays one swing: the clip, the turn to the aim and the step. Then the character faces the way it moves again.
-local function swing(character: Model, humanoid: Humanoid, root: BasePart, yaw: number)
-	-- The last swing can still be waiting for its final frame. It must put AutoRotate back before this one reads it.
+-- Plays one swing: the clip and the step
+local function swing(character: Model, humanoid: Humanoid, root: BasePart)
+	-- The last swing can still be waiting for its final frame
 	if endSwing then
 		endSwing()
 	end
 
-	local x, z = AimMath.forward(yaw)
-	local goal = Vector3.new(x, 0, z)
-	local from = root.CFrame.Rotation
-	local to = CFrame.lookAlong(Vector3.zero, goal)
 	local elapsed = 0
-	local autoRotate = humanoid.AutoRotate
-	humanoid.AutoRotate = false
 	local clip = AttackLogic.clip(nil, isMoving(humanoid, root))
 	AttackAnimation.play(character, clip, Config.fadeInTime, 0)
 
 	local function finish()
 		endSwing = nil
 		RunService:UnbindFromRenderStep(STEP)
-		humanoid.AutoRotate = autoRotate
 		AttackAnimation.stop()
 	end
 	endSwing = finish
@@ -67,7 +60,7 @@ local function swing(character: Model, humanoid: Humanoid, root: BasePart, yaw: 
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value, function(deltaTime)
 		local before = elapsed
 		elapsed += deltaTime
-		-- Sheathing or dying cancels the attack, and the turn with it
+		-- Sheathing or dying cancels the attack
 		local cancelled = humanoid.Health <= 0 or character:GetAttribute(SwordConfig.drawnAttribute) ~= true
 		if cancelled or elapsed >= Config.duration or not root:IsDescendantOf(workspace) then
 			finish()
@@ -83,16 +76,16 @@ local function swing(character: Model, humanoid: Humanoid, root: BasePart, yaw: 
 			AttackAnimation.stop()
 		end
 
-		local position = root.Position
-		if clip == "stand" then
-			local distance = AttackLogic.stepDistance(Config.step, elapsed)
-				- AttackLogic.stepDistance(Config.step, before)
-			if distance > 0 then
-				position += goal * clearDistance(character, root, goal, distance)
-			end
+		if clip ~= "stand" then
+			return
 		end
-		local rotation = from:Lerp(to, math.min(1, elapsed / Config.turnTime))
-		root.CFrame = CFrame.new(position) * rotation
+		local distance = AttackLogic.stepDistance(Config.step, elapsed) - AttackLogic.stepDistance(Config.step, before)
+		local look = root.CFrame.LookVector
+		local x, z = AimMath.horizontal(look.X, look.Z)
+		if distance > 0 and x and z then
+			local forward = Vector3.new(x, 0, z)
+			root.CFrame += forward * clearDistance(character, root, forward, distance)
+		end
 	end)
 end
 
@@ -119,9 +112,8 @@ local function attack(remote: RemoteEvent)
 	end
 	readyAt = now + Config.duration
 
-	local yaw = CombatCamera.getYaw()
-	swing(character, humanoid, root, yaw)
-	remote:FireServer(yaw)
+	swing(character, humanoid, root)
+	remote:FireServer()
 end
 
 -- Waits for the server's remote, so start it last

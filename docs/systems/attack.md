@@ -12,24 +12,25 @@ the combo is issue #50 and visual effects are #84.
 ## How it works
 - `AttackState`: the pure rules of one player's attacks, with tests.
 - `HitShape`: the pure "is the target inside the arc?", with tests.
-- `AimMath`: the aim's direction from the camera's yaw, used by both sides.
+- `AimMath`: the yaw and flat direction of a facing, used by both sides.
 - `AttackService`: checks each request and, `hitTime` later, damages what is inside the arc.
 - `DummyState` (pure, with tests) and `DummyService`: dummy health and refilling.
 - `AttackLogic` (client): the pure rules of when a click attacks, which clip plays and how far the step has gone,
   with tests.
-- `AttackInput` (client): left click, turning and stepping, and sending the aim.
+- `AttackInput` (client): left click, stepping, and telling the server.
 - `AttackAnimation` (client): loads and plays the clips.
 - `DummyHealthView` (client): the health bar and damage numbers, built in code.
 
 ### Rules
 - Attacking needs combat mode, a living character and the sword in the hand. A click with it sheathed does
   nothing, and neither does one with the cursor freed (Left Alt).
-- The character turns to the camera's direction for the swing, then faces the way it moves again. Movement is not
-  slowed. The aim is fixed at the click.
+- The attack goes the way the character faces. With the sword drawn in combat that follows the camera, also during
+  the swing (see [combat-mode.md](combat-mode.md#facing-with-the-sword-drawn)). A swing does not turn or slow the
+  character.
 - One swing takes `duration`; clicks during it are ignored, not saved up.
-- The hit is decided `hitTime` after the click, from where the attacker is then. Sheathing or dying before that
+- The hit is decided `hitTime` after the click, from where the attacker is and faces then. Sheathing or dying before that
   cancels it. Leaving combat does not.
-- The arc is flat: `range` studs and `halfAngle` degrees each side of the aim, up to `maxHeight` studs up or down,
+- The arc is flat: `range` studs and `halfAngle` degrees each side of the facing, up to `maxHeight` studs up or down,
   measured between root parts. It hits every dummy inside.
 - A dummy's health is full again `refillDelay` after the last hit, or `emptyRefillDelay` after reaching 0. An empty
   dummy takes nothing more.
@@ -66,9 +67,10 @@ In `ReplicatedStorage.AttackRemotes`, created by the server.
 
 | Remote | Direction | Payload | Server checks |
 | ------ | --------- | ------- | ------------- |
-| `Attack` | client to server | number: the camera's yaw in degrees | a finite number; combat mode, alive, sword in hand; one per `duration` less `cooldownSlack` |
+| `Attack` | client to server | none | combat mode, alive, sword in hand; one per `duration` less `cooldownSlack` |
 
-The client chooses only the direction. The server uses its own character positions.
+The server reads the position and facing of the character itself. Both are replicated from the client, which owns its
+character's physics.
 
 ## Known limits
 - Walls do not block a hit.
