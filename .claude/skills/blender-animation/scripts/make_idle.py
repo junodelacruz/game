@@ -191,6 +191,7 @@ def main():
                 pb.location = loc
                 pb.keyframe_insert("location", frame=f, group=name)
     sc.frame_set(0)
+    sc["loose_feet"] = True                                 # approved before feet had to stay fixed to the leg
     bpy.ops.wm.save_as_mainfile(filepath=OUT)
 
 

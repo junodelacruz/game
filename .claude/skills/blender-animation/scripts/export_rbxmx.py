@@ -1,4 +1,5 @@
-"""Write a non-looping animation as a Roblox KeyframeSequence, ready to publish without the Animation Editor.
+"""Write an animation as a Roblox KeyframeSequence, ready to publish without the Animation Editor.
+Movement (a make script that sets sc["run_cycle"]) loops at Movement priority; anything else plays once at Action.
 Run: blender --background --factory-startup draw_v2.blend --python-exit-code 1 --python export_rbxmx.py -- <folder>/<name>.rbxmx [frame=Marker ...]
 Then check it with verify_rbxmx.py. A clip with sc["clip_bones"] keys only those parts; anything else keys the whole body.
 Markers are named moments that code can wait for with AnimationTrack:GetMarkerReachedSignal.
@@ -26,12 +27,13 @@ for side, x in (("Left", -1), ("Right", 1)):
         side + "LowerLeg": (side + "UpperLeg", (0, -.401, 0), (0, .3791, 0)),
         side + "Foot": (side + "LowerLeg", (0, -.547157, 0), (0, .10194, 0)),
     }
-PRIORITY_ACTION = 2
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = os.path.abspath(ARGS[0])
 MARKERS = [(int(f), name) for f, name in (a.split("=") for a in ARGS[1:])]
 sc = bpy.context.scene; arm = bpy.data.objects["Armature"]
 if os.path.exists(OUT): raise SystemExit(f"{OUT} exists: not overwriting")
+LOOP = "run_cycle" in sc
+PRIORITY = 1 if LOOP else 2                                     # Enum.AnimationPriority: Movement or Action
 KEYED = set(sc["clip_bones"]) if "clip_bones" in sc else set(RIG)
 if KEYED - set(RIG): raise SystemExit(f"RIG does not cover {sorted(KEYED - set(RIG))}")
 if any(not 0 <= f <= sc.frame_end for f, _ in MARKERS): raise SystemExit("a marker is outside the animation")
@@ -81,7 +83,7 @@ for f in range(sc.frame_end + 1):
         print("POSE", f, {p: [round(x, 6) for x in (m[0][3], m[1][3], m[2][3], *m[0][:3], *m[1][:3], *m[2][:3])] for p, m in t.items()})
 with open(OUT, "w", encoding="utf8", newline="\n") as out:
     out.write('<roblox version="4"><Item class="KeyframeSequence"><Properties>'
-              f'<string name="Name">{os.path.splitext(os.path.basename(OUT))[0]}</string><bool name="Loop">false</bool>'
-              f'<token name="Priority">{PRIORITY_ACTION}</token><float name="AuthoredHipHeight">2</float></Properties>'
+              f'<string name="Name">{os.path.splitext(os.path.basename(OUT))[0]}</string><bool name="Loop">{str(LOOP).lower()}</bool>'
+              f'<token name="Priority">{PRIORITY}</token><float name="AuthoredHipHeight">2</float></Properties>'
               + "".join(frames) + "</Item></roblox>\n")
-print("WROTE", OUT, len(frames), "keyframes, markers", MARKERS)
+print("WROTE", OUT, len(frames), "keyframes, markers", MARKERS, "loops" if LOOP else "plays once")

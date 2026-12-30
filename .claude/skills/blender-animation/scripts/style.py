@@ -6,6 +6,8 @@ animations (idle v3, run v9, sword idle v9, sword run v10), which must all pass.
 # check: (limit, unit). A value over the limit fails.
 LIMITS = {
     "hand rotation": (0.1, "deg"),          # the hand has no joint
+    "foot rotation": (0.1, "deg"),          # nor the foot, except in clips approved before that rule
+    "spin": (90, "deg in one frame"),       # a part flipping round, which box limbs hide until clips are blended
     "hip shift": (0.02, "studs"),           # sideways travel over the clip
     "hip tilt": (0.5, "deg"),               # change in side tilt over the clip
     "head nod": (8.0, "deg"),               # change in face pitch over the clip

@@ -30,6 +30,10 @@ Apply Scalings = FBX Unit Scale, no leaf bones, bake animation on, NLA Strips / 
 2. Turn **Looping** on (for loops), rename the last keyframe `End`, and set the priority.
 3. Publish under the group **A6 Atelier**, never a personal account, and send the asset ID.
 
+**Uploading through Open Cloud:** `export_rbxmx.py` exports a clip with `scene["run_cycle"]` as looping at Movement priority, and anything else as playing once at Action. The upload accepts only the binary format, so convert the `.rbxmx` to `.rbxm` first (Lune's `roblox` library can: `deserializeModel`, then `serializeModel`).
+
+**Sideways and backward clips:** set `scene["walk_speed"]` to the speed in the game, `run_ground_side` for a strafe, and a negative `run_ground_speed` for a backpedal, so the previews and the foot-slide check match. Start every clip with the left foot planted, because the game blends them.
+
 For the draw, sheathe and attacks, use `export_rbxmx.py` instead of the FBX: it writes the animation with looping off, priority Action and keys for the clip's own bones only, from Studio's joint positions. If you do import a draw or sheathe FBX: **Looping off**, priority **Action**. After importing, only the right arm may have keyframes. If other parts are listed, delete their tracks before publishing.
 
 The run looks slower in the editor than in the GIF, because only the game speeds it up.

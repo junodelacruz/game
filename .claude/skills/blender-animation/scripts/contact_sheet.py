@@ -5,16 +5,17 @@ from PIL import Image, ImageDraw, ImageFont
 V = os.path.splitext(os.path.basename(sys.argv[1]))[0]
 R = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "renders"); F = os.path.join(R, "frames_" + V)
 M = json.load(open(os.path.join(F, "meta.json"))); N, STEP, C = M["frames"], M["step"], M["contact"]
-WALK_SPEED = 20                       # the StarterCharacter's; HipHeight is 2
+WALK_SPEED = M["speed"]                # studs/s in game: sc["walk_speed"], or 20; HipHeight is 2
 PLAYBACK = WALK_SPEED / 16 * 1.25 if C else 1.0      # Animate plays the run faster than authored
 def font(s):
     try: return ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", s)
     except OSError: return ImageFont.load_default(s)
+LAND, LEAVE = ("{} ball lands", "{} heel leaves") if M["backward"] else ("{} heel lands", "{} toe pushes off")
 VIEWS = ("front", "side", "game"); S, T = 300, 54
 if C:
     H = N // 2
     KEYS = [(o + f, t.format(n)) for o, n in ((0, "Left"), (H, "Right")) for f, t in
-            ((0, "{} heel lands"), (C // 2, "{} foot flat, lowest"), (C, "{} toe pushes off"), ((C + H) // 2, "In the air, highest"))]
+            ((0, LAND), (C // 2, "{} foot flat, lowest"), (C, LEAVE), ((C + H) // 2, "In the air, highest"))]
 else:
     KEYS = [(f, f"{f / M['fps']:.2f} s") for f in (i * N // 8 // STEP * STEP for i in range(8))]
 im = lambda v, f: Image.open(os.path.join(F, f"{v}_{f:03d}.png")).convert("RGB")

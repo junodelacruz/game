@@ -10,6 +10,8 @@ Add to this file when the user gives feedback that should apply to later animati
 - **No sideways hip shift or tilt.** Disliked in the idle; kept at 0 in the run.
 - **Almost no head bob or nod.** 22° of nod was too much; about 4° in total was approved. A small turn with the chest is fine.
 - **The hand has no joint, in every animation.** Never rotate `LeftHand` or `RightHand`: the small square turning at the end of the arm looks awkward. Do not re-pose an approved arm to make up for it: straightening the elbow or turning the whole arm was rejected in the sword idle.
+- **The foot has no joint either, in every new animation.** Never rotate `LeftFoot` or `RightFoot`: the foot stays fixed to the shin, and rolls from its heel edge to its toe edge as the shin tilts. Clips approved before this rule (`make_run.py`, `make_idle.py`) set `sc["loose_feet"]`; do not set it in new ones.
+- **The whole body leans the way it travels** when moving sideways or backward, about 18-19°, and the free arm swings little (12-15° each way). Sideways, the far foot crosses in front of the near one.
 - **Fluid over snappy, in both runs.** Holding a pose and then snapping was asked to be smoothed: `SNAP` 1, arms at a near-constant speed with rounded turnarounds (`ARM_ROUND`).
 - The run is v7 (`make_run.py` in this skill). It replaced v9 to lean less (issue #70):
   - Leans 16° hips plus 19° chest (35° in total; v9 had 57°), less than the sword run, so drawing the sword while running changes the lean.

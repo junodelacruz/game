@@ -50,6 +50,21 @@ only("arm in body", "LeftUpperArm/UpperTorso")
 
 pose("LeftHand", turn=Matrix.Rotation(math.radians(20), 4, "X"))
 only("hand rotation", "LeftHand")
+pose("LeftFoot", turn=Matrix.Rotation(math.radians(20), 4, "X"))
+only("foot rotation", "LeftFoot")
+bpy.context.scene["loose_feet"] = True
+assert not any("foot rotation" in f for f in failures()), "clips from before the rule may turn the feet"
+del bpy.context.scene["loose_feet"]
+
+# A thigh flipped round its own length for one frame looks the same in renders, but not once blended
+for f, turn in ((0, 0), (1, 150)):
+    pose("LeftUpperLeg", turn=Matrix.Rotation(math.radians(turn), 4, "Y"))
+    arm.pose.bones["LeftUpperLeg"].rotation_mode = "QUATERNION"
+    arm.pose.bones["LeftUpperLeg"].rotation_quaternion = Matrix.Rotation(math.radians(turn), 4, "Y").to_quaternion()
+    arm.pose.bones["LeftUpperLeg"].keyframe_insert("rotation_quaternion", frame=f)
+found = style.judge(check_style.measure_body(0, 1))
+assert any(f.startswith("FAIL spin: frame 1, LeftUpperLeg, 150") for f in found), f"spin not reported: {found}"
+arm.animation_data_clear()
 
 # The sword is measured too: clean at rest, and reported with a value below the floor or through the body
 blade = sword.attach()

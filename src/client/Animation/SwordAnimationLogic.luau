@@ -5,6 +5,7 @@ local SwordAnimationLogic = {}
 
 export type Track = "idle" | "run"
 export type Swap = "draw" | "sheathe"
+export type Lengths = { run: number, back: number, left: number, right: number } -- seconds; "run" is the forward clip
 
 -- Humanoid states (Enum.HumanoidStateType names) in which a character is on the ground, standing or running
 local GROUNDED: { [string]: boolean } = {
@@ -49,14 +50,6 @@ function SwordAnimationLogic.transition(
 	return wanted
 end
 
--- Where to start a looping clip so it is at the same point of its cycle as another. nil until both have loaded.
-function SwordAnimationLogic.matchedTime(fromTime: number, fromLength: number, toLength: number): number?
-	if fromLength <= 0 or toLength <= 0 then
-		return nil
-	end
-	return (fromTime / fromLength) % 1 * toLength
-end
-
 -- Playback speed that keeps the feet on the ground, as Animate does for its run:
 -- in proportion to the character's speed, and slower for longer legs (a higher HipHeight)
 function SwordAnimationLogic.runRate(
@@ -67,6 +60,51 @@ function SwordAnimationLogic.runRate(
 	referenceHipHeight: number
 ): number
 	return speed / referenceSpeed * referenceRate / (hipHeight / referenceHipHeight)
+end
+
+-- The graph's MoveX (right is positive) and MoveY (forward is positive) when moving toward (moveX, moveZ) while looking
+-- toward (lookX, lookZ), both in world x and z and any length. Their sizes add up to 1, so a diagonal is an even mix.
+-- nil when not moving, which has no direction.
+function SwordAnimationLogic.direction(moveX: number, moveZ: number, lookX: number, lookZ: number): (number?, number?)
+	local right = lookX * moveZ - lookZ * moveX
+	local forward = lookX * moveX + lookZ * moveZ
+	local squared = right * right + forward * forward
+	if squared < 1e-6 then
+		return nil, nil
+	end
+	return right * math.abs(right) / squared, forward * math.abs(forward) / squared
+end
+
+-- Moves value toward target by at most step
+function SwordAnimationLogic.approach(value: number, target: number, step: number): number
+	return value + math.clamp(target - value, -step, step)
+end
+
+-- Strides per second of the graph at playback speed 1. It keeps its clips in step, and a stride then takes the average
+-- of their lengths.
+function SwordAnimationLogic.strideRate(moveX: number, moveY: number, lengths: Lengths): number
+	local side = math.abs(moveX) * (if moveX > 0 then lengths.right else lengths.left)
+	local along = math.abs(moveY) * (if moveY > 0 then lengths.run else lengths.back)
+	-- Halfway between opposite directions the shares add up to less than 1, and the rest is spread over every clip
+	local rest = 1 - math.abs(moveX) - math.abs(moveY)
+	local average = (lengths.run + lengths.back + lengths.left + lengths.right) / 4
+	return 1 / (side + along + rest * average)
+end
+
+-- Playback speed that takes one frame to bring the graph from phase to wanted, both parts of a stride from 0 to 1.
+-- A graph cannot be set to a point of its stride. Always forward. nil when it is close enough.
+function SwordAnimationLogic.catchUpSpeed(
+	phase: number,
+	wanted: number,
+	strideRate: number,
+	deltaTime: number,
+	tolerance: number
+): number?
+	local ahead = (wanted - phase) % 1
+	if ahead < tolerance or ahead > 1 - tolerance or deltaTime <= 0 then
+		return nil
+	end
+	return ahead / strideRate / deltaTime
 end
 
 return SwordAnimationLogic
