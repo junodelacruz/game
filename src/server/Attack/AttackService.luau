@@ -7,14 +7,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config.Attack)
 local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
 local AttackState = require(script.Parent.AttackState)
 local DummyService = require(script.Parent.DummyService)
 local HitShape = require(script.Parent.HitShape)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
 
+local SLACK = { early = Config.cooldownSlack, late = Config.combo.lateSlack }
+
 local AttackService = {}
 
 local states: { [Player]: AttackState.State } = {}
+
+local function allows(last: AttackState.Last?, step: unknown, now: number): boolean
+	return ComboRules.allows(last, step, now, Config.combo, SLACK)
+end
 
 -- The root part of a living character, or nil
 local function findRoot(player: Player): BasePart?
@@ -28,7 +35,7 @@ local function findRoot(player: Player): BasePart?
 end
 
 -- Along the way the character faces. The client owns that, as it did the aim.
-local function hit(root: BasePart)
+local function hit(root: BasePart, damage: number)
 	local look = root.CFrame.LookVector
 	local forwardX, forwardZ = AimMath.horizontal(look.X, look.Z)
 	if not forwardX or not forwardZ then
@@ -37,26 +44,27 @@ local function hit(root: BasePart)
 	for _, target in DummyService.getTargets() do
 		local offset = target.position - root.Position
 		if HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, Config) then
-			DummyService.damage(target.model, Config.damage)
+			DummyService.damage(target.model, damage)
 		end
 	end
 end
 
-local function onAttack(player: Player)
+local function onAttack(player: Player, step: unknown)
 	local previous = states[player]
 	if not previous then
 		return
 	end
 	local inCombat = player:GetAttribute(CombatModeConfig.combatAttribute) == true
 	local ready = inCombat and findRoot(player) ~= nil and SwordService.isReady(player)
-	local state = AttackState.request(previous, ready, os.clock(), Config)
+	local state = AttackState.request(previous, ready, step, os.clock(), allows)
 	if state == previous then
 		return
 	end
 	states[player] = state
 
 	local swing = state.swing :: AttackState.Swing
-	task.delay(Config.hitTime, function()
+	local attack = Config.combo.hits[swing.step]
+	task.delay(attack.hitTime, function()
 		local current = states[player]
 		if not current then
 			return
@@ -66,7 +74,7 @@ local function onAttack(player: Player)
 		local after, landed = AttackState.land(current, swing, root ~= nil and SwordService.isReady(player))
 		states[player] = after
 		if landed and root then
-			hit(root)
+			hit(root, attack.damage)
 		end
 	end)
 end

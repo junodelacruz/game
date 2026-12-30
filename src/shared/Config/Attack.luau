@@ -8,13 +8,11 @@ return {
 	},
 
 	duration = 0.8, -- one swing; no new attack until it is over
-	hitTime = 0.3, -- from the click to the moment the hit is decided
 	-- A client's clicks can arrive a little closer together than they were made
 	cooldownSlack = 0.1,
-	damage = 20,
 
-	-- The four attacks of the combo; see ComboRules. Not used in game yet: issue #50 moves the server and then the
-	-- client onto it, and removes duration, hitTime and damage above.
+	-- The four attacks of the combo; see ComboRules. The client does not use it yet: issue #50 moves it over and
+	-- removes duration above.
 	-- chainAt is when the next attack can start. The times are frames of the 30 fps clips.
 	combo = {
 		hits = {

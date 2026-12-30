@@ -6,14 +6,15 @@
 **Studio tags:** `TrainingDummy` on a Model in `Workspace`
 
 ## Purpose
-Left click swings the sword in combat mode, and training dummies show the damage they take. There is one attack;
-the combo is issue #50 and visual effects are #84.
+Left click swings the sword in combat mode, and training dummies show the damage they take. The client plays one attack so far; the server already
+checks the four-hit combo of issue #50. Visual effects are #84.
 
 ## How it works
 - `AttackState`: the pure rules of one player's attacks, with tests.
 - `HitShape`: the pure "is the target inside the arc?", with tests.
 - `AimMath`: the yaw and flat direction of a facing, used by both sides.
-- `AttackService`: checks each request and, `hitTime` later, damages what is inside the arc.
+- `ComboRules` (shared, with tests): which attack of the combo may start, and when.
+- `AttackService`: checks each request and, the step's `hitTime` later, damages what is inside the arc.
 - `DummyState` (pure, with tests) and `DummyService`: dummy health and refilling.
 - `AttackLogic` (client): the pure rules of when a click attacks, which clip plays and how far the step has gone,
   with tests.
@@ -29,6 +30,7 @@ the combo is issue #50 and visual effects are #84.
   keys, also during the swing (see [combat-mode.md](combat-mode.md#facing-with-the-sword-drawn)). A swing does not turn or slow the
   character.
 - One swing takes `duration`; clicks during it are ignored, not saved up.
+- The server takes the combo's steps in order, timed by `combo` in the config. Damage and hit time are per step.
 - The hit is decided `hitTime` after the click, from where the attacker is and faces then. Sheathing or dying before that
   cancels it. Leaving combat does not.
 - The arc is flat: `range` studs and `halfAngle` degrees each side of the facing, up to `maxHeight` studs up or down,
@@ -68,7 +70,7 @@ In `ReplicatedStorage.AttackRemotes`, created by the server.
 
 | Remote | Direction | Payload | Server checks |
 | ------ | --------- | ------- | ------------- |
-| `Attack` | client to server | none | combat mode, alive, sword in hand; one per `duration` less `cooldownSlack` |
+| `Attack` | client to server | combo step, 1 to 4; none means 1 | combat mode, alive, sword in hand; step order and timing (`ComboRules`), up to `cooldownSlack` early or `lateSlack` late |
 
 The server reads the position and facing of the character itself. Both are replicated from the client, which owns its
 character's physics.

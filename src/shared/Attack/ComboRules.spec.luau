@@ -81,7 +81,5 @@ return {
 	["config: step 1 is the current attack"] = function()
 		local first = AttackConfig.combo.hits[1]
 		assert(first.duration == AttackConfig.duration, "duration differs")
-		assert(first.hitTime == AttackConfig.hitTime, "hitTime differs")
-		assert(first.damage == AttackConfig.damage, "damage differs")
 	end,
 }
