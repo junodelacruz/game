@@ -3,10 +3,11 @@
 -- Built in code and reused, so a swing creates nothing once the first few have been shown.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.AttackVfx).slash
+local BeamStrip = require(script.Parent.BeamStrip)
+local EffectLoop = require(script.Parent.EffectLoop)
 local SlashShape = require(script.Parent.SlashShape)
 
 local SlashView = {}
@@ -28,8 +29,8 @@ type Shape = {
 	stop: Vector3?,
 }
 
-type Strip = { points: { Attachment }, beams: { Beam } }
-type Sliver = { front: Attachment, back: Attachment, beam: Beam, origin: Vector3, velocity: Vector3 }
+type Strip = BeamStrip.Strip
+type Sliver = { strip: Strip, origin: Vector3, velocity: Vector3 }
 
 type Slash = {
 	anchor: Part,
@@ -42,74 +43,29 @@ type Slash = {
 	ribbons: { any },
 	root: BasePart,
 	frame: CFrame, -- the shape's own axes, relative to the anchor
-	time: number,
 	settled: boolean, -- the reveal is over and it no longer follows the character
 	life: number,
 }
 
-local active: { Slash } = {}
 local free: { [string]: { Slash } } = {} -- by kind
-local connection: RBXScriptConnection? = nil
 local random = Random.new()
 
-local function newBeam(parent: Instance, look: any): Beam
-	local beam = Instance.new("Beam")
-	beam.FaceCamera = look.cone ~= nil
-	beam.Segments = Config.segments
-	beam.Color = ColorSequence.new(look.color)
-	beam.Transparency = NumberSequence.new(look.transparency)
-	beam.LightEmission = look.glow
-	beam.LightInfluence = 0
-	beam.Brightness = look.brightness or 1
-	beam.ZOffset = look.zOffset
-	beam.Enabled = false
-	beam.Parent = parent
-	return beam
-end
-
-local function newStrip(anchor: Part, look: any): Strip
-	local points, beams = {}, {}
-	for index = 1, Config.pieces + 1 do
-		local point = Instance.new("Attachment")
-		point.Parent = anchor
-		points[index] = point
-		if index > 1 then
-			local beam = newBeam(anchor, look)
-			beam.Attachment0 = points[index - 1]
-			beam.Attachment1 = point
-			beams[index - 1] = beam
-		end
-	end
-	return { points = points, beams = beams }
-end
-
 local function build(kind: string): Slash
-	local anchor = Instance.new("Part")
-	anchor.Name = "Slash"
-	anchor.Size = Vector3.one
-	anchor.Transparency = 1
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanTouch = false
-	anchor.CanQuery = false
-	anchor.CastShadow = false
-
+	local anchor = BeamStrip.newAnchor("Slash")
 	local ribbons = (Config.ribbons :: any)[kind]
 	local strips = {}
 	for index, ribbon in ribbons do
-		strips[index] = newStrip(anchor, ribbon)
+		strips[index] = BeamStrip.new(anchor, ribbon, Config.pieces, Config.segments, ribbon.cone ~= nil)
 	end
 
 	local white = { color = Config.light.color, transparency = 0, glow = 0.4, zOffset = 0.1 }
 	local slivers = {}
 	for index = 1, Config.slivers.count do
-		local front, back = Instance.new("Attachment"), Instance.new("Attachment")
-		front.Parent, back.Parent = anchor, anchor
-		local beam = newBeam(anchor, white)
-		beam.FaceCamera = true
-		beam.Segments = 1
-		beam.Attachment0, beam.Attachment1 = back, front
-		slivers[index] = { front = front, back = back, beam = beam, origin = Vector3.zero, velocity = Vector3.zero }
+		slivers[index] = {
+			strip = BeamStrip.new(anchor, white, 1, 1, true),
+			origin = Vector3.zero,
+			velocity = Vector3.zero,
+		}
 	end
 
 	local lamp = Instance.new("Attachment")
@@ -124,7 +80,7 @@ local function build(kind: string): Slash
 	return {
 		anchor = anchor,
 		strips = strips,
-		scratch = newStrip(anchor, white),
+		scratch = BeamStrip.new(anchor, white, Config.pieces, Config.segments),
 		slivers = slivers,
 		light = light,
 		ribbons = ribbons,
@@ -155,27 +111,6 @@ local function pointAt(slash: Slash, u: number, offset: number, drift: number, r
 	local across = outward * math.cos(bank) + Vector3.yAxis * math.sin(bank)
 	local position = outward * ((shape.radius :: number) + drift) - across * offset
 	return slash.frame * CFrame.fromMatrix(position, along, across)
-end
-
-local function hide(strip: Strip)
-	for _, beam in strip.beams do
-		beam.Enabled = false
-	end
-end
-
--- Widths and curves of a strip whose points have been placed
-local function draw(strip: Strip, widths: { number })
-	for index, beam in strip.beams do
-		local w0, w1 = widths[index], widths[index + 1]
-		local visible = w0 > 0.005 or w1 > 0.005
-		beam.Enabled = visible
-		if visible then
-			-- A third of the distance makes the curve follow a circle closely for angles this small
-			local handle = (strip.points[index + 1].Position - strip.points[index].Position).Magnitude / 3
-			beam.CurveSize0, beam.CurveSize1 = handle, handle
-			beam.Width0, beam.Width1 = w0, w1
-		end
-	end
 end
 
 -- Finds the ground under an arc, once it has stopped moving with the character
@@ -242,20 +177,20 @@ local function drawSlivers(slash: Slash, time: number)
 	local settings = Config.slivers
 	local t = time / settings.life
 	for _, sliver in slash.slivers do
-		sliver.beam.Enabled = t < 1
 		if t < 1 then
 			local gone = settings.life * (t - t * t / 2) -- slows to a stop
-			sliver.front.Position = sliver.origin + sliver.velocity * gone
-			sliver.back.Position = sliver.front.Position - sliver.velocity.Unit * settings.length * (1 - t)
-			sliver.beam.Width0 = 0
-			sliver.beam.Width1 = settings.width * (1 - t)
+			local back, front = sliver.strip.points[1], sliver.strip.points[2]
+			front.Position = sliver.origin + sliver.velocity * gone
+			back.Position = front.Position - sliver.velocity.Unit * settings.length * (1 - t)
+			BeamStrip.draw(sliver.strip, { 0, settings.width * (1 - t) })
+		else
+			BeamStrip.hide(sliver.strip)
 		end
 	end
 end
 
-local function update(slash: Slash)
+local function update(slash: Slash, time: number)
 	local timing = Config.timing
-	local time = slash.time
 	if not slash.settled then
 		if slash.root:IsDescendantOf(Workspace) then
 			slash.anchor.CFrame = slash.root.CFrame
@@ -277,9 +212,9 @@ local function update(slash: Slash)
 				strip.points[place].CFrame = pointAt(slash, node.u, node.offset, drift, ribbon)
 				widths[place] = node.width
 			end
-			draw(strip, widths)
+			BeamStrip.draw(strip, widths)
 		else
-			hide(strip)
+			BeamStrip.hide(strip)
 		end
 	end
 
@@ -292,7 +227,7 @@ local function update(slash: Slash)
 				local share = SlashShape.scratchWidth(index / Config.pieces, math.min(since / Config.scratch.fade, 1))
 				widths[index + 1] = Config.scratch.width * share
 			end
-			draw(slash.scratch, widths)
+			BeamStrip.draw(slash.scratch, widths)
 		end
 	end
 
@@ -303,34 +238,17 @@ end
 
 local function release(slash: Slash)
 	for _, strip in slash.strips do
-		hide(strip)
+		BeamStrip.hide(strip)
 	end
-	hide(slash.scratch)
+	BeamStrip.hide(slash.scratch)
 	for _, sliver in slash.slivers do
-		sliver.beam.Enabled = false
+		BeamStrip.hide(sliver.strip)
 	end
 	slash.light.Enabled = false
 	slash.anchor.Parent = nil
 	local pool = free[slash.shape.kind] or {}
 	free[slash.shape.kind] = pool
 	table.insert(pool, slash)
-end
-
-local function step(dt: number)
-	for index = #active, 1, -1 do
-		local slash = active[index]
-		slash.time += dt
-		if slash.time >= slash.life then
-			table.remove(active, index)
-			release(slash)
-		else
-			update(slash)
-		end
-	end
-	if #active == 0 and connection then
-		connection:Disconnect()
-		connection = nil
-	end
 end
 
 -- A thrust is flat, so it is turned to face this player's camera. An arc lies in the plane of its swing.
@@ -357,7 +275,6 @@ function SlashView.play(root: BasePart, attack: number)
 	slash.shape = shape
 	slash.root = root
 	slash.frame = frameOf(shape, root)
-	slash.time = 0
 	slash.settled = false
 	slash.scratchPoints = nil
 	slash.life = math.max(
@@ -366,10 +283,14 @@ function SlashView.play(root: BasePart, attack: number)
 	)
 	slash.anchor.CFrame = root.CFrame
 	slash.anchor.Parent = Workspace
-	table.insert(active, slash)
-	if not connection then
-		connection = RunService.PreRender:Connect(step)
-	end
+	EffectLoop.add(function(time)
+		if time >= slash.life then
+			release(slash)
+			return false
+		end
+		update(slash, time)
+		return true
+	end)
 end
 
 return SlashView

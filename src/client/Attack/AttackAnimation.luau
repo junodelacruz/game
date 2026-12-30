@@ -11,6 +11,7 @@ local AttackAnimation = {}
 local tracks: { AnimationTrack } = {} -- by combo step
 local playing: AnimationTrack? = nil
 local owner: Model? = nil -- the character the tracks belong to
+local freezes = 0 -- counts freezes and attacks, so an old freeze cannot change a newer attack
 
 local function watchCharacter(character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -51,8 +52,31 @@ function AttackAnimation.play(character: Model, step: number, fadeInTime: number
 		return
 	end
 	playing = track
-	track:Play(fadeInTime)
+	freezes += 1
+	track:Play(fadeInTime, 1, 1)
 	track.TimePosition = 0
+end
+
+-- Stops the attack in its pose for a moment. It then plays faster for catchUpTime, so that it is back in step with the
+-- combo's timing. Other players see it too, because Roblox replicates the speed.
+function AttackAnimation.freeze(time: number, catchUpTime: number)
+	local track = playing
+	if not track or not track.IsPlaying then
+		return
+	end
+	freezes += 1
+	local id = freezes
+	track:AdjustSpeed(0)
+	task.delay(time, function()
+		if id ~= freezes then
+			return
+		end
+		track:AdjustSpeed(1 + time / catchUpTime)
+		task.wait(catchUpTime)
+		if id == freezes then
+			track:AdjustSpeed(1)
+		end
+	end)
 end
 
 function AttackAnimation.start()

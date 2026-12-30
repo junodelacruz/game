@@ -389,4 +389,127 @@ return {
 
 		light = { color = WHITE, brightness = 1, range = 12, forward = 4, fade = 0.08 },
 	},
+
+	-- Where an attack lands. Everything but the sparks, the smoke and the ground ring faces the camera.
+	hit = {
+		-- Damage belongs to a swing that began at most maxDelay ago and is this close, root part to root part
+		maxDelay = 0.6,
+		maxReach = 9,
+		-- The attacker holds the pose for time, then catches up with the combo's timing during catchUp
+		freeze = { time = 0.05, catchUp = 0.1 },
+
+		-- One for each attack of the combo: how big the hit is, and which way it knocks things, from the attacker's
+		-- point of view (right, up, back)
+		attacks = {
+			{ scale = 1, push = Vector3.new(-1, -0.4, -0.5) },
+			{ scale = 1, push = Vector3.new(1, 0.1, -0.5) },
+			{ scale = 1, push = Vector3.new(-0.7, 1, -0.5) },
+			{ scale = 1.35, push = Vector3.new(0, 0.2, -1) },
+		},
+		towardAttacker = 0.9, -- from the middle of the target
+		height = 0.4,
+
+		-- Core: a star of wide points, the brightest thing in the effect
+		core = {
+			points = 4,
+			length = 2.6,
+			width = 1.2,
+			life = 5 / 30,
+			look = { color = WHITE, transparency = 0, glow = 1, brightness = 3, zOffset = 1.6 },
+			dark = { color = BLACK, transparency = 0.6, glow = 0, zOffset = 1.2 },
+			darkScale = 1.5,
+		},
+		-- Form and motion: spikes that shoot out, longer along the push
+		spikes = {
+			count = 10,
+			length = { min = 2, max = 3.4 },
+			stretch = 0.7, -- the extra share of length along the push
+			width = 0.22,
+			life = 6 / 30,
+			look = { color = WHITE, transparency = 0, glow = 0.5, brightness = 2, zOffset = 1.8 },
+			dark = { color = BLACK, transparency = 0.7, glow = 0, zOffset = 1.1 },
+			darkScale = 2.4,
+		},
+		-- Form and tail: rings already broken into arcs, which spread, shrink and break again. Angles in degrees.
+		rings = {
+			pieces = 6,
+			look = { color = WHITE, transparency = 0.25, glow = 0.5, brightness = 2, zOffset = 1.6 },
+			dark = { color = BLACK, transparency = 0.8, glow = 0, zOffset = 1 },
+			darkScale = 2.6,
+			list = {
+				{
+					radius = { from = 1.6, to = 4.2 },
+					width = 0.26,
+					life = 11 / 30,
+					turn = 25,
+					arcs = { { at = 20, span = 85 }, { at = 125, span = 60 }, { at = 215, span = 95 } },
+				},
+				{
+					radius = { from = 1, to = 2.9 },
+					width = 0.16,
+					life = 9 / 30,
+					turn = -35,
+					arcs = { { at = 70, span = 110 }, { at = 250, span = 80 } },
+				},
+			},
+		},
+		-- Contact: a ring on the ground under the target
+		ground = {
+			reach = 6, -- not shown when the ground is further below
+			lift = 0.06,
+			look = { color = WHITE, transparency = 0.35, glow = 0.5, brightness = 1.5, zOffset = 0 },
+			ring = {
+				radius = { from = 1.5, to = 4.5 },
+				width = 0.3,
+				life = 9 / 30,
+				turn = 20,
+				arcs = { { at = 0, span = 90 }, { at = 130, span = 70 }, { at = 235, span = 80 } },
+			},
+		},
+		-- Debris
+		sparks = {
+			count = 12,
+			life = { min = 0.18, max = 0.4 },
+			speed = { min = 14, max = 34 },
+			spread = 50, -- degrees off the push
+			gravity = 60,
+			length = 0.05, -- seconds of its own path
+			width = 0.13,
+			look = { color = WHITE, transparency = 0, glow = 0.5, brightness = 2.5, zOffset = 0.5 },
+			dark = { color = BLACK, transparency = 0.6, glow = 0, zOffset = 0.2 },
+			darkScale = 2.4,
+		},
+		-- Tail: mist that spreads and thins out; see Mist. The first layer is the soft dark one behind.
+		-- A hit comes timing.reveal after its slash starts, so these lives end the mist together with the slash.
+		smoke = {
+			texture = "rbxasset://textures/particles/smoke_main.dds",
+			layers = {
+				{
+					count = 5,
+					color = Color3.fromRGB(35, 37, 45),
+					size = { { at = 0, value = 0.8 }, { at = 0.25, value = 2.4 }, { at = 1, value = 3.4 } },
+					transparency = { { at = 0, value = 0.82 }, { at = 0.3, value = 0.88 }, { at = 1, value = 1 } },
+					life = NumberRange.new(0.22, 0.34),
+					speed = NumberRange.new(3, 11),
+					spread = 75,
+					drag = 5,
+					rise = 2,
+					zOffset = -0.6,
+				},
+				{
+					count = 10,
+					color = Color3.fromRGB(235, 238, 245),
+					size = { { at = 0, value = 0.5 }, { at = 0.25, value = 1.7 }, { at = 1, value = 2.8 } },
+					transparency = { { at = 0, value = 0.5 }, { at = 0.25, value = 0.7 }, { at = 1, value = 1 } },
+					life = NumberRange.new(0.25, 0.38),
+					speed = NumberRange.new(4, 15),
+					spread = 70,
+					drag = 5,
+					rise = 2.5,
+					zOffset = 0.4,
+				},
+			},
+		},
+		light = { color = WHITE, brightness = 0.8, range = 12, fade = 0.1 },
+	},
 }

@@ -1,13 +1,18 @@
 --!strict
 -- Starts the attack effects of every player's character on this client. Roblox replicates the attack animations, and
--- their markers say when to start, so the server sends nothing for it.
+-- their markers say when to start. A hit shows when a dummy's health drops. The server sends nothing extra.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local Config = require(ReplicatedStorage.Shared.Config.AttackVfx)
+local DummyConfig = require(ReplicatedStorage.Shared.Config.TrainingDummy)
+local AttackAnimation = require(script.Parent.Parent.Attack.AttackAnimation)
+local HitShape = require(script.Parent.HitShape)
+local HitView = require(script.Parent.HitView)
 local SlashView = require(script.Parent.SlashView)
 
 local AttackVfx = {}
@@ -15,6 +20,53 @@ local AttackVfx = {}
 local attackOf: { [string]: number } = {} -- the combo step of each clip
 for attack, hit in AttackConfig.combo.hits do
 	attackOf[hit.clip] = attack
+end
+
+-- The latest swing of each character. A hit is matched to one of them, because the server does not say who made it.
+type Swing = { attack: number, at: number, frozen: boolean }
+local latest: { [BasePart]: Swing } = setmetatable({}, { __mode = "k" }) :: any
+
+local function isNear(position: Vector3): boolean
+	local camera = Workspace.CurrentCamera
+	return camera ~= nil and (camera.CFrame.Position - position).Magnitude <= Config.maxDistance
+end
+
+local function onHit(target: BasePart)
+	local roots: { BasePart } = {}
+	local swings: { HitShape.Swing } = {}
+	for root, swing in latest do
+		if root:IsDescendantOf(Workspace) then
+			table.insert(roots, root)
+			table.insert(swings, { at = swing.at, distance = (root.Position - target.Position).Magnitude })
+		end
+	end
+	local index = HitShape.findSwing(swings, os.clock(), Config.hit.maxDelay, Config.hit.maxReach)
+	if not index then
+		return -- the damage did not come from a swing seen here
+	end
+	local root = roots[index]
+	local swing = latest[root]
+
+	local character = Players.LocalPlayer.Character
+	if character and root:IsDescendantOf(character) and not swing.frozen then
+		swing.frozen = true -- once, however many targets it hits
+		AttackAnimation.freeze(Config.hit.freeze.time, Config.hit.freeze.catchUp)
+	end
+	if isNear(target.Position) then
+		HitView.play(target, root, swing.attack)
+	end
+end
+
+local function watchDummy(model: Instance)
+	local root = model:WaitForChild("HumanoidRootPart", math.huge) :: BasePart
+	local last = model:GetAttribute(DummyConfig.healthAttribute)
+	model:GetAttributeChangedSignal(DummyConfig.healthAttribute):Connect(function()
+		local health = model:GetAttribute(DummyConfig.healthAttribute)
+		if type(health) == "number" and type(last) == "number" and health < last then
+			onHit(root)
+		end
+		last = health
+	end)
 end
 
 local function watchCharacter(character: Model)
@@ -32,8 +84,8 @@ local function watchCharacter(character: Model)
 		end
 		known[track] = true
 		track:GetMarkerReachedSignal(Config.startMarker):Connect(function()
-			local camera = Workspace.CurrentCamera
-			if camera and (camera.CFrame.Position - root.Position).Magnitude <= Config.maxDistance then
+			latest[root] = { attack = attack, at = os.clock(), frozen = false }
+			if isNear(root.Position) then
 				SlashView.play(root, attack)
 			end
 		end)
@@ -51,6 +103,10 @@ function AttackVfx.start()
 	Players.PlayerAdded:Connect(watchPlayer)
 	for _, player in Players:GetPlayers() do
 		task.spawn(watchPlayer, player)
+	end
+	CollectionService:GetInstanceAddedSignal(DummyConfig.tag):Connect(watchDummy)
+	for _, model in CollectionService:GetTagged(DummyConfig.tag) do
+		task.spawn(watchDummy, model)
 	end
 end
 
