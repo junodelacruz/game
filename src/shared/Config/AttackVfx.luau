@@ -450,7 +450,7 @@ return {
 	hit = {
 		-- Damage belongs to a swing that began at most maxDelay ago and is this close, root part to root part
 		maxDelay = 0.6,
-		maxReach = 9,
+		maxReach = 11,
 		-- The attacker holds the pose for time, then catches up with the combo's timing during catchUp
 		freeze = { time = 0.05, catchUp = 0.1 },
 

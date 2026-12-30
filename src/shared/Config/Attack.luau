@@ -53,8 +53,8 @@ return {
 	},
 
 	-- The hit shape: a flat arc in front of the attacker, measured between root parts
-	range = 7,
-	halfAngle = 60, -- each side of the aim
+	range = 9,
+	halfAngle = 90, -- each side of the aim
 	maxHeight = 4, -- up or down
 
 	recoverFadeTime = 0.15, -- fading out when moving cuts the return to the idle short
