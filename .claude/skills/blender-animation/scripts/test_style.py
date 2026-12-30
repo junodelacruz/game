@@ -27,6 +27,17 @@ class Rules(unittest.TestCase):
         self.assertFalse(style.concerns(("hip shift", "LowerTorso"), bones))
         self.assertFalse(style.concerns(("gap", "LeftUpperArm/UpperTorso"), bones))
 
+    def test_sword_cuts_near_the_swap_are_accepted(self):
+        near, far = (13 + style.SWAP_FRAMES, 4), (14 + style.SWAP_FRAMES, 5)
+        found = {("sword clipping", "Sword/Head"): [near, far],
+                 ("sword clipping", "Sword/RightUpperArm"): [near],      # not a part the sheathed sword is inside
+                 ("sword below floor", "Sword/floor"): [(13, 0.2)]}
+        judged, accepted = style.split_swap(found, 13)
+        self.assertEqual(accepted, {("sword clipping", "Sword/Head"): [near]})
+        self.assertEqual(judged, {("sword clipping", "Sword/Head"): [far],
+                                  ("sword clipping", "Sword/RightUpperArm"): [near],
+                                  ("sword below floor", "Sword/floor"): [(13, 0.2)]})
+
     def test_hand_rotation(self):
         self.passes("hand rotation", 0, 0)
         self.fails("hand rotation", 0, 5)

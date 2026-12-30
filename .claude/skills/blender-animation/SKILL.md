@@ -19,15 +19,15 @@ Scripts build each animation from tuning values, check it, render it and export 
 1. **Read** [references/style-feedback.md](references/style-feedback.md) and [references/rig-and-export.md](references/rig-and-export.md).
 2. **Ask** for anything missing: the StarterCharacter's `WalkSpeed` and `HipHeight` (for movement), the `Animate` code if it may have changed, and a reference video if the style is unclear.
 3. **Plan** the length, timing and main poses in a short table. Wait for approval.
-4. **Pose.** Show the main poses as stills from the game and side views. Wait for approval before building motion.
+4. **Pose.** Key only the main poses, then show them as [stills](#comparing) from the front, side, back and game views. Wait for approval before building motion.
 5. **Build.** Copy the closest script to the work folder as `make_<name>_v1.py`: `make_run.py` for movement, `make_idle.py` for anything standing. Edit the tuning values at the top; change the motion code only if values are not enough. Then, in Git Bash:
    ```sh
    sh <skill>/scripts/build.sh animations/make_run_v6.py animations/run_v6.blend
    ```
    It builds, checks and renders in parallel, and exits non-zero if anything fails, including the [style checks](#style-checks). Output goes to `renders/` next to the `.blend`: a contact sheet, a GIF at in-game speed and a slow GIF.
-   When a choice is uncertain (slide length, lean, speed), build 3 or 4 variants that differ only in that value, show them side by side and let the user pick.
+   When a choice is uncertain (slide length, lean, speed), build 3 or 4 variants that differ only in that value, show them [side by side](#comparing) and let the user pick.
 6. **Look** at the contact sheet yourself and fix every style failure, and anything else that breaks style-feedback.md, before showing it. Then report the check results, what changed and which values control it. Wait for approval, or make the next version.
-7. **Record** what changed between the first and the approved version in style-feedback.md, when it should apply to later animations.
+7. **Record**, after every approval, a row in the [record table](references/style-feedback.md#record): the review rounds and what changed from the first version shown to the approved one. A round is one time you showed something and got a verdict, key poses included. Also add to the rest of style-feedback.md whatever should apply to later animations.
 8. **Export** the approved version, then verify it. Both must exit 0, with differences near 0:
    ```sh
    "$BLENDER" --background --factory-startup run_v6.blend --python-exit-code 1 --python <skill>/scripts/export_fbx.py
@@ -35,6 +35,15 @@ Scripts build each animation from tuning values, check it, render it and export 
    ```
 9. **Hand over** the Studio import steps from rig-and-export.md. Wait for the asset ID.
 10. **Wire it up** on a new branch from an up-to-date `main`: add the ID to `src/shared/Config/Animation.luau`. `CustomAnimations` handles every folder listed in `slots`, so do not add a second script for those. Update the tests, `docs/systems/character.md` and `docs/assets.md`. Run stylua, selene, `lune run tests/run` and `rojo build`, then give the user the Studio test steps.
+
+## Comparing
+`stills.py` renders chosen frames of a `.blend`, and `compare_sheet.py` puts folders of frames in one image, a row for each label and view:
+```sh
+"$BLENDER" --background --factory-startup poses_v1.blend --python-exit-code 1 --python <skill>/scripts/stills.py -- renders/poses_v1 0,6,13
+python <skill>/scripts/compare_sheet.py renders/poses_v1.png --views front,side,back,game "v1=renders/poses_v1"
+python <skill>/scripts/compare_sheet.py renders/lean.png --views side "A 10°=renders/frames_run_v1a" "B 16°=renders/frames_run_v1b" "C 22°=renders/frames_run_v1c"
+```
+The last form uses the frames `build.sh` already rendered. Name the output `.gif` to play variants side by side, for speed and timing (`--fps` is 30 times the playback speed, so 46.875 for a run). For a clip that moves only some bones, run `layer_clip.py` first; its frames are 6 later than the clip's. After changing these scripts, run `test_compare_sheet.py`.
 
 ## Style checks
 `check_style.py` measures every half frame and fails the build. Each failure names the check, frame, body parts and value:
@@ -62,7 +71,7 @@ For an animation played with the sword drawn, add `sc["sword"] = True` in the ma
 ## Clips that move only some bones
 For a draw, a sheathe or anything else played over the idle or run. `make_sword_swap.py` is the draw and sheathe: poses in one table, timing in another. A new carry style is a new set of poses.
 - The make script sets `sc["clip_bones"]`, plus `sc["sword_swap"]` (frame) and `sc["sword_from"]` (`back` or `hand`) if the sword changes place.
-- Build with `build_clip.sh` instead of `build.sh`. It checks the clip alone, then over the idles and over the runs at four points of the stride, using `layer_clip.py`. Lines marked `BODY` come from fading between the two body animations and do not fail the build.
+- Build with `build_clip.sh` instead of `build.sh`. It checks the clip alone, then over the idles and over the runs at four points of the stride, using `layer_clip.py`. Lines marked `BODY` come from fading between the two body animations and do not fail the build. Neither do lines marked `ACCEPTED`: over a run, the sword crossing the head, hips or left leg within 3 frames of the swap (issue #58).
 - Hold the grip pose for about 3 frames around the swap: the server moves the sword, so it can land a little late.
 - Export with `export_rbxmx.py`. It writes a ready-to-publish animation from Studio's joint positions, so the Animation Editor is not needed. Then run `verify_rbxmx.py` on it, which must exit 0. Both also work for a full-body animation that does not loop, such as an attack. Add named moments for effects and code after the file name, as `7=SlashStart`. `export_fbx.py` also works, but the rig file's shoulder is higher than Studio's, so a pose that must line up exactly will be off.
 - The FBX export keys only the clip's bones, and `verify_fbx.py` fails if any other bone has keys, which would freeze the legs in game.

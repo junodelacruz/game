@@ -23,6 +23,21 @@ LIMITS = {
 }
 # These are judged on how much they change, so a constant lean or head tilt passes
 CHANGE = {"hip shift", "hip tilt", "head nod", "head bob"}
+# While running, the sheathed sword already sits inside these parts (issue #58), so the blade has to cross them
+# as it comes off or goes onto the back. Only near the swap, and only over a run
+SWAP_PARTS = {"Head", "LowerTorso", "LeftUpperLeg", "LeftLowerLeg"}
+SWAP_FRAMES = 3
+
+
+def split_swap(measurements, swap):
+    """(measurements still judged, the accepted sword cuts near the swap frame)."""
+    judged, accepted = {}, {}
+    for (check, parts), samples in measurements.items():
+        if check == "sword clipping" and parts.split("/")[-1] in SWAP_PARTS:
+            accepted[check, parts] = [s for s in samples if abs(s[0] - swap) <= SWAP_FRAMES]
+            samples = [s for s in samples if abs(s[0] - swap) > SWAP_FRAMES]
+        judged[check, parts] = samples
+    return judged, accepted
 
 
 def judge(measurements):
