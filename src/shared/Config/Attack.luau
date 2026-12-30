@@ -13,6 +13,20 @@ return {
 	cooldownSlack = 0.1,
 	damage = 20,
 
+	-- The four attacks of the combo; see ComboRules. Not used in game yet: issue #50 moves the server and then the
+	-- client onto it, and removes duration, hitTime and damage above.
+	-- chainAt is when the next attack can start. The times are frames of the 30 fps clips.
+	combo = {
+		hits = {
+			{ duration = 0.8, hitTime = 0.3, chainAt = 14 / 30, damage = 20 }, -- diagonal, upper right to lower left
+			{ duration = 0.8, hitTime = 7 / 30, chainAt = 14 / 30, damage = 20 }, -- low backhand, left to right
+			{ duration = 0.8, hitTime = 7 / 30, chainAt = 14 / 30, damage = 20 }, -- lower right to upper left
+			{ duration = 32 / 30, hitTime = 13 / 30, damage = 35 }, -- the finisher, a thrust
+		},
+		resetDelay = 0.4, -- after a swing ends, how long the next click still continues the combo
+		lateSlack = 0.15, -- a request to continue can reach the server this late; cooldownSlack is for early ones
+	},
+
 	-- The hit shape: a flat arc in front of the attacker, measured between root parts
 	range = 7,
 	halfAngle = 60, -- each side of the aim
