@@ -73,7 +73,7 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 	local hit = Config.combo.hits[step]
 	local moved = 0
 	CombatMovement.setLocked(true)
-	AttackAnimation.play(character)
+	AttackAnimation.play(character, step)
 
 	local function finish()
 		endSwing = nil

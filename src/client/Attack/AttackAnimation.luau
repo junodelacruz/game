@@ -1,5 +1,5 @@
 --!strict
--- The local character's attack clip. Roblox shows it to other players, so there is no remote.
+-- The local character's attack clips, one for each step of the combo. Roblox shows it to other players, so there is no remote.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,8 +8,9 @@ local Config = require(ReplicatedStorage.Shared.Config.Attack)
 
 local AttackAnimation = {}
 
-local track: AnimationTrack? = nil
-local owner: Model? = nil -- the character the track belongs to
+local tracks: { AnimationTrack } = {} -- by combo step
+local playing: AnimationTrack? = nil
+local owner: Model? = nil -- the character the tracks belong to
 
 local function watchCharacter(character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -20,25 +21,36 @@ local function watchCharacter(character: Model)
 	end
 
 	-- Loaded now, not at the first attack: an asset takes a moment to download and the swing would be late
-	local animation = Instance.new("Animation")
-	animation.AnimationId = Config.clip
-	local loaded = animator:LoadAnimation(animation)
-	loaded.Priority = (Enum.AnimationPriority :: any)[Config.clipPriority]
-	loaded.Looped = false
-	track, owner = loaded, character
+	local byClip: { [string]: AnimationTrack } = {}
+	local loaded: { AnimationTrack } = {}
+	for step, hit in Config.combo.hits do
+		local track = byClip[hit.clip]
+		if not track then
+			local animation = Instance.new("Animation")
+			animation.AnimationId = hit.clip
+			track = animator:LoadAnimation(animation)
+			track.Priority = (Enum.AnimationPriority :: any)[Config.clipPriority]
+			track.Looped = false
+			byClip[hit.clip] = track
+		end
+		loaded[step] = track
+	end
+	tracks, playing, owner = loaded, nil, character
 end
 
 function AttackAnimation.stop()
-	if track and track.IsPlaying then
-		track:Stop(Config.fadeOutTime)
+	if playing and playing.IsPlaying then
+		playing:Stop(Config.fadeOutTime)
 	end
 end
 
--- Plays the attack clip from its start, also while the last attack is still showing
-function AttackAnimation.play(character: Model)
+-- Plays a step's clip from its start, also while the last attack is still showing
+function AttackAnimation.play(character: Model, step: number)
+	local track = tracks[step]
 	if character ~= owner or not track then
 		return
 	end
+	playing = track
 	track:Play(Config.fadeInTime)
 	track.TimePosition = 0
 end

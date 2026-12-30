@@ -63,6 +63,11 @@ return {
 		end
 		assert(not allowsAfter(1, 0.9, nil), "allowed nil")
 	end,
+	["config: every attack has a clip"] = function()
+		for step, hit in AttackConfig.combo.hits do
+			assert(string.match(hit.clip, "^rbxassetid://%d+$"), `step {step} has no clip`)
+		end
+	end,
 	["config: every attack lands before the next can start"] = function()
 		local hits = AttackConfig.combo.hits
 		for step, hit in hits do

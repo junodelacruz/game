@@ -42,6 +42,7 @@ One row after each approval, to see whether rounds are going down.
 | --- | --- | --- |
 | Draw and sheathe, v2 | not counted | Grip moved to where the sword really is in Studio |
 | Sheathe, v3 (#95) | 1 | The return from the grip to the side takes 4 frames longer (0.83 s in all), because the arm whipped back |
+| Combo attack 1, v3 (#50) | 4 | Wind-up eases in slower so the sword feels heavy (strike 2 frames later); follow-through and chain pose back to the key-pose height once feet could rotate again |
 
 ## Fixes to keep
 | Problem | Fix |

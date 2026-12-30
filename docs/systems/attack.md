@@ -7,7 +7,7 @@
 
 ## Purpose
 Left click swings the sword in combat mode, and training dummies show the damage they take. Clicking again in time
-chains a combo of four attacks ending in a finisher (issue #50; the four clips are not made yet). Visual effects
+chains a combo of four attacks ending in a finisher (issue #50; only the first has its own clip yet). Visual effects
 are #84.
 
 ## How it works
@@ -20,7 +20,7 @@ are #84.
 - `AttackLogic` (client): the pure rules of when a click attacks, which step it is and how far the step forward has
   gone, with tests.
 - `AttackInput` (client): left click, stepping forward, and telling the server.
-- `AttackAnimation` (client): loads and plays the clip.
+- `AttackAnimation` (client): loads the clips and plays the step's.
 - `DummyHealthView` (client): the health bar and damage numbers, built in code.
 
 ### Rules
@@ -41,13 +41,14 @@ are #84.
   dummy takes nothing more.
 
 ### Animation
-All four attacks play the same clip (`clip` in the config, a slash with a lunge) until each has its own (#50).
+Each attack's `clip` is in `combo` in the config. Attack 1 has its own: a diagonal slash with a heavy, eased wind-up
+and a lunge. Attacks 2 to 4 still play the stand-in (a slash with a lunge) until each has its own (#50).
 
 - An animation cannot move the character, so `AttackInput` moves it forward along the attack's `step`: 2 studs for
-  each slash and 3 for the finisher. It stops at walls and dummies. The stand-in clip's feet do not match these
-  distances, so they slide.
+  each slash and 3 for the finisher. It stops at walls and dummies. Attack 1's feet match its step; the stand-in's
+  do not, so they slide.
 - A new clip must match its attack's `hitTime` and `step`.
-- The stand-in has the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects.
+- Attack 1 and the stand-in have the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects.
 - There are no running versions. The dash swing (#52) will be a separate ability with its own clip.
 
 ## Studio setup

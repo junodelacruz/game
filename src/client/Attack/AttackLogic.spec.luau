@@ -15,6 +15,8 @@ local function wait(state: AttackLogic.State, now: number, ready: boolean?): (At
 	return AttackLogic.advance(state, false, ready ~= false, now, nextStep, #AttackConfig.combo.hits)
 end
 
+local CHAIN = assert(AttackConfig.combo.hits[1].chainAt, "attack 1 does not chain") -- when attack 2 can start
+
 local FRESH: AttackLogic.State = { buffered = false }
 
 local function input(changes: { [string]: any }): AttackLogic.Input
@@ -52,16 +54,16 @@ return {
 		local state = click(FRESH, 10)
 		local waiting, step = click(state, 10.2)
 		assert(step == nil and waiting.buffered, "expected the click to wait")
-		local still, early = wait(waiting, 10.4)
+		local still, early = wait(waiting, 10 + CHAIN - 0.05)
 		assert(early == nil and still.buffered, "too soon")
-		local after, second = wait(still, 10.5)
+		local after, second = wait(still, 10 + CHAIN + 0.01)
 		assert(second == 2 and not after.buffered, "expected step 2, once")
 	end,
 	["only one click waits"] = function()
 		local state = click(FRESH, 10)
 		state = click(state, 10.1)
 		state = click(state, 10.2)
-		state = wait(state, 10.5)
+		state = wait(state, 10 + CHAIN + 0.01)
 		local _, step = wait(state, 11.5)
 		assert(step == nil, "the second extra click was kept")
 	end,
@@ -75,7 +77,7 @@ return {
 	["a waiting click is dropped when the player cannot attack"] = function()
 		local state = click(click(FRESH, 10), 10.2)
 		local dropped = wait(state, 10.3, false)
-		local _, step = wait(dropped, 10.5)
+		local _, step = wait(dropped, 10 + CHAIN + 0.01)
 		assert(step == nil, "the click survived")
 	end,
 	["without a click nothing starts"] = function()
