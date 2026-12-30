@@ -27,8 +27,13 @@ local function findRoot(player: Player): BasePart?
 	return root
 end
 
-local function hit(root: BasePart, yaw: number)
-	local forwardX, forwardZ = AimMath.forward(yaw)
+-- Along the way the character faces. The client owns that, as it did the aim.
+local function hit(root: BasePart)
+	local look = root.CFrame.LookVector
+	local forwardX, forwardZ = AimMath.horizontal(look.X, look.Z)
+	if not forwardX or not forwardZ then
+		return
+	end
 	for _, target in DummyService.getTargets() do
 		local offset = target.position - root.Position
 		if HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, Config) then
@@ -37,14 +42,14 @@ local function hit(root: BasePart, yaw: number)
 	end
 end
 
-local function onAttack(player: Player, yaw: unknown)
+local function onAttack(player: Player)
 	local previous = states[player]
 	if not previous then
 		return
 	end
 	local inCombat = player:GetAttribute(CombatModeConfig.combatAttribute) == true
 	local ready = inCombat and findRoot(player) ~= nil and SwordService.isReady(player)
-	local state = AttackState.request(previous, yaw, ready, os.clock(), Config)
+	local state = AttackState.request(previous, ready, os.clock(), Config)
 	if state == previous then
 		return
 	end
@@ -56,12 +61,12 @@ local function onAttack(player: Player, yaw: unknown)
 		if not current then
 			return
 		end
-		-- Where the attacker is now, not where they clicked
+		-- Where the attacker is and faces now, not at the click
 		local root = findRoot(player)
 		local after, landed = AttackState.land(current, swing, root ~= nil and SwordService.isReady(player))
 		states[player] = after
 		if landed and root then
-			hit(root, swing.yaw)
+			hit(root)
 		end
 	end)
 end

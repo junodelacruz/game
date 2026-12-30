@@ -13,4 +13,15 @@ function CombatMoveLogic.direction(inputX: number, inputY: number, yaw: number):
 	return x / length, z / length
 end
 
+-- How much of full speed a direction of input gets while facing the camera: 1 forward, less sideways and backward,
+-- blended on the diagonals. No input gives 1.
+function CombatMoveLogic.speedScale(inputX: number, inputY: number, sideways: number, backward: number): number
+	local squared = inputX * inputX + inputY * inputY
+	if squared == 0 then
+		return 1
+	end
+	local along = if inputY >= 0 then 1 else backward
+	return (inputX * inputX * sideways + inputY * inputY * along) / squared
+end
+
 return CombatMoveLogic

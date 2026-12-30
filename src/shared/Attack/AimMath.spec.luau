@@ -1,18 +1,25 @@
 --!strict
 local AimMath = require("./AimMath")
 
-local function expect(yaw: number, x: number, z: number)
-	local gotX, gotZ = AimMath.forward(yaw)
-	assert(math.abs(gotX - x) < 1e-6 and math.abs(gotZ - z) < 1e-6, `yaw {yaw}: got {gotX}, {gotZ}`)
+local function expectYaw(x: number, z: number, yaw: number)
+	local got = AimMath.yawOf(x, z)
+	assert(math.abs((got - yaw + 180) % 360 - 180) < 1e-6, `({x}, {z}): got {got}`)
 end
 
 return {
 	["yaw 0 looks along -Z"] = function()
-		expect(0, 0, -1)
+		expectYaw(0, -1, 0)
 	end,
-	["turns the same way as movement"] = function()
-		expect(90, -1, 0)
-		expect(180, 0, 1)
-		expect(-90, 1, 0)
+	["turns the same way as the camera"] = function()
+		expectYaw(-1, 0, 90)
+		expectYaw(0, 1, 180)
+		expectYaw(1, 0, -90)
+	end,
+	["a tilted direction is made one long"] = function()
+		local x, z = AimMath.horizontal(0, -0.5)
+		assert(x == 0 and z == -1, `got {x}, {z}`)
+	end,
+	["straight up has no direction"] = function()
+		assert(AimMath.horizontal(0, 0) == nil, "expected nil")
 	end,
 }
