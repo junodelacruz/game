@@ -8,13 +8,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Camera)
+local CameraShake = require(script.Parent.CameraShake)
 local GlideLogic = require(script.Parent.GlideLogic)
 local LocalVisibility = require(script.Parent.LocalVisibility)
 local ViewProbe = require(script.Parent.ViewProbe)
 
 local CameraController = {}
 
--- The camera never tilts sideways, so yaw and pitch (radians) describe every direction.
+-- A view never tilts sideways, so yaw and pitch (radians) describe every direction.
 -- Turning them separately keeps the horizon level during a glide.
 export type View = {
 	position: Vector3,
@@ -140,7 +141,8 @@ local function update(deltaTime: number)
 	-- Set every frame because Roblox can reset these, for example on respawn
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = view.fieldOfView
-	camera.CFrame = CFrame.new(view.position) * CFrame.fromOrientation(view.pitch, view.yaw, 0)
+	local direction = CFrame.fromOrientation(view.pitch, view.yaw, 0)
+	camera.CFrame = CFrame.new(view.position) * direction * CameraShake.offset()
 end
 
 function CameraController.register(name: string, mode: Mode)

@@ -2,10 +2,12 @@
 - WORKFLOW.md: team process, tools, setup, git and Claude practices
 - design.md: core loop, progression, monetization, scope
 - art-style.md: visual rules and references
+- sound-style.md: how sounds are designed, their layers and what to avoid
 - decisions.md: dated log of decisions and reasons
 - assets.md: source and license of every asset
 - systems/: one file per major system; README.md holds the template
   - systems/attack.md: the sword attack, training dummies and how to add one
+  - systems/attack-vfx.md: the visual effects of attacks, their layers and how to tune them
   - systems/combat-mode.md: combat and noncombat mode, combat areas and how to add one
   - systems/npc-dialogue.md: NPC definitions, dialogue states, how to add an NPC, dialogue camera and camera modes
   - systems/outlines.md: ink outlines, the `Outlined` tag, the limit and performance

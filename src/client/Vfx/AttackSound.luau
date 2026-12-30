@@ -1,0 +1,90 @@
+--!strict
+-- Plays the sounds of attacks where they happen. Every client plays them itself, with the effects.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config.AttackSound)
+local VoiceLogic = require(script.Parent.VoiceLogic)
+
+local AttackSound = {}
+
+type Voice = { player: AudioPlayer, wire: Wire, emitter: AudioEmitter? }
+type Sound = { asset: string, volume: number, voices: { Voice }, startedAt: { number } }
+
+local folder = Instance.new("Folder")
+folder.Name = "AttackSounds"
+
+local function newVoice(sound: Sound): Voice
+	local player = Instance.new("AudioPlayer")
+	player.Asset = sound.asset
+	player.Volume = sound.volume
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = player
+	wire.Parent = player
+	player.Parent = folder
+	return { player = player, wire = wire, emitter = nil }
+end
+
+-- An emitter sounds from its parent. It is new for every play, because it is destroyed along with a character that leaves.
+local function moveTo(voice: Voice, at: BasePart)
+	if voice.emitter then
+		voice.emitter:Destroy()
+	end
+	local emitter = Instance.new("AudioEmitter")
+	emitter:SetDistanceAttenuation({ [Config.fullVolumeDistance] = 1, [Config.maxDistance] = 0 })
+	emitter.Parent = at
+	voice.wire.TargetInstance = emitter
+	voice.emitter = emitter
+end
+
+-- The first voice of every sound is made at once, so that it is loaded before the first attack
+local function build(settings: { assets: { string }, volume: number }): { Sound }
+	local sounds: { Sound } = {}
+	for attack, asset in settings.assets do
+		local sound: Sound = { asset = asset, volume = settings.volume, voices = {}, startedAt = {} }
+		if asset ~= "" then
+			sound.voices[1] = newVoice(sound)
+			sound.startedAt[1] = -math.huge
+		end
+		sounds[attack] = sound
+	end
+	return sounds
+end
+
+local swings: { Sound } = {}
+local hits: { Sound } = {}
+
+local function play(sound: Sound?, at: BasePart)
+	local camera = Workspace.CurrentCamera
+	if not sound or sound.asset == "" or not camera then
+		return
+	elseif (camera.CFrame.Position - at.Position).Magnitude > Config.maxDistance then
+		return
+	end
+	local now = os.clock()
+	local index = VoiceLogic.choose(sound.startedAt, now, Config.voiceTime, Config.maxVoices)
+	local voice = sound.voices[index] or newVoice(sound)
+	sound.voices[index] = voice
+	sound.startedAt[index] = now
+	moveTo(voice, at)
+	voice.player.TimePosition = 0
+	voice.player:Play()
+end
+
+function AttackSound.swing(root: BasePart, attack: number)
+	play(swings[attack], root)
+end
+
+function AttackSound.hit(target: BasePart, attack: number)
+	play(hits[attack], target)
+end
+
+function AttackSound.start()
+	folder.Parent = SoundService
+	swings = build(Config.swings)
+	hits = build(Config.hits)
+end
+
+return AttackSound
