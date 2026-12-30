@@ -37,7 +37,7 @@ has a draw and a sheathe clip with an `id`, a `length` and a `swapTime`; a weapo
 | Clip (`back`) | Length | Swap time |
 | ------------- | ------ | --------- |
 | draw | 0.6 s | 7/30 s |
-| sheathe | 0.7 s | 14/30 s |
+| sheathe | 25/30 s | 14/30 s |
 
 - The draw key is ignored until the clip ends.
 - A newer change, death, respawn or leaving cancels a pending swap.

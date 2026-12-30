@@ -140,8 +140,8 @@ return {
 		state = request(state, false, 10.6)
 		assert(not state.drawn, "expected sheathing")
 		state = swap(state)
-		assert(request(state, true, 11.29) == state, "expected ignored during the sheathe")
-		assert(request(state, true, 11.31).drawn, "expected drawing")
+		assert(request(state, true, 10.6 + STYLE.sheathe.length - 0.01) == state, "expected ignored during the sheathe")
+		assert(request(state, true, 10.6 + STYLE.sheathe.length + 0.01).drawn, "expected drawing")
 	end,
 	["another change does not wait for the clip"] = function()
 		local state = swap(request(armed(), true, 10))
@@ -158,7 +158,7 @@ return {
 		local state = setInDialogue(swap(request(armed(), true, 10)), true, 10.3)
 		assert(not state.drawn and state.inHand, "expected the sword still in hand")
 		assert(assert(state.pending).delay == 14 / 30, "expected the sheathe's swap time")
-		assert(state.busyUntil == 10.3 + 0.7, "expected the sheathe's length")
+		assert(state.busyUntil == 10.3 + STYLE.sheathe.length, "expected the sheathe's length")
 		assert(not swap(state).inHand, "expected the sword on the back")
 	end,
 	["a newer change cancels the pending swap"] = function()
