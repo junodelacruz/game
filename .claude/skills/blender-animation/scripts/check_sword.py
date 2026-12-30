@@ -33,8 +33,10 @@ def measure(blade, first, last, detail=None):
         edge = set(blade["blade"]); edge = BVHTree.FromPolygons(v, [q for q in p if edge.issuperset(q)])
         z = min(x.z for x in v) - FLOOR; low = z if low is None else min(low, z)
         if z < 0: under.append(f); detail["floor", f] = -z
+        both = sc.get("two_hands")              # the left hand holds the handle too, so it is treated as the right one
         for n in PARTS:
-            hit = (edge if n == WRIST else tree).overlap(BVHTree.FromPolygons(*verts(bpy.data.objects[n + "_Geo"])))
+            if both and n == "LeftHand": continue
+            hit = (edge if n == WRIST or both and n == "LeftLowerArm" else tree).overlap(BVHTree.FromPolygons(*verts(bpy.data.objects[n + "_Geo"])))
             if hit:
                 cuts.setdefault(n, []).append(f); detail[n, f] = len(hit)
     return cuts, under, low

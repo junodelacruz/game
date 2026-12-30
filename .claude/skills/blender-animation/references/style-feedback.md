@@ -13,6 +13,9 @@ Add to this file when the user gives feedback that should apply to later animati
 - **The foot may rotate at the ankle.** Keep soles flat, or roll them heel to toe, so stances stay as wide as posed. A rule fixing the foot to the shin was tried and dropped (2026-12-30): it pulled the feet together and shrank an attack's lunge.
 - **The whole body leans the way it travels** when moving sideways or backward, about 18-19°, and the free arm swings little (12-15° each way). Sideways, the far foot crosses in front of the near one.
 - **Fluid over snappy, in both runs.** Holding a pose and then snapping was asked to be smoothed: `SNAP` 1, arms at a near-constant speed with rounded turnarounds (`ARM_ROUND`).
+- **Attacks are snappy, not fluid** (2026-12-30; the runs stay fluid). The clip the user likes: snap into the wind-up in 1-2 frames, drift in it for about 5, strike in 3-4, then hold the end pose for about 6. A hit about every 16 frames.
+- **The hips and legs turn with the torso in an attack**, and the sword must look heavy: wind up, accelerate, overshoot, settle. Turning only the chest and arm was rejected.
+- **Do not lock the arm in one shape and turn the body under it.** That sweep looked like the arm flipping (combo attack 2, v3, rejected).
 - The run is v7 (`make_run.py` in this skill). It replaced v9 to lean less (issue #70):
   - Leans 16° hips plus 19° chest (35° in total; v9 had 57°), less than the sword run, so drawing the sword while running changes the lean.
   - The head mostly stays level (`HEAD_LEVEL` 0.85), with no extra downward tilt.
@@ -43,6 +46,8 @@ One row after each approval, to see whether rounds are going down.
 | Draw and sheathe, v2 | not counted | Grip moved to where the sword really is in Studio |
 | Sheathe, v3 (#95) | 1 | The return from the grip to the side takes 4 frames longer (0.83 s in all), because the arm whipped back |
 | Combo attack 1, v3 (#50) | 4 | Wind-up eases in slower so the sword feels heavy (strike 2 frames later); follow-through and chain pose back to the key-pose height once feet could rotate again |
+| Combo attacks 1 to 4, combo v1 (#50) | 2 (after 4 on an attack 2 that was dropped) | Nothing between the first motion shown and the approved one. The dropped version was built from descriptions; this one from videos of the user doing the attacks |
+| | | Accepted: with two hands on the handle, the left hand overlaps the right forearm (attacks 3 and 4, up to 0.47) |
 
 ## Fixes to keep
 | Problem | Fix |

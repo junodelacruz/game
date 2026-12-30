@@ -64,6 +64,8 @@ Passing does not replace looking at the renders:
 For an animation played with the sword drawn, add `sc["sword"] = True` in the make script's `main()`, before it saves. Then:
 - Renders show the sword in the right hand, placed as `SwordService` places it in game. The side view is from the character's right, so the body does not hide it.
 - `build.sh` also runs `check_sword.py`, which reports every frame where the sword cuts the body, head, legs or left arm, or goes below the floor. On the right forearm only the blade counts: the crossguard already sits just inside it at rest.
+- An attack can turn the sword in the fist, because the hand never rotates: set `sc["sword_turn"]`, 4 numbers for each frame (see `turn_in_hand` in `sword.py`). `export_rbxmx.py` writes it as a pose named `StarterSword` under `RightHand`, which moves the sword's own joint in game. An FBX export leaves it out.
+- With both hands on the handle, set `sc["two_hands"] = True`, so the left hand may touch the sword.
 - The sword is added only while rendering and checking. It is never saved into a `.blend` or an FBX.
 
 `render_rest.py` makes stills of the rest pose with the sword, to compare with Studio. After changing the sword scripts, run `test_sword.py`. The run command is at the top of each.

@@ -2,7 +2,7 @@
 Only for renders and checks, and only in memory: nothing here saves a file, so the sword never
 reaches a .blend or an animation FBX. A make script asks for it with: sc["sword"] = True"""
 import bpy, os
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 NAME = "Sword_Preview"                       # must not end in _Geo: those are the character
 # Copied from Studio (StarterCharacter and the SwordTemplate part). CFrame order: x, y, z, then rows.
@@ -96,5 +96,24 @@ def attach(place="hand"):
     c.target, c.subtarget = arm, part
     c.inverse_matrix = (arm.matrix_world @ arm.data.bones[part].matrix_local).inverted()
     obj.matrix_basis = rest
+    if place == "hand" and "sword_turn" in bpy.context.scene: turn_in_hand(obj, rest)
     bpy.context.view_layer.update()
     return obj
+
+
+def grip_point():
+    """Where the right fist holds the sword, in the rest pose. The sword turns about it."""
+    return sum(bounds(bpy.data.objects["RightHand_Geo"]), Vector()) / 2 + TO_BLENDER.to_3x3() @ Vector(HAND_C0[:3])
+
+
+def turn_in_hand(obj, rest):
+    """An attack can turn the sword in the fist, through its own joint (SwordJoint), because the hand never rotates.
+    sc["sword_turn"] has 4 numbers for each frame: the turn as a quaternion, seen with the hand at rest."""
+    sc = bpy.context.scene; q = list(sc["sword_turn"]); grip = Matrix.Translation(grip_point())
+    obj.rotation_mode = "QUATERNION"; last = None
+    for i in range(len(q) // 4):
+        m = grip @ Quaternion(q[4 * i:4 * i + 4]).to_matrix().to_4x4() @ grip.inverted() @ rest
+        loc, turn, obj.scale = m.decompose()
+        if last: turn.make_compatible(last)
+        obj.location, obj.rotation_quaternion, last = loc, turn, turn
+        for path in ("location", "rotation_quaternion"): obj.keyframe_insert(path, frame=sc.frame_start + i)
