@@ -42,6 +42,25 @@ for _, path in specs do
 	end
 end
 
+-- Lune follows a file path from client or server into shared, but in Studio those are different services and the
+-- require fails at startup. Only specs, which run here alone, may do it.
+local function findCrossingRequires(directory: string)
+	for _, name in fs.readDir(directory) do
+		local path = `{directory}/{name}`
+		if fs.isDir(path) then
+			findCrossingRequires(path)
+		elseif not string.match(name, "%.spec%.luau$") then
+			if string.match(fs.readFile(path), 'require%("[./]*/shared/') then
+				failed += 1
+				print(`FAIL {path}: requires shared by file path; use ReplicatedStorage.Shared`)
+			end
+		end
+	end
+end
+
+findCrossingRequires("src/client")
+findCrossingRequires("src/server")
+
 print(`{passed} passed, {failed} failed`)
 
 -- Finding nothing means the runner is broken, not that the code is fine

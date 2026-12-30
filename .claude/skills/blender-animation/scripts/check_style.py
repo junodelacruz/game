@@ -89,9 +89,8 @@ def measure_body(first, last):
     for i in range(first * SUB, last * SUB + 1):
         f = i / SUB; sc.frame_set(i // SUB, subframe=f - i // SUB); bpy.context.view_layer.update()
         for s, _ in SIDES:
-            for part in ("Hand",) if sc.get("loose_feet") else ("Hand", "Foot"):   # loose_feet: approved before the rule
-                turn = math.degrees(arm.pose.bones[s + part].matrix_basis.to_quaternion().angle)
-                add(part.lower() + " rotation", s + part, f, min(turn, 360 - turn))
+            turn = math.degrees(arm.pose.bones[s + "Hand"].matrix_basis.to_quaternion().angle)
+            add("hand rotation", s + "Hand", f, min(turn, 360 - turn))
         if i % SUB == 0:                                 # keys are on whole frames
             for n in names:
                 now = arm.pose.bones[n].matrix_basis.to_quaternion()

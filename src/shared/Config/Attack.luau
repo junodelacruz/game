@@ -7,35 +7,60 @@ return {
 		attack = "Attack",
 	},
 
-	duration = 0.8, -- one swing; no new attack until it is over
-	hitTime = 0.3, -- from the click to the moment the hit is decided
 	-- A client's clicks can arrive a little closer together than they were made
 	cooldownSlack = 0.1,
-	damage = 20,
+
+	-- The four attacks of the combo; see ComboRules. chainAt is when the next attack can start. The times are frames
+	-- of the 30 fps clips. step is how far the attack has moved the character forward by each time; it must be over
+	-- by chainAt, or chaining would cut it short. It has to follow the feet in the attack's clip.
+	combo = {
+		hits = {
+			{ -- diagonal, upper right to lower left
+				clip = "rbxassetid://85422700110408",
+				duration = 26 / 30,
+				hitTime = 9 / 30,
+				chainAt = 16 / 30,
+				damage = 20,
+				step = { { time = 4 / 30, distance = 0 }, { time = 10 / 30, distance = 2 } },
+			},
+			{ -- level, left to right, with hardly any step
+				clip = "rbxassetid://91039899268038",
+				duration = 26 / 30,
+				hitTime = 9 / 30,
+				chainAt = 16 / 30,
+				damage = 20,
+				step = { { time = 5 / 30, distance = 0 }, { time = 9 / 30, distance = 0.5 } },
+			},
+			{ -- two-handed, lower right to upper left
+				clip = "rbxassetid://74925344728958",
+				duration = 27 / 30,
+				hitTime = 10 / 30,
+				chainAt = 17 / 30,
+				damage = 20,
+				step = { { time = 1 / 30, distance = 0 }, { time = 8 / 30, distance = 2 } },
+			},
+			{ -- the finisher, a lunging two-handed thrust
+				clip = "rbxassetid://128438980939180",
+				duration = 32 / 30,
+				hitTime = 11 / 30,
+				damage = 35,
+				recoverAt = 21 / 30, -- nothing chains from it, so it says itself when moving may cut it short
+				step = { { time = 5 / 30, distance = 0 }, { time = 12 / 30, distance = 3 } },
+			},
+		},
+		resetDelay = 0.4, -- after a swing ends, how long the next click still continues the combo
+		lateSlack = 0.15, -- a request to continue can reach the server this late; cooldownSlack is for early ones
+	},
 
 	-- The hit shape: a flat arc in front of the attacker, measured between root parts
 	range = 7,
 	halfAngle = 60, -- each side of the aim
 	maxHeight = 4, -- up or down
 
-	-- Both clips are the same slash with the same timing, duration long, so one can take over from the other
-	clips = {
-		stand = "rbxassetid://74364268334381", -- the whole body, with a step
-		run = "rbxassetid://99156996817801", -- chest, head and arms, over the running legs
-	},
+	recoverFadeTime = 0.15, -- fading out when moving cuts the return to the idle short
 	clipPriority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe
 	fadeInTime = 0.05,
-	switchFadeTime = 0.12, -- standing to running, when the player starts to move mid-swing
+	lateFadeInTime = 0.12, -- for attacks 2 to 4 once the last swing is back in the idle; see AttackLogic.fadeInTime
 	fadeOutTime = 0.12,
-
-	-- How far the standing swing has moved the character forward by each time. It follows the feet in the clip:
-	-- changing one without the other makes the planted foot slide.
-	step = {
-		{ time = 6 / 30, distance = 0 },
-		{ time = 9 / 30, distance = 0.62 }, -- the right foot lunges
-		{ time = 14 / 30, distance = 0.62 },
-		{ time = 21 / 30, distance = 1.24 }, -- the left foot closes the stance
-	},
 	stepClearance = 0.1, -- the step stops this far from a wall or a dummy
-	movingSpeed = 0.75, -- a click while faster than this plays the running clip
 }

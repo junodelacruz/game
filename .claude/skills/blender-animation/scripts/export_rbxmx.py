@@ -6,9 +6,11 @@ Markers are named moments that code can wait for with AnimationTrack:GetMarkerRe
 
 The rig file's shoulder pivot is 0.19 studs higher than the StarterCharacter's, so copying rotations would shift the arm.
 This works from where each part must end up, and Studio's own joint positions. Copied from StarterCharacter: if the
-character changes, update RIG."""
+character changes, update RIG.
+
+An attack that turns the sword in the fist (sc["sword_turn"], see sword.py) also gets a pose for the sword, under RightHand."""
 import bpy, os, sys
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import sword
 
@@ -27,6 +29,7 @@ for side, x in (("Left", -1), ("Right", 1)):
         side + "LowerLeg": (side + "UpperLeg", (0, -.401, 0), (0, .3791, 0)),
         side + "Foot": (side + "LowerLeg", (0, -.547157, 0), (0, .10194, 0)),
     }
+SWORD = "StarterSword"                                          # the sword's name in Studio, which its pose must have
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = os.path.abspath(ARGS[0])
 MARKERS = [(int(f), name) for f, name in (a.split("=") for a in ARGS[1:])]
@@ -54,12 +57,17 @@ def transforms(frame):
         moved = arm.matrix_world @ arm.pose.bones[part].matrix @ (arm.matrix_world @ arm.data.bones[part].matrix_local).inverted()
         placed[part] = to_world.inverted() @ moved @ to_world @ move(REST[part])
         out[part] = move(c0).inverted() @ placed[parent].inverted() @ placed[part] @ move(c1)
+    if "sword_turn" in sc:                                      # the sword's joint is at the grip, so it only turns
+        turn = Quaternion(sc["sword_turn"][4 * (frame - sc.frame_start):][:4]).to_matrix().to_4x4()
+        c0 = sword.cframe(sword.HAND_C0).to_3x3().to_4x4()
+        out[SWORD] = c0.inverted() @ sword.TO_BLENDER.inverted() @ turn @ sword.TO_BLENDER @ c0
     return out
 
 
 def tree(part, t):
     """The part's pose with its children inside. A part without keys gets no weight, and is left out if nothing under it has any."""
     inside = "".join(tree(p, t) for p, joint in RIG.items() if joint[0] == part)
+    if part == "RightHand" and SWORD in t: inside += pose(SWORD, t[SWORD], 1)
     if part in t: return pose(part, t[part], 1, inside)
     return inside and pose(part, Matrix(), 0, inside)
 

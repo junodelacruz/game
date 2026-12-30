@@ -1,19 +1,51 @@
 --!strict
+local ComboRules = require("../../shared/Attack/ComboRules")
 local AttackState = require("./AttackState")
 
-local TIMING = { duration = 0.8, cooldownSlack = 0.1 }
+local COMBO = {
+	hits = {
+		{ duration = 0.8, chainAt = 0.5 },
+		{ duration = 0.8 },
+	},
+	resetDelay = 0.4,
+}
+local SLACK = { early = 0.1, late = 0.15 }
 
-local function attack(state: AttackState.State, now: number): AttackState.State
-	return AttackState.request(state, true, now, TIMING)
+local function allows(last: AttackState.Last?, step: unknown, now: number): boolean
+	return ComboRules.allows(last, step, now, COMBO, SLACK)
+end
+
+local function attack(state: AttackState.State, now: number, step: unknown?): AttackState.State
+	return AttackState.request(state, true, step, now, allows)
+end
+
+local function swingStep(state: AttackState.State): number
+	return assert(state.swing, "expected a swing").step
 end
 
 return {
 	["starts a swing"] = function()
-		assert(attack(AttackState.new(), 10).swing, "expected a swing")
+		assert(swingStep(attack(AttackState.new(), 10, 1)) == 1, "expected step 1")
+	end,
+	["a missing step counts as the first"] = function()
+		local state = attack(AttackState.new(), 10)
+		assert(swingStep(state) == 1, "expected step 1")
+		assert(swingStep(attack(state, 10.8)) == 1, "expected step 1 again")
+	end,
+	["chains to the next step"] = function()
+		local state = attack(attack(AttackState.new(), 10, 1), 10.5, 2)
+		assert(swingStep(state) == 2, "expected step 2")
+	end,
+	["refuses a step out of order or not a step"] = function()
+		local fresh = AttackState.new()
+		assert(attack(fresh, 10, 2) == fresh, "cannot start at step 2")
+		local state = attack(fresh, 10, 1)
+		assert(attack(state, 10.5, 3) == state, "past the end")
+		assert(attack(state, 10.5, "2") == state, "not a number")
 	end,
 	["refuses a player who is not ready"] = function()
 		local state = AttackState.new()
-		assert(AttackState.request(state, false, 10, TIMING) == state, "expected refusal")
+		assert(AttackState.request(state, false, 1, 10, allows) == state, "expected refusal")
 	end,
 	["refuses a second attack until the cooldown is over"] = function()
 		local state = attack(AttackState.new(), 10)

@@ -1,6 +1,6 @@
 --!strict
--- Left click attacks in combat: swings the way the character faces (see Movement/CombatFacing) and asks the server.
--- The server decides what is hit; see docs/systems/attack.md.
+-- Left click attacks in combat: swings the way the character faces (see Movement/CombatFacing) and asks the server
+-- for that step of the combo. The server decides what is hit; see docs/systems/attack.md.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,7 +9,9 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.Attack)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
+local CombatMovement = require(script.Parent.Parent.Movement.CombatMovement)
 local Typing = require(script.Parent.Parent.UI.Typing)
 local AttackAnimation = require(script.Parent.AttackAnimation)
 local AttackLogic = require(script.Parent.AttackLogic)
@@ -19,8 +21,9 @@ local AttackInput = {}
 local STEP = "AttackSwing"
 
 local player = Players.LocalPlayer
-local readyAt = 0
-local endSwing: (() -> ())? = nil
+local combo: AttackLogic.State = { buffered = false }
+local endSwing: ((fadeTime: number?) -> ())? = nil
+local recovered = false -- moving cut the last swing short
 
 -- How much of a step fits before a wall or a dummy
 local function clearDistance(character: Model, root: BasePart, direction: Vector3, distance: number): number
@@ -32,64 +35,23 @@ local function clearDistance(character: Model, root: BasePart, direction: Vector
 	return if hit then math.clamp(hit.Distance - Config.stepClearance, 0, distance) else distance
 end
 
-local function isMoving(humanoid: Humanoid, root: BasePart): boolean
-	local velocity = root.AssemblyLinearVelocity
-	return humanoid.MoveDirection.Magnitude > 0
-		or Vector3.new(velocity.X, 0, velocity.Z).Magnitude > Config.movingSpeed
-		or humanoid.FloorMaterial == Enum.Material.Air
+local function nextStep(last: AttackLogic.Last?, now: number): number?
+	return ComboRules.next(last, now, Config.combo)
 end
 
--- Plays one swing: the clip and the step
-local function swing(character: Model, humanoid: Humanoid, root: BasePart)
-	-- The last swing can still be waiting for its final frame
-	if endSwing then
-		endSwing()
-	end
-
-	local elapsed = 0
-	local clip = AttackLogic.clip(nil, isMoving(humanoid, root))
-	AttackAnimation.play(character, clip, Config.fadeInTime, 0)
-
-	local function finish()
-		endSwing = nil
-		RunService:UnbindFromRenderStep(STEP)
-		AttackAnimation.stop()
-	end
-	endSwing = finish
-
-	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value, function(deltaTime)
-		local before = elapsed
-		elapsed += deltaTime
-		-- Sheathing or dying cancels the attack
-		local cancelled = humanoid.Health <= 0 or character:GetAttribute(SwordConfig.drawnAttribute) ~= true
-		if cancelled or elapsed >= Config.duration or not root:IsDescendantOf(workspace) then
-			finish()
-			return
-		end
-
-		local wanted = AttackLogic.clip(clip, humanoid.MoveDirection.Magnitude > 0)
-		if wanted ~= clip then
-			clip = wanted
-			AttackAnimation.play(character, clip, Config.switchFadeTime, elapsed)
-		end
-		if elapsed >= Config.duration - Config.fadeOutTime then
-			AttackAnimation.stop()
-		end
-
-		if clip ~= "stand" then
-			return
-		end
-		local distance = AttackLogic.stepDistance(Config.step, elapsed) - AttackLogic.stepDistance(Config.step, before)
-		local look = root.CFrame.LookVector
-		local x, z = AimMath.horizontal(look.X, look.Z)
-		if distance > 0 and x and z then
-			local forward = Vector3.new(x, 0, z)
-			root.CFrame += forward * clearDistance(character, root, forward, distance)
-		end
-	end)
+local function canAttack(character: Model, humanoid: Humanoid): boolean
+	return AttackLogic.canAttack({
+		mouseLocked = CombatCamera.isMouseLocked(),
+		inHand = character:GetAttribute(SwordConfig.inHandAttribute),
+		drawn = character:GetAttribute(SwordConfig.drawnAttribute),
+		alive = humanoid.Health > 0,
+		grounded = humanoid.FloorMaterial ~= Enum.Material.Air,
+		typing = Typing.isTyping(),
+	})
 end
 
-local function attack(remote: RemoteEvent)
+-- Starts an attack if a click, this one or a waiting one, may have one now
+local function attack(remote: RemoteEvent, clicked: boolean)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -98,22 +60,78 @@ local function attack(remote: RemoteEvent)
 	end
 
 	local now = os.clock()
-	local allowed = AttackLogic.canAttack({
-		mouseLocked = CombatCamera.isMouseLocked(),
-		inHand = character:GetAttribute(SwordConfig.inHandAttribute),
-		drawn = character:GetAttribute(SwordConfig.drawnAttribute),
-		alive = humanoid.Health > 0,
-		typing = Typing.isTyping(),
-		now = now,
-		readyAt = readyAt,
-	})
-	if not allowed then
+	local last = combo.last
+	local state, step =
+		AttackLogic.advance(combo, clicked, canAttack(character, humanoid), now, nextStep, #Config.combo.hits)
+	combo = state
+	if not step then
 		return
 	end
-	readyAt = now + Config.duration
+	-- The last swing is still playing when attacks chain
+	if endSwing then
+		endSwing()
+	end
 
-	swing(character, humanoid, root)
-	remote:FireServer()
+	local hit = Config.combo.hits[step]
+	local moved = 0
+	CombatMovement.setLocked(true)
+	local fadeInTime = AttackLogic.fadeInTime(
+		step,
+		-- A character that has moved off is out of the last pose, however soon the click comes
+		if recovered then math.huge elseif last then now - last.startedAt else 0,
+		if last then Config.combo.hits[last.step] else nil,
+		Config.fadeInTime,
+		Config.lateFadeInTime
+	)
+	AttackAnimation.play(character, step, fadeInTime)
+	recovered = false
+
+	local function finish(fadeTime: number?)
+		endSwing = nil
+		RunService:UnbindFromRenderStep(STEP)
+		CombatMovement.setLocked(false)
+		AttackAnimation.stop(fadeTime)
+	end
+	endSwing = finish
+
+	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value, function()
+		-- Sheathing or dying cancels the attack
+		local cancelled = humanoid.Health <= 0
+			or character:GetAttribute(SwordConfig.drawnAttribute) ~= true
+			or not root:IsDescendantOf(workspace)
+		if cancelled then
+			combo = { last = combo.last, buffered = false }
+			finish()
+			return
+		end
+
+		-- A waiting click goes first: the finisher's can only start on the frame its swing ends
+		if combo.buffered then
+			attack(remote, false)
+			if endSwing ~= finish then
+				return
+			end
+		end
+
+		local elapsed = os.clock() - now
+		local distance = AttackLogic.stepDistance(hit.step, elapsed) - moved
+		moved += distance
+		local look = root.CFrame.LookVector
+		local x, z = AimMath.horizontal(look.X, look.Z)
+		if distance > 0 and x and z then
+			local forward = Vector3.new(x, 0, z)
+			root.CFrame += forward * clearDistance(character, root, forward, distance)
+		end
+
+		if elapsed >= hit.duration then
+			finish()
+		elseif AttackLogic.canRecover(elapsed, hit :: any, CombatMovement.isMoving(), combo.buffered) then
+			recovered = true
+			finish(Config.recoverFadeTime)
+		end
+	end)
+
+	remote:FireServer(step)
 end
 
 -- Waits for the server's remote, so start it last
@@ -133,7 +151,7 @@ function AttackInput.start()
 	context.Parent = ReplicatedStorage
 
 	action.Pressed:Connect(function()
-		attack(remote)
+		attack(remote, true)
 	end)
 end
 

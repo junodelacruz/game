@@ -13,6 +13,7 @@ local CombatMoveLogic = require(script.Parent.CombatMoveLogic)
 local CombatMovement = {}
 
 local enabled = false
+local locked = false -- an attack holds the character still
 local moveAction: InputAction? = nil
 
 local function getHumanoid(): Humanoid?
@@ -25,7 +26,7 @@ local function update()
 	if not enabled or not moveAction or not humanoid then
 		return
 	end
-	local input = moveAction:GetState() :: Vector2
+	local input = if locked then Vector2.zero else moveAction:GetState() :: Vector2
 	local x, z = CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
 	local scale = 1
 	if CombatFacing.isFacing() then
@@ -46,6 +47,16 @@ function CombatMovement.setEnabled(value: boolean)
 		-- Otherwise the character keeps walking the last way it was told
 		humanoid:Move(Vector3.zero)
 	end
+end
+
+-- Whether a movement key is held, also while locked
+function CombatMovement.isMoving(): boolean
+	return moveAction ~= nil and (moveAction:GetState() :: Vector2).Magnitude > 0
+end
+
+-- WASD is ignored while locked. The attack's own step still moves the character.
+function CombatMovement.setLocked(value: boolean)
+	locked = value
 end
 
 function CombatMovement.start()

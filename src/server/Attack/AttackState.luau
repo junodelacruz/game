@@ -4,32 +4,39 @@
 
 local AttackState = {}
 
-export type Timing = { duration: number, cooldownSlack: number }
-export type Swing = {} -- one attack; each is its own table, so an old one cannot land
+-- One attack of the combo; each is its own table, so an old one cannot land
+export type Swing = { step: number }
+export type Last = { step: number, startedAt: number }
+-- May this step start now, after that attack? ComboRules.allows with the config filled in. The caller passes it in,
+-- because a module in server can only reach one in shared through Roblox services, which tests do not have.
+export type Allows = (last: Last?, step: unknown, now: number) -> boolean
 
 export type State = {
-	readyAt: number, -- no new attack before this
+	last: Last?, -- the latest attack that started; it limits what may start next
 	swing: Swing?, -- an attack that has not hit yet
 }
 
 function AttackState.new(): State
-	return table.freeze({ readyAt = 0 })
+	return table.freeze({})
 end
 
--- A new character is not swinging. The cooldown carries over, so dying does not reset it.
+-- A new character is not swinging. The last attack carries over, so dying does not reset the cooldown.
 function AttackState.respawn(state: State): State
-	return table.freeze({ readyAt = state.readyAt })
+	return table.freeze({ last = state.last })
 end
 
--- A client's attack request. ready is whether the player may attack at all.
--- The caller waits hitTime, then calls land with the new state's swing.
-function AttackState.request(state: State, ready: boolean, now: number, timing: Timing): State
-	if not ready or now < state.readyAt then
+-- A client's attack request. ready is whether the player may attack at all, and step is the attack of the combo the
+-- client asked for: anything it can send, where nothing means the first.
+-- The caller waits that step's hitTime, then calls land with the new state's swing.
+function AttackState.request(state: State, ready: boolean, step: unknown, now: number, allows: Allows): State
+	local wanted = if step == nil then 1 else step
+	if not ready or not allows(state.last, wanted, now) then
 		return state
 	end
+	local accepted = wanted :: number -- the rules allow nothing else
 	return table.freeze({
-		readyAt = now + timing.duration - timing.cooldownSlack,
-		swing = table.freeze({}),
+		last = table.freeze({ step = accepted, startedAt = now }),
+		swing = table.freeze({ step = accepted }),
 	})
 end
 
@@ -39,7 +46,7 @@ function AttackState.land(state: State, swing: Swing, ready: boolean): (State, b
 	if state.swing ~= swing then
 		return state, false
 	end
-	return table.freeze({ readyAt = state.readyAt }), ready
+	return table.freeze({ last = state.last }), ready
 end
 
 return AttackState
