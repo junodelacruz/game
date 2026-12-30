@@ -99,7 +99,7 @@ local function attack(remote: RemoteEvent)
 
 	local now = os.clock()
 	local allowed = AttackLogic.canAttack({
-		aiming = CombatCamera.isAiming(),
+		mouseLocked = CombatCamera.isMouseLocked(),
 		inHand = character:GetAttribute(SwordConfig.inHandAttribute),
 		drawn = character:GetAttribute(SwordConfig.drawnAttribute),
 		alive = humanoid.Health > 0,

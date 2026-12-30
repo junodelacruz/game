@@ -4,7 +4,7 @@
 local FacingLogic = {}
 
 export type Input = {
-	aiming: boolean, -- the combat camera is on and the mouse is locked to it
+	aiming: boolean, -- the combat camera is on and aims the character (not unlocked, not ui)
 	drawn: unknown, -- the character's SwordDrawn attribute
 	alive: boolean,
 	seated: boolean,

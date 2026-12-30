@@ -5,7 +5,7 @@
 local AttackLogic = {}
 
 export type Input = {
-	aiming: boolean, -- the combat camera is on and the mouse is locked to it
+	mouseLocked: boolean, -- the combat camera is on and the mouse is locked to it, aiming or not
 	inHand: unknown, -- the character's SwordInHand attribute
 	drawn: unknown, -- the character's SwordDrawn attribute
 	alive: boolean,
@@ -18,7 +18,7 @@ export type Clip = "stand" | "run"
 export type StepKey = { time: number, distance: number }
 
 function AttackLogic.canAttack(input: Input): boolean
-	return input.aiming
+	return input.mouseLocked
 		and input.inHand == true
 		and input.drawn == true
 		and input.alive

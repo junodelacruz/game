@@ -4,7 +4,7 @@ local AttackLogic = require("./AttackLogic")
 
 local function input(changes: { [string]: any }): AttackLogic.Input
 	local value: any =
-		{ aiming = true, inHand = true, drawn = true, alive = true, typing = false, now = 10, readyAt = 10 }
+		{ mouseLocked = true, inHand = true, drawn = true, alive = true, typing = false, now = 10, readyAt = 10 }
 	for key, changed in changes do
 		value[key] = changed
 	end
@@ -17,7 +17,7 @@ return {
 	end,
 	["does not attack otherwise"] = function()
 		local cases: { { [string]: any } } = {
-			{ aiming = false },
+			{ mouseLocked = false },
 			{ inHand = false },
 			{ drawn = false },
 			{ alive = false },

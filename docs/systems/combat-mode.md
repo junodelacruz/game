@@ -44,11 +44,10 @@ rules and has the tests.
 
 | | Noncombat | Combat (keyboard and mouse) |
 | --- | --- | --- |
-| Camera | Top-down | Third person, mouse locked |
+| Camera | Top-down | Third person, mouse locked (see cursor modes) |
 | Movement | Right click | WASD, relative to the camera |
 | NPCs | Can be talked to | Ignored; an open question or conversation closes |
 
-- Left Alt frees the cursor and stops the camera turning. While free, a middle mouse drag turns it.
 - The camera glides between the two. Combat starts on the side the top-down view was on, and leaving returns to
   the saved top-down view.
 - The character faces the way it moves, except with the sword drawn (below).
@@ -58,15 +57,31 @@ rules and has the tests.
   gradually. Invisible parts, parts you can walk through and characters do not count. Very close in, your own
   character is faded.
 
+## Cursor modes
+In combat, keyboard and mouse players are in one of three modes. `CursorModeLogic` (`src/client/Camera/`) holds the
+rules and has the tests.
+
+| Mode | Key | Cursor | Mouse | With the sword drawn | Attacks |
+| --- | --- | --- | --- | --- | --- |
+| Locked (default) | | Hidden, dot shown | Turns the camera | Faces the camera; slower sideways and backward | Yes |
+| Unlocked | V | Hidden, no dot | Turns the camera | Faces the way it moves, full speed | Yes |
+| UI | Left Alt | Shown | Middle drag turns the camera | Faces the way it moves, full speed | No |
+
+- V switches between locked and unlocked. It does nothing in UI mode.
+- Left Alt enters UI mode, and pressed again returns to the mode it came from.
+- Both keys toggle. Entering or leaving combat resets to locked.
+- The shoulder offset is the same in every mode.
+- The keys and the dot (`Crosshair`, built in code until the HUD, #77) are in `combat` in `Config/Camera`.
+
 ## Facing with the sword drawn
 `CombatFacing` (client, `src/client/Movement/`) turns the character to the camera's direction, standing or moving,
-while all of these hold: the combat camera is on with the mouse locked, the sword is drawn, and the character is
+while all of these hold: the camera is in locked mode, the sword is drawn, and the character is
 alive and not sitting. `FacingLogic` holds the rules and has the tests.
 
 - It turns at `combatTurnRate`. It is the only code that rotates the character in combat; a swing does not.
 - Forward is full speed; sideways and backward are `combatSpeed` in `Config/Movement`, blended on the diagonals.
   `CombatMovement` shortens the move vector, so `WalkSpeed` is not changed.
-- Sheathing, freeing the cursor (Left Alt) or leaving combat gives facing back to the Humanoid at full speed. There
+- Sheathing, leaving locked mode (V or Left Alt) or leaving combat gives facing back to the Humanoid at full speed. There
   is no timed switch back.
 - Speed is applied on the client, which owns its movement. It can only be slower than `WalkSpeed`.
 - With the sword drawn, each direction has its own running animation: see "Movement directions" in `character.md`.
