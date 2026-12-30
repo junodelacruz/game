@@ -2,6 +2,7 @@
 - WORKFLOW.md: team process, tools, setup, git and Claude practices
 - design.md: core loop, progression, monetization, scope
 - art-style.md: visual rules and references
+- sound-style.md: how sounds are designed, their layers and what to avoid
 - decisions.md: dated log of decisions and reasons
 - assets.md: source and license of every asset
 - systems/: one file per major system; README.md holds the template

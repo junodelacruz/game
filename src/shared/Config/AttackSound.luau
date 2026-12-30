@@ -1,0 +1,31 @@
+--!strict
+-- The sounds of the sword attacks, one swing and one hit for each attack of the combo. Distances in studs, times in
+-- seconds. Style: docs/sound-style.md. The files are built by assets/sounds/attack/build_attack_sounds.py.
+
+return {
+	-- An empty id is silent
+	swings = {
+		assets = {
+			"rbxassetid://103335256594590",
+			"rbxassetid://108878946299833",
+			"rbxassetid://107215361837408",
+			"rbxassetid://99310968969152",
+		},
+		volume = 0.5, -- quieter than a hit, so that a miss feels lighter
+	},
+	hits = {
+		assets = {
+			"rbxassetid://91639352148105",
+			"rbxassetid://121297955835923",
+			"rbxassetid://110788695987237",
+			"rbxassetid://126938301783271",
+		},
+		volume = 0.8,
+	},
+
+	fullVolumeDistance = 15, -- from the camera; it follows the character from about this far
+	maxDistance = 120, -- silent from here on
+
+	maxVoices = 4, -- how many times one sound can overlap itself, with several players fighting
+	voiceTime = 1.1, -- how long a voice is busy: the longest sound
+}

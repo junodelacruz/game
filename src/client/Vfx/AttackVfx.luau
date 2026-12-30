@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config.AttackVfx)
 local DustConfig = require(ReplicatedStorage.Shared.Config.Dust)
 local DummyConfig = require(ReplicatedStorage.Shared.Config.TrainingDummy)
 local AttackAnimation = require(script.Parent.Parent.Attack.AttackAnimation)
+local AttackSound = require(script.Parent.AttackSound)
 local DustVfx = require(script.Parent.DustVfx)
 local HitShape = require(script.Parent.HitShape)
 local HitView = require(script.Parent.HitView)
@@ -54,6 +55,7 @@ local function onHit(target: BasePart)
 		swing.frozen = true -- once, however many targets it hits
 		AttackAnimation.freeze(Config.hit.freeze.time, Config.hit.freeze.catchUp)
 	end
+	AttackSound.hit(target, swing.attack)
 	if isNear(target.Position) then
 		HitView.play(target, root, swing.attack)
 	end
@@ -90,6 +92,7 @@ local function watchCharacter(character: Model)
 		end)
 		track:GetMarkerReachedSignal(Config.startMarker):Connect(function()
 			latest[root] = { attack = attack, at = os.clock(), frozen = false }
+			AttackSound.swing(root, attack)
 			if isNear(root.Position) then
 				SlashView.play(root, attack)
 			end

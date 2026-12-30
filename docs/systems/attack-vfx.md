@@ -2,12 +2,12 @@
 
 **Owner:** junodelacruz
 **Code:** `src/client/Vfx/`
-**Config:** `src/shared/Config/AttackVfx.luau`, `src/shared/Config/Dust.luau`
+**Config:** `src/shared/Config/AttackVfx.luau`, `src/shared/Config/Dust.luau`, `src/shared/Config/AttackSound.luau`
 **Studio tags:** none
 
 ## Purpose
-Sword attacks and running look fast and heavy (issue #84). Done so far: the slash of each combo attack, the hit, and
-dust under the feet.
+Sword attacks and running look fast and heavy (issue #84). Done so far: the slash of each combo attack, the hit,
+dust under the feet, and sounds.
 
 ## How it works
 - `AttackVfx`: watches the attack animations of every player's character. Roblox replicates them, so each client starts
@@ -19,6 +19,7 @@ dust under the feet.
 - `Mist`: bursts of soft smoke and dust. These are `ParticleEmitter`s with a texture built into Roblox.
 - `StepLogic` (pure, with tests): when a running foot lands, from its height.
 - `DustVfx`: kicks up dust at each running step, and where an attack plants a foot.
+- `AttackSound`: plays the swing and hit sounds. `VoiceLogic` (pure, with tests) picks which of its players to use.
 - `BeamStrip` and `EffectLoop`: what the views share. The other shapes are made of `Beam`s, which need no uploaded images, and
   finished effects are kept and reused.
 
@@ -37,6 +38,13 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
   works, on every client. A step counts when the foot has been above `step.lift` and comes below `step.land`.
 - Attacks: a burst at the clip's `FootDown` marker, under the foot named in `plants`.
 - It takes some of the ground's color. Nothing shows when there is no ground right under the foot.
+
+### Sounds
+- A swing sounds from the attacker at `SlashStart`, and a hit from the target when its health drops. Every client plays
+  them itself, for every player.
+- They use `AudioPlayer` and `AudioEmitter`, heard from the camera. Each sound has up to `maxVoices` players, so that
+  several fights at once do not cut each other off.
+- How the sounds are designed and built: `docs/sound-style.md`.
 
 ### Layers
 Every effect has these layers.
