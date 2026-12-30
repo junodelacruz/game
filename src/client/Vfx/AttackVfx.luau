@@ -9,8 +9,10 @@ local Workspace = game:GetService("Workspace")
 
 local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local Config = require(ReplicatedStorage.Shared.Config.AttackVfx)
+local DustConfig = require(ReplicatedStorage.Shared.Config.Dust)
 local DummyConfig = require(ReplicatedStorage.Shared.Config.TrainingDummy)
 local AttackAnimation = require(script.Parent.Parent.Attack.AttackAnimation)
+local DustVfx = require(script.Parent.DustVfx)
 local HitShape = require(script.Parent.HitShape)
 local HitView = require(script.Parent.HitView)
 local SlashView = require(script.Parent.SlashView)
@@ -74,7 +76,7 @@ local function watchCharacter(character: Model)
 	local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
 	local root = character:WaitForChild("HumanoidRootPart", math.huge) :: BasePart
 
-	-- The same track plays again at every attack, and its marker needs connecting once
+	-- The same track plays again at every attack, and its markers need connecting once
 	local known: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	animator.AnimationPlayed:Connect(function(track)
 		local animation = track.Animation
@@ -83,6 +85,9 @@ local function watchCharacter(character: Model)
 			return
 		end
 		known[track] = true
+		track:GetMarkerReachedSignal(DustConfig.plantMarker):Connect(function()
+			DustVfx.plant(root, attack)
+		end)
 		track:GetMarkerReachedSignal(Config.startMarker):Connect(function()
 			latest[root] = { attack = attack, at = os.clock(), frozen = false }
 			if isNear(root.Position) then
