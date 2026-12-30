@@ -72,6 +72,7 @@ local function apply(player: Player, record: Record, state: SwordState.State)
 	end
 	if state.inHand ~= previous.inHand then
 		attach(sword, state.inHand)
+		sword.character:SetAttribute(Config.inHandAttribute, state.inHand)
 	end
 
 	local pending = state.pending
@@ -182,6 +183,7 @@ function SwordService.give(player: Player): boolean
 	record.sword = sword
 	record.state = SwordState.give(record.state)
 	character:SetAttribute(Config.drawnAttribute, record.state.drawn)
+	character:SetAttribute(Config.inHandAttribute, record.state.inHand)
 	return true
 end
 
@@ -193,6 +195,12 @@ function SwordService.setDrawn(player: Player, drawn: boolean): boolean
 	end
 	apply(player, record, SwordState.setDrawn(record.state, drawn, true, os.clock(), STYLE))
 	return record.state.drawn == drawn
+end
+
+-- True if the living character holds the sword and is not putting it away
+function SwordService.isReady(player: Player): boolean
+	local record = records[player]
+	return record ~= nil and isAlive(player, record) and SwordState.isReady(record.state)
 end
 
 local function onCharacterAdded(player: Player)

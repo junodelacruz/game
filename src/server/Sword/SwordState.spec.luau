@@ -199,6 +199,13 @@ return {
 			end
 		end
 	end,
+	["is ready only while the sword is in the hand and staying there"] = function()
+		local drawing = request(armed(), true, 10)
+		assert(not SwordState.isReady(drawing), "still on the back")
+		local held = swap(drawing)
+		assert(SwordState.isReady(held), "in the hand")
+		assert(not SwordState.isReady(setDrawn(held, false, true)), "being sheathed")
+	end,
 	["respawn keeps the cooldown"] = function()
 		local state = SwordState.give(SwordState.respawn(request(armed(), true, 10)))
 		assert(not request(state, true, 10.1).drawn, "expected dropped")

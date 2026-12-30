@@ -123,6 +123,11 @@ function CombatCamera.getYaw(): number
 	return yaw
 end
 
+-- True while the combat camera is on and the mouse is locked to it
+function CombatCamera.isAiming(): boolean
+	return active and not cursorFree
+end
+
 function CombatCamera.start()
 	local context = Instance.new("InputContext")
 	context.Name = "CombatCamera"

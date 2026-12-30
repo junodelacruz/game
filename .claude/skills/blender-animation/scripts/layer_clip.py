@@ -55,6 +55,6 @@ for i, pose in enumerate(poses):
         p.location, p.rotation_quaternion = loc, q
         p.keyframe_insert("location", frame=i); p.keyframe_insert("rotation_quaternion", frame=i)
 sc.frame_start, sc.frame_end = 0, len(poses) - 1
-sc["sword_swap"] += LEAD
+if "sword_swap" in sc: sc["sword_swap"] += LEAD
 sc.frame_set(0)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)

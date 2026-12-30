@@ -30,7 +30,7 @@ Apply Scalings = FBX Unit Scale, no leaf bones, bake animation on, NLA Strips / 
 2. Turn **Looping** on (for loops), rename the last keyframe `End`, and set the priority.
 3. Publish under the group **A6 Atelier**, never a personal account, and send the asset ID.
 
-For the draw and sheathe, use `export_rbxmx.py` instead of the FBX: it writes the animation with looping off, priority Action and right arm keys only, from Studio's joint positions. If you do import an FBX: **Looping off**, priority **Action**. After importing, only the right arm may have keyframes. If other parts are listed, delete their tracks before publishing.
+For the draw, sheathe and attacks, use `export_rbxmx.py` instead of the FBX: it writes the animation with looping off, priority Action and keys for the clip's own bones only, from Studio's joint positions. If you do import a draw or sheathe FBX: **Looping off**, priority **Action**. After importing, only the right arm may have keyframes. If other parts are listed, delete their tracks before publishing.
 
 The run looks slower in the editor than in the GIF, because only the game speeds it up.
 

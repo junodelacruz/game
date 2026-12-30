@@ -48,6 +48,11 @@ function SwordState.new(): State
 	return table.freeze({ hasSword = false, drawn = false, inHand = false, inDialogue = false })
 end
 
+-- In the hand and staying there, so it can be used
+function SwordState.isReady(state: State): boolean
+	return state.drawn and state.inHand
+end
+
 -- A new character has no sword and is not talking. The cooldown carries over, so dying does not reset it.
 function SwordState.respawn(state: State): State
 	return with(SwordState.new(), { lastRequest = state.lastRequest })

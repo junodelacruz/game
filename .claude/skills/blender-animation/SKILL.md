@@ -64,7 +64,7 @@ For a draw, a sheathe or anything else played over the idle or run. `make_sword_
 - The make script sets `sc["clip_bones"]`, plus `sc["sword_swap"]` (frame) and `sc["sword_from"]` (`back` or `hand`) if the sword changes place.
 - Build with `build_clip.sh` instead of `build.sh`. It checks the clip alone, then over the idles and over the runs at four points of the stride, using `layer_clip.py`. Lines marked `BODY` come from fading between the two body animations and do not fail the build.
 - Hold the grip pose for about 3 frames around the swap: the server moves the sword, so it can land a little late.
-- Export with `export_rbxmx.py`. It writes a ready-to-publish animation from Studio's joint positions, so the Animation Editor is not needed. `export_fbx.py` also works, but the rig file's shoulder is higher than Studio's, so a pose that must line up exactly will be off.
+- Export with `export_rbxmx.py`. It writes a ready-to-publish animation from Studio's joint positions, so the Animation Editor is not needed. Then run `verify_rbxmx.py` on it, which must exit 0. Both also work for a full-body animation that does not loop, such as an attack. Add named moments for effects and code after the file name, as `7=SlashStart`. `export_fbx.py` also works, but the rig file's shoulder is higher than Studio's, so a pose that must line up exactly will be off.
 - The FBX export keys only the clip's bones, and `verify_fbx.py` fails if any other bone has keys, which would freeze the legs in game.
 
 ## Setup
