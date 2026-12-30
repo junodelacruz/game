@@ -27,7 +27,9 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
   does nothing, and neither does one in UI mode (Left Alt). Locked and unlocked modes both attack (see
   [combat-mode.md](combat-mode.md#cursor-modes)).
 - The attack goes the way the character faces. In locked mode that follows the camera, also during the swing (see
-  [combat-mode.md](combat-mode.md#facing-with-the-sword-drawn)). WASD is ignored during a swing.
+  [combat-mode.md](combat-mode.md#facing-with-the-sword-drawn)). WASD is ignored during a swing,
+  but moving cuts short the return to the idle: from `chainAt`, or the finisher's `recoverAt`. The combo goes on as
+  before.
 - The combo's timing, damage and steps forward are in `combo` in the config. The next attack can start at `chainAt`.
   A click before that is kept, one at most. The chain restarts `resetDelay` after a swing ends. The finisher cannot
   be cut short, and clicks during it are ignored.

@@ -44,6 +44,7 @@ return {
 				duration = 32 / 30,
 				hitTime = 11 / 30,
 				damage = 35,
+				recoverAt = 21 / 30, -- nothing chains from it, so it says itself when moving may cut it short
 				step = { { time = 5 / 30, distance = 0 }, { time = 12 / 30, distance = 3 } },
 			},
 		},
@@ -56,6 +57,7 @@ return {
 	halfAngle = 60, -- each side of the aim
 	maxHeight = 4, -- up or down
 
+	recoverFadeTime = 0.15, -- fading out when moving cuts the return to the idle short
 	clipPriority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe
 	fadeInTime = 0.05,
 	lateFadeInTime = 0.12, -- for attacks 2 to 4 once the last swing is back in the idle; see AttackLogic.fadeInTime

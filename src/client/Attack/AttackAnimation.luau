@@ -38,9 +38,9 @@ local function watchCharacter(character: Model)
 	tracks, playing, owner = loaded, nil, character
 end
 
-function AttackAnimation.stop()
+function AttackAnimation.stop(fadeTime: number?)
 	if playing and playing.IsPlaying then
-		playing:Stop(Config.fadeOutTime)
+		playing:Stop(fadeTime or Config.fadeOutTime)
 	end
 end
 

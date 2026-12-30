@@ -71,6 +71,18 @@ function AttackLogic.fadeInTime(
 	return short + (late - short) * back
 end
 
+-- Moving may cut a swing short once it is only returning to the idle: from chainAt, or the finisher's recoverAt. Not
+-- while a click is waiting, because the swing is what starts it.
+function AttackLogic.canRecover(
+	elapsed: number,
+	hit: { chainAt: number?, recoverAt: number? },
+	moving: boolean,
+	buffered: boolean
+): boolean
+	local from = hit.chainAt or hit.recoverAt
+	return moving and not buffered and from ~= nil and elapsed >= from
+end
+
 -- How far forward the step has carried the character by a time, eased between the keys
 function AttackLogic.stepDistance(keys: { StepKey }, time: number): number
 	local previous = keys[1]

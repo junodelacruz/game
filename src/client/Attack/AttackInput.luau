@@ -22,7 +22,8 @@ local STEP = "AttackSwing"
 
 local player = Players.LocalPlayer
 local combo: AttackLogic.State = { buffered = false }
-local endSwing: (() -> ())? = nil
+local endSwing: ((fadeTime: number?) -> ())? = nil
+local recovered = false -- moving cut the last swing short
 
 -- How much of a step fits before a wall or a dummy
 local function clearDistance(character: Model, root: BasePart, direction: Vector3, distance: number): number
@@ -76,18 +77,20 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 	CombatMovement.setLocked(true)
 	local fadeInTime = AttackLogic.fadeInTime(
 		step,
-		if last then now - last.startedAt else 0,
+		-- A character that has moved off is out of the last pose, however soon the click comes
+		if recovered then math.huge elseif last then now - last.startedAt else 0,
 		if last then Config.combo.hits[last.step] else nil,
 		Config.fadeInTime,
 		Config.lateFadeInTime
 	)
 	AttackAnimation.play(character, step, fadeInTime)
+	recovered = false
 
-	local function finish()
+	local function finish(fadeTime: number?)
 		endSwing = nil
 		RunService:UnbindFromRenderStep(STEP)
 		CombatMovement.setLocked(false)
-		AttackAnimation.stop()
+		AttackAnimation.stop(fadeTime)
 	end
 	endSwing = finish
 
@@ -122,6 +125,9 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 
 		if elapsed >= hit.duration then
 			finish()
+		elseif AttackLogic.canRecover(elapsed, hit :: any, CombatMovement.isMoving(), combo.buffered) then
+			recovered = true
+			finish(Config.recoverFadeTime)
 		end
 	end)
 

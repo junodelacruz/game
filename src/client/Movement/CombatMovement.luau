@@ -49,6 +49,11 @@ function CombatMovement.setEnabled(value: boolean)
 	end
 end
 
+-- Whether a movement key is held, also while locked
+function CombatMovement.isMoving(): boolean
+	return moveAction ~= nil and (moveAction:GetState() :: Vector2).Magnitude > 0
+end
+
 -- WASD is ignored while locked. The attack's own step still moves the character.
 function CombatMovement.setLocked(value: boolean)
 	locked = value

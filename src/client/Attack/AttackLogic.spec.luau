@@ -104,6 +104,23 @@ return {
 		assert(AttackLogic.fadeInTime(1, 1, finisher, 0.05, 0.15) == 0.05, "after the finisher")
 		assert(AttackLogic.fadeInTime(1, 0, nil, 0.05, 0.15) == 0.05, "with nothing before it")
 	end,
+	["moving cuts a swing short only once it is returning to the idle"] = function()
+		local hit = { chainAt = 0.5 }
+		assert(not AttackLogic.canRecover(0.4, hit, true, false), "during the swing")
+		assert(AttackLogic.canRecover(0.5, hit, true, false), "at chainAt")
+		assert(not AttackLogic.canRecover(0.6, hit, false, false), "without moving")
+		assert(not AttackLogic.canRecover(0.6, hit, true, true), "with a click waiting")
+		assert(AttackLogic.canRecover(0.7, { recoverAt = 0.7 }, true, false), "the finisher")
+		assert(not AttackLogic.canRecover(9, {}, true, false), "with no time set")
+	end,
+	["config: moving cannot cut a swing before it lands or its step is over"] = function()
+		for number, hit in AttackConfig.combo.hits do
+			local from: number =
+				assert((hit :: any).chainAt or (hit :: any).recoverAt, `attack {number} never recovers`)
+			assert(hit.hitTime < from and hit.step[#hit.step].time <= from, `attack {number} is cut too early`)
+			assert(from <= hit.duration, `attack {number} recovers after it ends`)
+		end
+	end,
 	["config: each step only goes forward and is over before it can be cut"] = function()
 		for number, hit in AttackConfig.combo.hits do
 			local last = hit.step[1]
