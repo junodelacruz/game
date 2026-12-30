@@ -59,6 +59,7 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 	end
 
 	local now = os.clock()
+	local last = combo.last
 	local state, step =
 		AttackLogic.advance(combo, clicked, canAttack(character, humanoid), now, nextStep, #Config.combo.hits)
 	combo = state
@@ -73,7 +74,14 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 	local hit = Config.combo.hits[step]
 	local moved = 0
 	CombatMovement.setLocked(true)
-	AttackAnimation.play(character, step)
+	local fadeInTime = AttackLogic.fadeInTime(
+		step,
+		if last then now - last.startedAt else 0,
+		if last then Config.combo.hits[last.step] else nil,
+		Config.fadeInTime,
+		Config.lateFadeInTime
+	)
+	AttackAnimation.play(character, step, fadeInTime)
 
 	local function finish()
 		endSwing = nil

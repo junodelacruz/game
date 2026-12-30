@@ -55,6 +55,22 @@ function AttackLogic.advance(
 	return { last = { step = step, startedAt = now }, buffered = false }, step
 end
 
+-- How long the clip fades in. Attacks 2 to 4 start in the pose the last one holds at chainAt, so at a late click, with
+-- the last swing on its way back to the idle, a short fade would snap the sword across.
+function AttackLogic.fadeInTime(
+	step: number,
+	sinceLast: number, -- seconds since the last attack started
+	last: { duration: number, chainAt: number? }?, -- the last attack
+	short: number,
+	late: number
+): number
+	if step == 1 or not last or not last.chainAt then
+		return short
+	end
+	local back = math.clamp((sinceLast - last.chainAt) / (last.duration - last.chainAt), 0, 1)
+	return short + (late - short) * back
+end
+
 -- How far forward the step has carried the character by a time, eased between the keys
 function AttackLogic.stepDistance(keys: { StepKey }, time: number): number
 	local previous = keys[1]

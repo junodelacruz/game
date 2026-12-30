@@ -7,8 +7,7 @@
 
 ## Purpose
 Left click swings the sword in combat mode, and training dummies show the damage they take. Clicking again in time
-chains a combo of four attacks ending in a finisher (issue #50; only the first has its own clip yet). Visual effects
-are #84.
+chains a combo of four attacks ending in a finisher (issue #50). Visual effects are #84.
 
 ## How it works
 - `AttackState`: the pure rules of one player's attacks, with tests.
@@ -41,14 +40,21 @@ are #84.
   dummy takes nothing more.
 
 ### Animation
-Each attack's `clip` is in `combo` in the config. Attack 1 has its own: a diagonal slash with a heavy, eased wind-up
-and a lunge. Attacks 2 to 4 still play the stand-in (a slash with a lunge) until each has its own (#50).
+Each attack's `clip` is in `combo` in the config:
 
-- An animation cannot move the character, so `AttackInput` moves it forward along the attack's `step`: 2 studs for
-  each slash and 3 for the finisher. It stops at walls and dummies. Attack 1's feet match its step; the stand-in's
-  do not, so they slide.
-- A new clip must match its attack's `hitTime` and `step`.
-- Attack 1 and the stand-in have the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects.
+1. A diagonal slash from the upper right to the lower left. The right foot steps.
+2. A level slash from left to right, with hardly any step.
+3. A rising slash from the lower right to the upper left, with both hands on the sword. The left foot steps.
+4. The finisher, a lunging thrust with both hands. The right foot steps.
+
+- Each clip starts in the pose where the one before it is at `chainAt`, so chained attacks join up.
+  After a late click the character is already back in the idle, so the clip fades in slower, up to `lateFadeInTime`.
+- An animation cannot move the character, so `AttackInput` moves it forward along the attack's `step`, which the
+  clip's feet follow. It stops at walls and dummies.
+- A new clip must match its attack's `hitTime`, `chainAt` and `step`.
+- The hand never rotates, so the clips turn the sword in the fist: they have a pose named `StarterSword`, which moves
+  the `SwordJoint` that `SwordService` makes. A sword with another part name would not turn.
+- The clips have the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects.
 - There are no running versions. The dash swing (#52) will be a separate ability with its own clip.
 
 ## Studio setup

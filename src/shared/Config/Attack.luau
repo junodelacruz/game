@@ -1,9 +1,6 @@
 --!strict
 -- The sword attack. Distances are in studs, angles in degrees, times in seconds. See docs/systems/attack.md.
 
--- Stands in for the attacks that do not have their own clip yet (#50)
-local STAND_IN = "rbxassetid://74364268334381"
-
 return {
 	remotes = {
 		folder = "AttackRemotes", -- in ReplicatedStorage, created by the server
@@ -19,35 +16,35 @@ return {
 	combo = {
 		hits = {
 			{ -- diagonal, upper right to lower left
-				clip = "rbxassetid://124442857898949",
+				clip = "rbxassetid://85422700110408",
 				duration = 26 / 30,
-				hitTime = 11 / 30,
+				hitTime = 9 / 30,
 				chainAt = 16 / 30,
 				damage = 20,
-				step = { { time = 7 / 30, distance = 0 }, { time = 15 / 30, distance = 2 } },
+				step = { { time = 4 / 30, distance = 0 }, { time = 10 / 30, distance = 2 } },
 			},
-			{ -- low backhand, left to right
-				clip = STAND_IN,
-				duration = 0.8,
-				hitTime = 7 / 30,
-				chainAt = 14 / 30,
+			{ -- level, left to right, with hardly any step
+				clip = "rbxassetid://91039899268038",
+				duration = 26 / 30,
+				hitTime = 9 / 30,
+				chainAt = 16 / 30,
 				damage = 20,
-				step = { { time = 3 / 30, distance = 0 }, { time = 11 / 30, distance = 2 } },
+				step = { { time = 5 / 30, distance = 0 }, { time = 9 / 30, distance = 0.5 } },
 			},
-			{ -- lower right to upper left
-				clip = STAND_IN,
-				duration = 0.8,
-				hitTime = 7 / 30,
-				chainAt = 14 / 30,
+			{ -- two-handed, lower right to upper left
+				clip = "rbxassetid://74925344728958",
+				duration = 27 / 30,
+				hitTime = 10 / 30,
+				chainAt = 17 / 30,
 				damage = 20,
-				step = { { time = 3 / 30, distance = 0 }, { time = 11 / 30, distance = 2 } },
+				step = { { time = 1 / 30, distance = 0 }, { time = 8 / 30, distance = 2 } },
 			},
-			{ -- the finisher, a thrust
-				clip = STAND_IN,
+			{ -- the finisher, a lunging two-handed thrust
+				clip = "rbxassetid://128438980939180",
 				duration = 32 / 30,
-				hitTime = 13 / 30,
+				hitTime = 11 / 30,
 				damage = 35,
-				step = { { time = 7 / 30, distance = 0 }, { time = 15 / 30, distance = 3 } },
+				step = { { time = 5 / 30, distance = 0 }, { time = 12 / 30, distance = 3 } },
 			},
 		},
 		resetDelay = 0.4, -- after a swing ends, how long the next click still continues the combo
@@ -61,6 +58,7 @@ return {
 
 	clipPriority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe
 	fadeInTime = 0.05,
+	lateFadeInTime = 0.12, -- for attacks 2 to 4 once the last swing is back in the idle; see AttackLogic.fadeInTime
 	fadeOutTime = 0.12,
 	stepClearance = 0.1, -- the step stops this far from a wall or a dummy
 }

@@ -45,13 +45,13 @@ function AttackAnimation.stop()
 end
 
 -- Plays a step's clip from its start, also while the last attack is still showing
-function AttackAnimation.play(character: Model, step: number)
+function AttackAnimation.play(character: Model, step: number, fadeInTime: number)
 	local track = tracks[step]
 	if character ~= owner or not track then
 		return
 	end
 	playing = track
-	track:Play(Config.fadeInTime)
+	track:Play(fadeInTime)
 	track.TimePosition = 0
 end
 

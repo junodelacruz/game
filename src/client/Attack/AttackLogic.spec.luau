@@ -91,6 +91,19 @@ return {
 			assert(math.abs(actual - expected) < 1e-9, `{time}: {actual}, expected {expected}`)
 		end
 	end,
+	["the clip fades in slower the later a click continues the combo"] = function()
+		local last = { duration = 1, chainAt = 0.5 }
+		for since, expected in { [0.4] = 0.05, [0.5] = 0.05, [0.75] = 0.1, [1] = 0.15, [1.3] = 0.15 } do
+			local actual = AttackLogic.fadeInTime(2, since, last, 0.05, 0.15)
+			assert(math.abs(actual - expected) < 1e-9, `{since}: {actual}, expected {expected}`)
+		end
+	end,
+	["the first attack always fades in fast"] = function()
+		local finisher = { duration = 1 }
+		assert(AttackLogic.fadeInTime(1, 5, { duration = 1, chainAt = 0.5 }, 0.05, 0.15) == 0.05, "after a pause")
+		assert(AttackLogic.fadeInTime(1, 1, finisher, 0.05, 0.15) == 0.05, "after the finisher")
+		assert(AttackLogic.fadeInTime(1, 0, nil, 0.05, 0.15) == 0.05, "with nothing before it")
+	end,
 	["config: each step only goes forward and is over before it can be cut"] = function()
 		for number, hit in AttackConfig.combo.hits do
 			local last = hit.step[1]
