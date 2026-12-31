@@ -18,3 +18,7 @@ AttackService.start()
 local PlayerHealthService = require(script.PlayerHealth.PlayerHealthService)
 
 PlayerHealthService.start()
+
+local EnemyService = require(script.Enemy.EnemyService)
+
+EnemyService.start()
