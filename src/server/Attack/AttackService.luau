@@ -149,7 +149,7 @@ local function onCharge(player: Player, charging: unknown)
 	states[player] = state
 	started(player)
 	local damage = ChargeRules.damage(held, Config.charge, Config.cooldownSlack, Config.combo.hits[1].damage)
-	landAfter(player, state.swing :: AttackState.Swing, release.hitTime, damage)
+	landAfter(player, state.swing :: AttackState.Swing, release.hitTime, damage, release)
 end
 
 local function afterDash(now: number): AttackState.Last

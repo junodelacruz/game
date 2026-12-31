@@ -72,8 +72,12 @@ return {
 			duration = 21 / 30, -- also how long until the next attack; nothing chains from it
 			hitTime = 4 / 30,
 			recoverAt = 12 / 30, -- from here moving may cut it short
-			step = { { time = 0, distance = 0 }, { time = 5 / 30, distance = 2 } },
+			step = { { time = 0, distance = 0 }, { time = 6 / 30, distance = 6 } }, -- a lunge
 			effect = 1, -- which attack's slash, hit and sound a clip of its own gets
+			-- The hit shape: longer than a normal attack's
+			range = 12,
+			halfAngle = 90,
+			maxHeight = 4,
 		},
 	},
 

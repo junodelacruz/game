@@ -70,6 +70,7 @@ The settings are `charge` in the config.
 3. Letting go slashes: the hit comes `release.hitTime` later. Damage is all or nothing. Held `fullTime` from the press,
    when a glint shows on the sword (only to yourself), it does `charge.damage`; let go sooner it does the same as a
    normal attack. There is no limit on how long it can be held.
+   The slash lunges forward and reaches further than a normal attack (`release.step` and `release.range`).
 4. Nothing chains from it. The next attack starts a new combo once the slash is over.
 
 A [dodge roll](dodge.md) or a new press of the [guard](guard.md) key gives the charge up, and so does sheathing, Left
