@@ -1,0 +1,32 @@
+{
+  "name": "server-authority-trial",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Trial": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "TrialServer": { "$path": "src/TrialServer.server.luau" }
+    },
+    "StarterPlayer": {
+      "$properties": { "DevComputerMovementMode": "Scriptable" },
+      "StarterPlayerScripts": {
+        "TrialClient": { "$path": "src/TrialClient.client.luau" }
+      }
+    },
+    "Workspace": {
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [200, 2, 200], "Position": [0, -1, 0] }
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": { "Anchored": true, "Size": [6, 1, 6], "Position": [0, 0.5, 0] }
+      },
+      "TrialEnemy": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [2, 4, 2], "Position": [0, 2, -10] }
+      }
+    }
+  }
+}

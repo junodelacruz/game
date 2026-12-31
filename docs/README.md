@@ -14,5 +14,6 @@
   - systems/enemy.md: enemies, how they notice, chase and attack, how to place one and add a type
   - systems/npc-dialogue.md: NPC definitions, dialogue states, how to add an NPC, dialogue camera and camera modes
   - systems/outlines.md: ink outlines, the `Outlined` tag, the limit and performance
+  - systems/server-authority-trial.md: the trial of Server Authority for combat and the recommendation (#113)
   - systems/player-health.md: player max health, and healing outside combat
   - systems/sword.md: carrying, drawing and sheathing the sword, its template and remotes
