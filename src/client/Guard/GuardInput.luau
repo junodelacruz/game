@@ -1,5 +1,5 @@
 --!strict
--- Holding F guards in combat: the character stands in the guard pose and the server is told when the key went down and
+-- Holding F guards in combat: the character stands in its guard and the server is told when the key went down and
 -- up. The server decides what is blocked and parried; see docs/systems/guard.md.
 
 local Players = game:GetService("Players")
@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Guard)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
+local GuardVfx = require(script.Parent.Parent.Vfx.GuardVfx)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
@@ -69,7 +70,7 @@ local function raise(remote: RemoteEvent): ActionState.Verdict
 	fresh = false
 	AttackInput.interrupt()
 	CombatActions.startGuard(now)
-	GuardAnimation.play(character)
+	GuardAnimation.raise(character)
 	return "start"
 end
 
@@ -83,8 +84,15 @@ local function lower(remote: RemoteEvent)
 	-- A swing or a roll cuts the guard at once, as the server does
 	record = GuardRules.lower(record, stamp, if CombatActions.isGuarding() then Config.minHold else 0)
 	remote:FireServer(false, stamp)
-	GuardAnimation.stop()
+	GuardAnimation.lower()
 	CombatActions.finish(startedAt)
+end
+
+local function keepsReaction(): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local moving = humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0
+	return GuardLogic.keepsReaction(CombatActions.isGuarding(), CombatActions.isBusy(), moving)
 end
 
 local function step(remote: RemoteEvent)
@@ -109,6 +117,9 @@ local function step(remote: RemoteEvent)
 		fresh = false
 		CombatActions.press("guard")
 	end
+	if not keepsReaction() then
+		GuardAnimation.stopReaction()
+	end
 end
 
 function GuardInput.getRecord(): GuardRules.State
@@ -118,6 +129,12 @@ end
 -- Waits for the server's remote, so start it last
 function GuardInput.start()
 	GuardAnimation.start()
+	-- A block or parry of this character's, as this screen shows it
+	GuardVfx.onDefended(function(outcome)
+		if (outcome == "block" or outcome == "parry") and keepsReaction() then
+			GuardAnimation.react(outcome)
+		end
+	end)
 	local folder = ReplicatedStorage:WaitForChild(Config.remotes.folder)
 	local remote = folder:WaitForChild(Config.remotes.guard) :: RemoteEvent
 
@@ -155,6 +172,7 @@ function GuardInput.start()
 				DodgeInput.stop()
 				AttackInput.stagger()
 				CombatActions.startStagger(left)
+				GuardAnimation.playBroken(math.max(0, Config.meter.breakStagger - left))
 			end
 		end
 	end)
