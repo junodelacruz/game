@@ -46,7 +46,7 @@ rules and has the tests.
 | --- | --- | --- |
 | Camera | Top-down | Third person, mouse locked (see cursor modes) |
 | Movement | Right click | WASD, relative to the camera |
-| NPCs | Can be talked to | Ignored; an open question or conversation closes |
+| NPCs | Right click or tap | E on the one you look at; entering combat closes an open one (see [npc-dialogue.md](npc-dialogue.md#talking-in-combat)) |
 
 - The camera glides between the two. Combat starts on the side the top-down view was on, and leaving returns to
   the saved top-down view.

@@ -86,6 +86,20 @@ function NpcPicker.isNear(position: Vector3, model: Model): boolean
 	return InteractionLogic.inRange(offset.X, offset.Y, offset.Z, Config) and canSee(position, model, center)
 end
 
+-- Every registered NPC in the world, with where it is
+function NpcPicker.all(): { { model: Model, npc: Types.NpcDefinition, center: Vector3 } }
+	local found = {}
+	for _, model in CollectionService:GetTagged(Config.tag) do
+		if model:IsA("Model") and model:IsDescendantOf(workspace) then
+			local npc = definitionOf(model)
+			if npc then
+				table.insert(found, { model = model, npc = npc, center = centerOf(model) })
+			end
+		end
+	end
+	return found
+end
+
 -- Ground points next to the NPC that it can be seen from, nearest to the character first
 function NpcPicker.standPoints(position: Vector3, model: Model): { Vector3 }
 	local center = centerOf(model)

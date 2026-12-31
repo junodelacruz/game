@@ -10,6 +10,7 @@ local function input(change: { [string]: unknown }?): GuardLogic.Input
 		grounded = true,
 		seated = false,
 		typing = false,
+		talking = false,
 	}
 	for name, value in change or {} do
 		values[name] = value
@@ -28,6 +29,7 @@ return {
 			grounded = false,
 			seated = true,
 			typing = true,
+			talking = true,
 		}
 		for name, value in refused do
 			assert(not GuardLogic.canGuard(input({ [name] = value })), name)

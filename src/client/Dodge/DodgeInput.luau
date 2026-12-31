@@ -14,6 +14,7 @@ local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
+local NpcInteraction = require(script.Parent.Parent.Interaction.NpcInteraction)
 local CombatMovement = require(script.Parent.Parent.Movement.CombatMovement)
 local Typing = require(script.Parent.Parent.UI.Typing)
 local DodgeAnimation = require(script.Parent.DodgeAnimation)
@@ -40,6 +41,7 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 		grounded = humanoid.FloorMaterial ~= Enum.Material.Air,
 		seated = humanoid.Sit,
 		typing = Typing.isTyping(),
+		talking = NpcInteraction.isTalking(),
 	})
 	if not ready then
 		return "drop"

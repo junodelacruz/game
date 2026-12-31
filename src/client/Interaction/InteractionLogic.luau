@@ -71,6 +71,32 @@ function InteractionLogic.thumbstickMoving(touch: boolean, magnitude: number, de
 	return touch and magnitude > deadzone
 end
 
+-- Which NPC the camera looks at most directly, as an index into offsets, or nil if all are too far to the side.
+-- lookX and lookZ are where the camera faces; each offset runs from the character to an NPC, seen from above.
+function InteractionLogic.lookedAt(lookX: number, lookZ: number, offsets: { Point }, maxAngle: number): number?
+	local best: number? = nil
+	local bestAngle = math.rad(maxAngle)
+	for i, offset in offsets do
+		local dot = lookX * offset.x + lookZ * offset.z
+		local cross = lookX * offset.z - lookZ * offset.x
+		local angle = math.abs(math.atan2(cross, dot))
+		if angle <= bestAngle then
+			best, bestAngle = i, angle
+		end
+	end
+	return best
+end
+
+-- Whether the talk key does something. busy is an attack, charge, roll or guard under way.
+function InteractionLogic.offersKey(byKey: boolean, open: boolean, alive: boolean, busy: boolean): boolean
+	return byKey and not open and alive and not busy
+end
+
+-- A hit ends a conversation held in combat, so nobody is attacked while locked in place
+function InteractionLogic.hurt(byKey: boolean, lastHealth: number, health: number): boolean
+	return byKey and health < lastHealth
+end
+
 -- Must the interaction stop now?
 function InteractionLogic.interrupted(
 	mode: Mode,

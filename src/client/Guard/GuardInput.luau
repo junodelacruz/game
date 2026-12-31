@@ -13,6 +13,7 @@ local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
+local NpcInteraction = require(script.Parent.Parent.Interaction.NpcInteraction)
 local Typing = require(script.Parent.Parent.UI.Typing)
 local GuardAnimation = require(script.Parent.GuardAnimation)
 local GuardLogic = require(script.Parent.GuardLogic)
@@ -40,6 +41,7 @@ local function canGuard(): boolean
 		grounded = humanoid.FloorMaterial ~= Enum.Material.Air,
 		seated = humanoid.Sit,
 		typing = Typing.isTyping(),
+		talking = NpcInteraction.isTalking(),
 	})
 end
 
