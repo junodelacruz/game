@@ -1,8 +1,7 @@
 --!strict
 -- Starts the attack effects of every player's character on this client. Roblox replicates the attack animations, and
--- their markers say when to start. A hit shows when a dummy's health drops. The server sends nothing extra.
+-- their markers say when to start. A hit shows when a target's health drops. The server sends nothing extra.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -10,9 +9,9 @@ local Workspace = game:GetService("Workspace")
 local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local Config = require(ReplicatedStorage.Shared.Config.AttackVfx)
 local DustConfig = require(ReplicatedStorage.Shared.Config.Dust)
-local DummyConfig = require(ReplicatedStorage.Shared.Config.TrainingDummy)
 local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
 local AttackAnimation = require(script.Parent.Parent.Attack.AttackAnimation)
+local TargetWatch = require(script.Parent.Parent.Attack.TargetWatch)
 local AttackSound = require(script.Parent.AttackSound)
 local DustVfx = require(script.Parent.DustVfx)
 local GlintView = require(script.Parent.GlintView)
@@ -64,16 +63,14 @@ local function onHit(target: BasePart)
 	end
 end
 
-local function watchDummy(model: Instance)
-	local root = model:WaitForChild("HumanoidRootPart", math.huge) :: BasePart
-	local last = model:GetAttribute(DummyConfig.healthAttribute)
-	model:GetAttributeChangedSignal(DummyConfig.healthAttribute):Connect(function()
-		local health = model:GetAttribute(DummyConfig.healthAttribute)
-		if type(health) == "number" and type(last) == "number" and health < last then
-			onHit(root)
-		end
-		last = health
-	end)
+local function watchTarget(_model: Instance, root: BasePart): TargetWatch.Watcher
+	return {
+		healthChanged = function(damage)
+			if damage > 0 then
+				onHit(root)
+			end
+		end,
+	}
 end
 
 local function watchCharacter(character: Model)
@@ -122,10 +119,7 @@ function AttackVfx.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(watchPlayer, player)
 	end
-	CollectionService:GetInstanceAddedSignal(DummyConfig.tag):Connect(watchDummy)
-	for _, model in CollectionService:GetTagged(DummyConfig.tag) do
-		task.spawn(watchDummy, model)
-	end
+	TargetWatch.observe(watchTarget)
 end
 
 return AttackVfx

@@ -1,46 +1,27 @@
 --!strict
--- Holds the health of every tagged training dummy and publishes it on the model. The rules live in DummyState.
+-- Holds the health of every tagged training dummy, publishes it on the model and registers it with DamageTargets.
+-- The rules live in DummyState.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.TrainingDummy)
+local DamageableConfig = require(ReplicatedStorage.Shared.Config.Damageable)
+local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local DummyState = require(script.Parent.DummyState)
 
 local DummyService = {}
-
-export type Target = { model: Model, position: Vector3 }
 
 local states: { [Model]: DummyState.State } = {}
 
 local function publish(model: Model, state: DummyState.State)
 	states[model] = state
+	model:SetAttribute(DamageableConfig.healthAttribute, state.health)
+	-- The client still reads the old DummyHealth attributes. Remove them once it reads TargetHealth (issue #51).
 	model:SetAttribute(Config.healthAttribute, state.health)
 end
 
-local function add(instance: Instance)
-	if not instance:IsA("Model") then
-		warn(`{instance:GetFullName()} is tagged {Config.tag} but is not a Model`)
-		return
-	end
-	instance:SetAttribute(Config.maxHealthAttribute, Config.maxHealth)
-	publish(instance, DummyState.new(Config))
-end
-
--- The dummies that can be hit right now
-function DummyService.getTargets(): { Target }
-	local targets = {}
-	for model in states do
-		local root = model.PrimaryPart
-		if root and model:IsDescendantOf(Workspace) then
-			table.insert(targets, { model = model, position = root.Position })
-		end
-	end
-	return targets
-end
-
-function DummyService.damage(model: Model, amount: number)
+local function damage(model: Model, amount: number)
 	local previous = states[model]
 	if not previous then
 		return
@@ -61,10 +42,24 @@ function DummyService.damage(model: Model, amount: number)
 	end)
 end
 
+local function add(instance: Instance)
+	if not instance:IsA("Model") then
+		warn(`{instance:GetFullName()} is tagged {Config.tag} but is not a Model`)
+		return
+	end
+	instance:SetAttribute(DamageableConfig.maxHealthAttribute, Config.maxHealth)
+	instance:SetAttribute(Config.maxHealthAttribute, Config.maxHealth)
+	publish(instance, DummyState.new(Config))
+	DamageTargets.register(instance, function(amount)
+		damage(instance, amount)
+	end)
+end
+
 function DummyService.start()
 	CollectionService:GetInstanceAddedSignal(Config.tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(Config.tag):Connect(function(instance)
 		states[instance :: Model] = nil
+		DamageTargets.unregister(instance :: Model)
 	end)
 	for _, instance in CollectionService:GetTagged(Config.tag) do
 		add(instance)

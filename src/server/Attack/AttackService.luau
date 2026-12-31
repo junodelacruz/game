@@ -9,6 +9,7 @@ local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
 local AttackState = require(script.Parent.AttackState)
+local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local DummyService = require(script.Parent.DummyService)
 local HitShape = require(script.Parent.HitShape)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
@@ -35,16 +36,16 @@ local function findRoot(player: Player): BasePart?
 end
 
 -- Along the way the character faces. The client owns that, as it did the aim.
-local function hit(root: BasePart, damage: number)
+local function hit(attacker: Player, root: BasePart, damage: number)
 	local look = root.CFrame.LookVector
 	local forwardX, forwardZ = AimMath.horizontal(look.X, look.Z)
 	if not forwardX or not forwardZ then
 		return
 	end
-	for _, target in DummyService.getTargets() do
+	for _, target in DamageTargets.getTargets() do
 		local offset = target.position - root.Position
 		if HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, Config) then
-			DummyService.damage(target.model, damage)
+			DamageTargets.damage(target.model, damage, attacker)
 		end
 	end
 end
@@ -74,7 +75,7 @@ local function onAttack(player: Player, step: unknown)
 		local after, landed = AttackState.land(current, swing, root ~= nil and SwordService.isReady(player))
 		states[player] = after
 		if landed and root then
-			hit(root, attack.damage)
+			hit(player, root, attack.damage)
 		end
 	end)
 end
