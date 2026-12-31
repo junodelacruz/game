@@ -160,9 +160,10 @@ function EnemyBody.updateRun(body: Body, lungeSpeed: number?)
 end
 
 -- Says which swing has begun. Each client plays its clip from the server's clock; see the client's EnemySwingView.
-function EnemyBody.startSwing(body: Body, attack: number, hold: number, startedAt: number)
+function EnemyBody.startSwing(body: Body, attack: number, windUp: number, hold: number, startedAt: number)
 	body.model:SetAttribute(Config.swingAttackAttribute, attack)
 	body.model:SetAttribute(Config.swingHoldAttribute, hold)
+	body.model:SetAttribute(Config.swingWindUpAttribute, windUp)
 	body.model:SetAttribute(Config.swingStartedAtAttribute, startedAt)
 end
 

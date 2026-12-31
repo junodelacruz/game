@@ -55,7 +55,8 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 		end
 		local attack = definition.attacks[index]
 		local current = tracks[index]
-		if not attack or not current then
+		local windUp = model:GetAttribute(Config.swingWindUpAttribute)
+		if not attack or not current or type(windUp) ~= "number" then
 			return
 		end
 		local strikeTime = definition.swing.strikeTime
@@ -63,20 +64,20 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 
 		local function sync()
 			local elapsed = Workspace:GetServerTimeNow() - startedAt
-			local wanted = ClipSpeed.swing(elapsed, attack.windUp, hold, strikeTime, attack.hitTime)
+			local wanted = ClipSpeed.swing(elapsed, windUp, hold, strikeTime, attack.hitTime)
 			if wanted ~= speed then
 				speed = wanted
 				current:AdjustSpeed(wanted)
 			end
 			-- After the hit the clip plays out by itself
-			if elapsed >= attack.windUp + hold then
+			if elapsed >= windUp + hold then
 				if step then
 					step:Disconnect()
 					step = nil
 				end
 				return
 			end
-			local position = ClipSpeed.position(elapsed, attack.windUp, hold, strikeTime, attack.hitTime)
+			local position = ClipSpeed.position(elapsed, windUp, hold, strikeTime, attack.hitTime)
 			-- The length is 0 until the clip has loaded
 			if current.Length > 0 and math.abs(current.TimePosition - position) > Config.clips.syncTolerance then
 				current.TimePosition = position

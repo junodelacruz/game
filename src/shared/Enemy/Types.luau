@@ -38,8 +38,16 @@ export type EnemyDefinition = {
 		lungeTime: number, -- before the hit it lunges
 		strikeTime: number, -- before the hit the held clip goes on
 		stopDistance: number, -- the lunge stops this far from its target
+		-- A swing that follows another in a combo
+		followUp: {
+			link: number, -- from the last hit until it starts
+			windUp: number, -- in place of the attack's own
+			holdMax: number,
+			lunge: number, -- the most it moves, if the attack's own lunge is longer
+		},
 	},
-	attacks: { EnemyAttack }, -- one is picked at random for each swing
+	attacks: { EnemyAttack },
+	combos: { { number } }, -- one is picked at random; each is the attacks to swing in order
 
 	flinch: {
 		duration: number, -- how long a hit stops it

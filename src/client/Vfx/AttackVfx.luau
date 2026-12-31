@@ -83,7 +83,7 @@ local function onHit(target: BasePart)
 	local character = Players.LocalPlayer.Character
 	if character and root:IsDescendantOf(character) and not swing.frozen then
 		swing.frozen = true -- once, however many targets it hits
-		AttackAnimation.freeze(Config.hit.freeze.time, Config.hit.freeze.catchUp)
+		AttackAnimation.freeze(Config.hit.attacks[swing.attack].freeze, Config.hit.freezeCatchUp)
 		CameraShake.play(swing.attack)
 	end
 	AttackSound.hit(target, swing.attack)

@@ -21,10 +21,14 @@ export type Rules = {
 	lungeTime: number,
 	strikeTime: number,
 	stopDistance: number,
+	followUp: { link: number, windUp: number, holdMax: number, lunge: number },
 }
+export type Combos = { { number } }
 
 export type Swing = {
 	attack: number, -- which of the type's attacks
+	combo: { number }, -- the attacks of the combo it is part of
+	step: number, -- which of them this is
 	startedAt: number,
 	hold: number, -- how long the raised pose is held on top of the wind-up
 	aimX: number, -- where it faces and hits, one long
@@ -49,9 +53,35 @@ local function aim(dx: number, dz: number, x: number, z: number): (number, numbe
 	return x, z -- a target on the same spot has no direction
 end
 
--- Picks one of count attacks and a hold, and aims at a target that is dx, dz away
+local function make(combo: { number }, step: number, now: number, hold: number, aimX: number, aimZ: number): Swing
+	return table.freeze({
+		attack = combo[step],
+		combo = combo,
+		step = step,
+		startedAt = now,
+		hold = hold,
+		aimX = aimX,
+		aimZ = aimZ,
+		locked = false,
+		landed = false,
+	})
+end
+
+-- The data of the attack this swing makes. A follow-up in a combo winds up faster and lunges less.
+function EnemySwing.attackOf<T>(swing: Swing, attacks: { T & Attack }, rules: Rules): T & Attack
+	local attack = attacks[swing.attack]
+	if swing.step == 1 then
+		return attack
+	end
+	local follow: any = table.clone(attack :: any)
+	follow.windUp = rules.followUp.windUp
+	follow.lunge = math.min(follow.lunge, rules.followUp.lunge)
+	return follow
+end
+
+-- Picks a combo and a hold for its first swing, and aims at a target that is dx, dz away
 function EnemySwing.start(
-	count: number,
+	combos: Combos,
 	dx: number,
 	dz: number,
 	facingX: number,
@@ -60,17 +90,36 @@ function EnemySwing.start(
 	rules: Rules,
 	random: Random
 ): Swing
-	local attack = math.min(count, 1 + math.floor(random() * count))
+	local combo = combos[math.min(#combos, 1 + math.floor(random() * #combos))]
 	local aimX, aimZ = aim(dx, dz, facingX, facingZ)
-	return table.freeze({
-		attack = attack,
-		startedAt = now,
-		hold = random() * rules.holdMax,
-		aimX = aimX,
-		aimZ = aimZ,
-		locked = false,
-		landed = false,
-	})
+	return make(combo, 1, now, random() * rules.holdMax, aimX, aimZ)
+end
+
+function EnemySwing.hasNext(swing: Swing): boolean
+	return swing.combo[swing.step + 1] ~= nil
+end
+
+-- Is it time for the next swing of the combo?
+function EnemySwing.linkDue(swing: Swing, now: number, attack: Attack, rules: Rules): boolean
+	return swing.landed and EnemySwing.hasNext(swing) and now >= EnemySwing.hitAt(swing, attack) + rules.followUp.link
+end
+
+-- Can the next swing still reach a target that is dx, dy, dz away?
+function EnemySwing.canFollow(dx: number, dy: number, dz: number, maxHeight: number, rules: Rules): boolean
+	return math.abs(dy) <= maxHeight and math.sqrt(dx * dx + dz * dz) <= rules.startDistance + rules.followUp.lunge
+end
+
+-- The next swing of the combo, aimed anew. Only for a swing that hasNext.
+function EnemySwing.follow(swing: Swing, dx: number, dz: number, now: number, rules: Rules, random: Random): Swing
+	local aimX, aimZ = aim(dx, dz, swing.aimX, swing.aimZ)
+	return make(swing.combo, swing.step + 1, now, random() * rules.followUp.holdMax, aimX, aimZ)
+end
+
+-- Drops the rest of the combo, so that this swing recovers in full
+function EnemySwing.endCombo(swing: Swing): Swing
+	local updated = table.clone(swing)
+	updated.combo = table.freeze(table.move(swing.combo, 1, swing.step, 1, {}))
+	return table.freeze(updated)
 end
 
 function EnemySwing.hitAt(swing: Swing, attack: Attack): number

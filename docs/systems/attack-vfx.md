@@ -39,8 +39,8 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
 - It starts when a damage target's `TargetHealth` drops (see [attack.md](attack.md#damage-targets)). The server does
   not say who hit it, so the client takes the latest swing within `maxReach` and `maxDelay`. Two players hitting one
   target at the same moment can get each other's direction.
-- The attacker's own client also stops the attack animation for `freeze.time`, once for each swing. It then plays
-  faster during `freeze.catchUp`, so the combo's timing does not change. The slash itself keeps moving.
+- The attacker's own client also stops the attack animation for the attack's `freeze` (in `attacks`: 0.07 s, the finisher 0.1 s), once for each
+  swing. It then plays faster during `freezeCatchUp`, so the combo's timing does not change. The slash itself keeps moving.
 - Like the damage number, it shows as late as the server's answer: a slow connection makes the freeze late too.
 - `attacks` has the size of each attack's hit and the way it pushes. The finisher's is bigger.
 

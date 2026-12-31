@@ -153,13 +153,15 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	end
 
 	local swing, before = state.swing, previous.swing
-	if swing and not before then
+	-- A follow-up in a combo replaces the swing before it
+	if swing and (not before or swing.startedAt ~= before.startedAt) then
 		enemy.swings += 1
 		enemy.lunged = 0
 		body.model:SetAttribute(Config.swingAttribute, enemy.swings)
 		-- The state counts in os.clock time; clients share only the server's clock
 		local startedAt = Workspace:GetServerTimeNow() - (os.clock() - swing.startedAt)
-		EnemyBody.startSwing(body, swing.attack, swing.hold, startedAt)
+		local attack = EnemySwing.attackOf(swing, enemy.definition.attacks, enemy.definition.swing)
+		EnemyBody.startSwing(body, swing.attack, attack.windUp, swing.hold, startedAt)
 	elseif before and not swing then
 		EnemyBody.endSwing(body)
 	end
@@ -177,7 +179,7 @@ local function swingOn(
 	now: number
 ): number
 	local definition = enemy.definition
-	local attack = definition.attacks[swing.attack]
+	local attack = EnemySwing.attackOf(swing, definition.attacks, definition.swing)
 	local offset = if target then target.root.Position - body.root.Position else nil
 	local runUp = EnemySwing.advances(swing, now, attack, definition.swing)
 	local flat = if offset then Vector2.new(offset.X, offset.Z).Magnitude else 0
@@ -310,7 +312,7 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 		if player and target then
 			-- Only a swing that was already going can land
 			local swing = previous.swing :: EnemySwing.Swing
-			local attack = enemy.definition.attacks[swing.attack]
+			local attack = EnemySwing.attackOf(swing, enemy.definition.attacks, enemy.definition.swing)
 			local facing = player.root.CFrame.LookVector
 			local lookX, lookZ = AimMath.horizontal(facing.X, facing.Z)
 			local offset = body.root.Position - player.root.Position

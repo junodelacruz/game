@@ -14,7 +14,9 @@ local SETTINGS = {
 		lungeTime = 0.3,
 		strikeTime = 0.1,
 		stopDistance = 4,
+		followUp = { link = 0.05, windUp = 0.3, holdMax = 0, lunge = 5 },
 	},
+	combos = { { 1 }, { 2 } },
 	attacks = {
 		{
 			windUp = 0.6,
@@ -365,6 +367,62 @@ return {
 	["action: a flinching enemy faces its target"] = function()
 		local state = EnemyState.damage(chasing(), 10, 5, SETTINGS)
 		assert(EnemyState.action(state, look(5, { ahead(1, 20) }), SETTINGS) == "face", "expected to face")
+	end,
+	["combo: a second swing follows the first and hits, then the enemy recovers"] = function()
+		local settings = table.clone(SETTINGS)
+		settings.combos = { { 1, 1 } }
+		local players = { ahead(1, 5) }
+		local function step(state: EnemyState.State, now: number)
+			return EnemyState.update(state, look(now, players), settings, HOME)
+		end
+		local state = step(step(EnemyState.new(settings), 0), 10)
+		local first, hits = step(state, 10.6)
+		assert(#hits == 1 and (first.swing :: any).step == 1, "expected the first hit")
+		local second, none = step(first, 10.66)
+		local swing = assert(second.swing, "expected the follow-up")
+		assert(swing.step == 2 and swing.startedAt == 10.66 and #none == 0, "wrong follow-up")
+		local landed, again = step(second, 10.97)
+		assert(#again == 1, "expected the second hit")
+		expectMode(step(landed, 11.4), "swing")
+		expectMode(step(landed, 11.47), "chase")
+	end,
+	["combo: a late update lands the first hit before it follows"] = function()
+		local settings = table.clone(SETTINGS)
+		settings.combos = { { 1, 1 } }
+		local players = { ahead(1, 5) }
+		local state = EnemyState.update(EnemyState.new(settings), look(0, players), settings, HOME)
+		state = EnemyState.update(state, look(10, players), settings, HOME)
+		local landed, hits = EnemyState.update(state, look(15, players), settings, HOME)
+		assert(#hits == 1 and (landed.swing :: any).step == 1, "expected only the first hit")
+		local following = EnemyState.update(landed, look(15.01, players), settings, HOME)
+		assert((following.swing :: any).step == 2, "expected the follow-up")
+	end,
+	["combo: a target that got away ends it with a full recovery"] = function()
+		local settings = table.clone(SETTINGS)
+		settings.combos = { { 1, 1 } }
+		local function step(state: EnemyState.State, now: number, distance: number)
+			return EnemyState.update(state, look(now, { ahead(1, distance) }), settings, HOME)
+		end
+		local state = step(step(EnemyState.new(settings), 0, 5), 10, 5)
+		state = step(state, 10.6, 5)
+		state = step(state, 10.66, 12)
+		assert((state.swing :: any).step == 1, "expected no follow-up")
+		expectMode(step(state, 11.09, 5), "swing")
+		assert((step(state, 11.09, 5).swing :: any).step == 1, "the combo came back")
+		expectMode(step(state, 11.1, 5), "chase")
+	end,
+	["combo: a parry cuts the rest of it"] = function()
+		local settings = table.clone(SETTINGS)
+		settings.combos = { { 1, 1 } }
+		local players = { ahead(1, 5) }
+		local state = EnemyState.update(EnemyState.new(settings), look(0, players), settings, HOME)
+		state = EnemyState.update(state, look(10, players), settings, HOME)
+		state = EnemyState.update(state, look(10.6, players), settings, HOME)
+		state = EnemyState.update(state, look(10.66, players), settings, HOME)
+		local parried = EnemyState.parried(state, 10.75, 1.2)
+		assert(parried.swing == nil, "still swinging")
+		local after, hits = EnemyState.update(parried, look(10.97, players), settings, HOME)
+		assert(after == parried and #hits == 0, "expected no second hit")
 	end,
 	["two enemies on one player do not affect each other"] = function()
 		local players = { ahead(1, 5) }

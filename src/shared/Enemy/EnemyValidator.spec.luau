@@ -18,7 +18,9 @@ local function valid(): { [string]: any }
 			lungeTime = 0.3,
 			strikeTime = 0.1,
 			stopDistance = 4,
+			followUp = { link = 0.05, windUp = 0.3, holdMax = 0.05, lunge = 5 },
 		},
+		combos = { { 1 }, { 1, 1 } },
 		attacks = {
 			{
 				clip = "rbxassetid://3",
@@ -53,6 +55,16 @@ end
 return {
 	["valid: no errors"] = function()
 		expectErrors({ valid() }, {})
+	end,
+	["combos: must be lists of attacks the type has"] = function()
+		for _, combos in { {}, { {} }, { { 1.5 } }, { 1 } } :: { any } do
+			expectBroken(function(enemy)
+				enemy.combos = combos
+			end, { 'Enemy "Tester": "combos" must be a list of lists of attack numbers' })
+		end
+		expectBroken(function(enemy)
+			enemy.combos = { { 1 }, { 1, 2 } }
+		end, { 'Enemy "Tester": "combos[2]" names an attack it does not have' })
 	end,
 	["missing: id is reported by position"] = function()
 		expectBroken(function(enemy)
@@ -128,6 +140,7 @@ return {
 			enemy.leashDistance = 35
 			enemy.swing.startDistance = 7
 			enemy.swing.lungeTime = 0.6
+			enemy.swing.followUp.windUp = 0.6
 		end, {})
 	end,
 	["limits: ranges and times that contradict each other"] = function()
@@ -137,6 +150,7 @@ return {
 			enemy.swing.pause.min = 2
 			enemy.swing.startDistance = 7.1
 			enemy.swing.lungeTime = 0.7
+			enemy.swing.followUp.windUp = 0.7
 		end, {
 			'Enemy "Tester": "sight.closeRange" must not be more than "sight.range"',
 			'Enemy "Tester": "sight.range" must not be more than "leashDistance"',

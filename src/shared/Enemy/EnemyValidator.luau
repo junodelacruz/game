@@ -65,6 +65,26 @@ local ATTACK: Shape = {
 	flinchable = BOOLEAN,
 }
 
+local COMBOS: Rule = {
+	check = function(value)
+		if type(value) ~= "table" or #value == 0 then
+			return false
+		end
+		for _, combo in value :: { unknown } do
+			if type(combo) ~= "table" or #combo == 0 then
+				return false
+			end
+			for _, attack in combo :: { unknown } do
+				if not isNumber(attack) or (attack :: number) < 1 or (attack :: number) % 1 ~= 0 then
+					return false
+				end
+			end
+		end
+		return true
+	end,
+	expected = "a list of lists of attack numbers",
+}
+
 local DEFINITION: Shape = {
 	id = TEXT,
 	maxHealth = POSITIVE,
@@ -80,8 +100,10 @@ local DEFINITION: Shape = {
 		lungeTime = POSITIVE,
 		strikeTime = POSITIVE,
 		stopDistance = NOT_NEGATIVE,
+		followUp = { link = NOT_NEGATIVE, windUp = POSITIVE, holdMax = NOT_NEGATIVE, lunge = NOT_NEGATIVE },
 	},
 	attacks = { list = ATTACK },
+	combos = COMBOS,
 	flinch = { duration = POSITIVE, immunity = NOT_NEGATIVE },
 	animations = { idle = ASSET, run = ASSET, flinch = OPTIONAL_ASSET },
 }
@@ -93,6 +115,7 @@ local LIMITS = {
 	{ "swing.pause.min", "swing.pause.max" },
 	{ "swing.strikeTime", "swing.lockTime" }, -- or it would still turn while the blade moves
 	{ "swing.lockTime", "swing.lungeTime" },
+	{ "swing.lungeTime", "swing.followUp.windUp" },
 }
 
 -- The same, between a shared value and each attack's
@@ -181,6 +204,16 @@ local function checkLimits(definition: { [any]: any }, where: string, errors: { 
 	end
 	if type(definition.attacks) ~= "table" then
 		return
+	end
+	if COMBOS.check(definition.combos) and #definition.attacks > 0 then
+		for index, combo in definition.combos do
+			for _, attack in combo do
+				if attack > #definition.attacks then
+					table.insert(errors, `{where}: "combos[{index}]" names an attack it does not have`)
+					break
+				end
+			end
+		end
 	end
 	for index, attack in definition.attacks do
 		for _, limit in ATTACK_LIMITS do
