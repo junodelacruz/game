@@ -179,6 +179,8 @@ function EnemyBody.fallApart(body: Body)
 	for _, descendant in body.model:GetDescendants() do
 		if descendant:IsA("JointInstance") or descendant:IsA("Constraint") then
 			descendant:Destroy()
+		elseif descendant:IsA("BasePart") and descendant ~= body.root then
+			descendant.CanCollide = true -- the sword has none while held, and would fall through the floor
 		end
 	end
 	body.root.Anchored = true
