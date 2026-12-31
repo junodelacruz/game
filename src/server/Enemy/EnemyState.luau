@@ -2,7 +2,8 @@
 -- What one enemy is doing: its mode, health, target and swing. Plain values only, so it can be tested without Roblox.
 -- A state is never edited. A change makes a new one, and no change returns the same table.
 --
--- idle -> chase <-> swing, then return -> idle once it gives up. Damage can defeat it in any of them except return.
+-- idle -> chase <-> swing, then return -> idle once it gives up. A hit can stop it for a moment, in flinch. Damage can
+-- defeat it in any of them except return.
 local EnemySwing = require("./EnemySwing")
 local Perception = require("./Perception")
 local TargetChoice = require("./TargetChoice")
@@ -10,7 +11,7 @@ local TargetChoice = require("./TargetChoice")
 local EnemyState = {}
 
 export type TargetId = TargetChoice.TargetId
-export type Mode = "idle" | "chase" | "swing" | "return" | "defeated"
+export type Mode = "idle" | "chase" | "swing" | "flinch" | "return" | "defeated"
 
 export type State = {
 	mode: Mode,
@@ -18,11 +19,14 @@ export type State = {
 	target: TargetId?, -- the one player it keeps in combat; can be nil during a swing, if the target died
 	swing: EnemySwing.Swing?, -- set exactly while swinging
 	nextSwingAt: number?, -- no swing starts before this
+	flinchUntil: number?, -- set exactly while flinching
+	flinchImmuneUntil: number?, -- no flinch starts before this
 	returningSince: number?, -- set exactly while returning
 	defeatedAt: number?, -- set exactly while defeated
 }
 
--- What the body does: stand at home, go to the target, stand and face the target, face the swing's aim, go home
+-- What the body does: stand at home, go to the target, stand and face the target, face the swing's aim, go home.
+-- A flinching body faces its target too.
 export type Action = "stand" | "chase" | "face" | "swing" | "home"
 
 -- An enemy type; see shared/Enemy/Types
@@ -31,7 +35,9 @@ export type Settings = {
 	leashDistance: number,
 	respawnDelay: number,
 	sight: Perception.Sight,
-	attack: EnemySwing.Attack,
+	swing: EnemySwing.Rules,
+	attacks: { EnemySwing.Attack },
+	flinch: { duration: number, immunity: number },
 }
 
 export type Home = {
@@ -47,6 +53,7 @@ export type View = {
 	facingZ: number,
 	players: { TargetChoice.Candidate }, -- every living player, near or not
 	hasLineOfSight: (id: TargetId) -> boolean, -- only called when the answer matters
+	random: EnemySwing.Random,
 }
 
 local NOBODY: { TargetId } = table.freeze({})
@@ -80,7 +87,9 @@ end
 
 -- Near enough to swing at, with no wall in between. Standing still any sooner would leave it stuck behind the wall.
 local function canReach(target: TargetChoice.Candidate, view: View, settings: Settings): boolean
-	return EnemySwing.isClose(target.dx, target.dy, target.dz, settings.attack) and view.hasLineOfSight(target.id)
+	local maxHeight = settings.attacks[1].hit.maxHeight
+	return EnemySwing.isClose(target.dx, target.dy, target.dz, maxHeight, settings.swing)
+		and view.hasLineOfSight(target.id)
 end
 
 -- With a target it goes after them, without one it goes home
@@ -90,6 +99,7 @@ local function chaseOrReturn(state: State, target: TargetId?, nextSwingAt: numbe
 		health = state.health,
 		target = target,
 		nextSwingAt = nextSwingAt,
+		flinchImmuneUntil = state.flinchImmuneUntil,
 		returningSince = if target then nil else now,
 	})
 end
@@ -97,14 +107,16 @@ end
 local function updateSwing(
 	state: State,
 	swing: EnemySwing.Swing,
-	target: TargetId?,
+	target: TargetChoice.Candidate?,
 	view: View,
 	settings: Settings
 ): (State, { TargetId })
-	local attack = settings.attack
-	local updated = EnemySwing.update(swing, view.now, attack)
+	local attack = settings.attacks[swing.attack]
+	local dx, dz = if target then target.dx else nil, if target then target.dz else nil
+	local updated = EnemySwing.update(swing, view.now, dx, dz, attack, settings.swing)
+	local id = if target then target.id else nil
 	local hits = NOBODY
-	if updated ~= swing then
+	if updated.landed and not swing.landed then
 		hits = {}
 		for _, player in view.players do
 			local inside = EnemySwing.hits(updated, player.dx, player.dy, player.dz, attack)
@@ -115,12 +127,16 @@ local function updateSwing(
 	end
 
 	if EnemySwing.isOver(updated, view.now, attack) then
-		return chaseOrReturn(state, target, EnemySwing.nextAt(updated, attack), view.now), hits
+		local nextAt = EnemySwing.nextAt(updated, attack, settings.swing, view.random)
+		return chaseOrReturn(state, id, nextAt, view.now), hits
 	end
-	if updated == swing and target == state.target then
+	if updated == swing and id == state.target then
 		return state, hits
 	end
-	return make({ mode = "swing", health = state.health, target = target, swing = updated }), hits
+	local swinging = table.clone(state)
+	swinging.target = id
+	swinging.swing = updated
+	return make(swinging), hits
 end
 
 -- Brings a living enemy up to date. Also returns the players its swing hits now, each to be damaged once.
@@ -138,7 +154,19 @@ function EnemyState.update(state: State, view: View, settings: Settings, home: H
 	local target = chooseTarget(state, view, settings)
 	local id = target and target.id
 	if state.swing then
-		return updateSwing(state, state.swing, id, view, settings)
+		return updateSwing(state, state.swing, target, view, settings)
+	end
+	if state.flinchUntil then
+		if view.now < state.flinchUntil then
+			return state, NOBODY
+		end
+		-- One hit from out of sight while it stood at home does not send it anywhere
+		if not target and not state.target and view.homeDistance <= home.arrivalRadius then
+			local idle = table.clone(state)
+			idle.mode, idle.flinchUntil = "idle", nil
+			return make(idle), NOBODY
+		end
+		return chaseOrReturn(state, id, state.nextSwingAt, view.now), NOBODY
 	end
 	if not target then
 		return if state.mode == "idle" then state else chaseOrReturn(state, nil, state.nextSwingAt, view.now), NOBODY
@@ -146,8 +174,24 @@ function EnemyState.update(state: State, view: View, settings: Settings, home: H
 
 	local rested = not state.nextSwingAt or view.now >= state.nextSwingAt
 	if state.mode == "chase" and rested and canReach(target, view, settings) then
-		local swing = EnemySwing.start(target.dx, target.dz, view.facingX, view.facingZ, view.now)
-		return make({ mode = "swing", health = state.health, target = id, swing = swing }), NOBODY
+		local swing = EnemySwing.start(
+			#settings.attacks,
+			target.dx,
+			target.dz,
+			view.facingX,
+			view.facingZ,
+			view.now,
+			settings.swing,
+			view.random
+		)
+		return make({
+			mode = "swing",
+			health = state.health,
+			target = id,
+			swing = swing,
+			flinchImmuneUntil = state.flinchImmuneUntil,
+		}),
+			NOBODY
 	end
 	if state.mode == "chase" and id == state.target then
 		return state, NOBODY
@@ -169,6 +213,8 @@ function EnemyState.action(state: State, view: View, settings: Settings): Action
 		return "swing"
 	elseif state.mode == "return" then
 		return "home"
+	elseif state.mode == "flinch" then
+		return "face"
 	elseif state.mode == "chase" then
 		local target = TargetChoice.find(state.target, view.players)
 		return if target and canReach(target, view, settings) then "face" else "chase"
@@ -190,8 +236,21 @@ function EnemyState.defeat(state: State, now: number): State
 	return make({ mode = "defeated", health = 0, defeatedAt = now })
 end
 
+-- A hit stops it unless it has just flinched, or its swing cannot be stopped: a heavy attack, or one that has locked
+local function flinches(state: State, now: number, settings: Settings): boolean
+	if state.flinchImmuneUntil and now < state.flinchImmuneUntil then
+		return false
+	end
+	local swing = state.swing
+	if not swing then
+		return true
+	end
+	local attack = settings.attacks[swing.attack]
+	return attack.flinchable and now < EnemySwing.hitAt(swing, attack) - settings.swing.lockTime
+end
+
 -- At 0 health it is defeated. Nothing hurts it once it is, nor on its way home, where it does not fight back.
-function EnemyState.damage(state: State, amount: number, now: number): State
+function EnemyState.damage(state: State, amount: number, now: number, settings: Settings): State
 	if state.mode == "defeated" or state.mode == "return" or not (amount > 0) then
 		return state
 	end
@@ -201,6 +260,12 @@ function EnemyState.damage(state: State, amount: number, now: number): State
 	end
 	local damaged = table.clone(state)
 	damaged.health = health
+	if flinches(state, now, settings) then
+		damaged.mode = "flinch"
+		damaged.swing = nil
+		damaged.flinchUntil = now + settings.flinch.duration
+		damaged.flinchImmuneUntil = now + settings.flinch.duration + settings.flinch.immunity
+	end
 	return make(damaged)
 end
 

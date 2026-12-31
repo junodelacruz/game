@@ -17,6 +17,9 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Sword combo attack 2 animation, `sword_attack_2` (`91039899268038`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
 | Sword combo attack 3 animation, `sword_attack_3` (`74925344728958`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
 | Sword combo attack 4 animation, `sword_attack_4` (`128438980939180`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
+| Enemy swing animation, `enemy_swing_1` (`109847993873548`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Enemy swing animation, `enemy_swing_2` (`138234817161006`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Enemy swing animation, `enemy_swing_4` (`108133055352364`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword attack while running animation (`99156996817801`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Back pedal animation (`90968580238427`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Strafe left animation (`73673895499017`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |

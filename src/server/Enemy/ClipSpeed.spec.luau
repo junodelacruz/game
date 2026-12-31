@@ -8,10 +8,19 @@ local function near(actual: number, expected: number): boolean
 end
 
 return {
-	["windUp: the clip hits when the wind-up ends"] = function()
-		assert(near(ClipSpeed.windUp(9 / 30, 0.6), 0.5), "expected half speed")
-		assert(near(ClipSpeed.windUp(0.3, 0.3), 1), "expected normal speed")
-		assert(near(ClipSpeed.windUp(0.3, 0.7) * 0.7, 0.3), "expected the clip to be at its hit")
+	["swing: rises to the raised pose, holds it, then strikes to hit on time"] = function()
+		local windUp, hold, strike, hitTime = 0.5, 0.25, 4 / 30, 9 / 30
+		local function speed(elapsed: number): number
+			return ClipSpeed.swing(elapsed, windUp, hold, strike, hitTime)
+		end
+		local raised = hitTime - strike
+		assert(near(speed(0) * (windUp - strike), raised), "expected to reach the pose")
+		assert(speed(windUp - strike + 0.01) == 0 and speed(windUp + hold - strike - 0.01) == 0, "expected a hold")
+		assert(speed(windUp + hold - strike) == 1, "expected the strike")
+		assert(near(raised + strike, hitTime), "expected the hit at the end")
+	end,
+	["swing: no hold goes straight from the rise to the strike"] = function()
+		assert(ClipSpeed.swing(0.37, 0.5, 0, 4 / 30, 9 / 30) == 1, "expected the strike")
 	end,
 	["run: follows the speed and the length of the legs"] = function()
 		assert(near(ClipSpeed.run(16, 2, RUN), 1.25), "expected the reference rate")

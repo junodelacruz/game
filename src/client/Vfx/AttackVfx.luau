@@ -12,23 +12,27 @@ local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local Config = require(ReplicatedStorage.Shared.Config.AttackVfx)
 local DustConfig = require(ReplicatedStorage.Shared.Config.Dust)
 local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
-local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
 local AttackAnimation = require(script.Parent.Parent.Attack.AttackAnimation)
 local TargetWatch = require(script.Parent.Parent.Attack.TargetWatch)
 local AttackSound = require(script.Parent.AttackSound)
 local DustVfx = require(script.Parent.DustVfx)
 local GlintView = require(script.Parent.GlintView)
+local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local HitShape = require(script.Parent.HitShape)
 local HitView = require(script.Parent.HitView)
 local SlashView = require(script.Parent.SlashView)
-local SwingTiming = require(script.Parent.SwingTiming)
 
 local AttackVfx = {}
 
-local attackOf: { [string]: number } = {} -- the combo step of each clip
+local attackOf: { [string]: number } = {} -- the combo step of each clip, enemies' own clips included
 for attack, hit in AttackConfig.combo.hits do
 	attackOf[hit.clip] = attack
+end
+for _, definition in EnemyRegistry.definitions do
+	for _, attack in definition.attacks do
+		attackOf[attack.clip] = attack.effect
+	end
 end
 
 -- The latest swing of each player's character. A hit is matched to one of them, because the server does not say who made
@@ -123,9 +127,9 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 end
 
 -- Returns the function that cuts it short
-local function slash(root: BasePart, attack: number, speed: number): () -> ()
+local function slash(root: BasePart, attack: number): () -> ()
 	local stopSound = AttackSound.swing(root, attack)
-	local stopSlash = if isNear(root.Position) then SlashView.play(root, attack, speed) else nil
+	local stopSlash = if isNear(root.Position) then SlashView.play(root, attack) else nil
 	return function()
 		stopSound()
 		if stopSlash then
@@ -158,19 +162,13 @@ local function watchCharacter(character: Model)
 		end,
 		[Config.startMarker] = function(attack)
 			latest[root] = { attack = attack, at = os.clock(), frozen = false }
-			slash(root, attack, 1)
+			slash(root, attack)
 		end,
 	})
 end
 
 -- The slash and swing sound of an enemy. Returns the function that ends them, also in the middle of a swing.
-local function watchEnemy(model: Instance, root: BasePart): (() -> ())?
-	local id = model:GetAttribute(EnemyConfig.typeAttribute)
-	local definition = if type(id) == "string" then EnemyRegistry.get(id) else nil
-	if not definition then
-		return nil
-	end
-	local speed = SwingTiming.speedToHit(definition.animations.attack.hitTime, definition.attack.windUp)
+local function watchEnemy(model: Instance, root: BasePart): () -> ()
 	local stopWatching: (() -> ())? = nil
 	local stopSlash: (() -> ())? = nil
 	-- In a thread of its own, because these can arrive after the root part
@@ -180,7 +178,7 @@ local function watchEnemy(model: Instance, root: BasePart): (() -> ())?
 		stopWatching = watchAttacks(animator, nil, {
 			[Config.startMarker] = function(attack)
 				enemySwings[root] = { attack = attack, at = os.clock() }
-				stopSlash = slash(root, attack, speed)
+				stopSlash = slash(root, attack)
 			end,
 		})
 	end)

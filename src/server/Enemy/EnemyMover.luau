@@ -171,6 +171,36 @@ function EnemyMover.goTo(mover: Mover, goal: Vector3, now: number)
 	end
 end
 
+-- Moves it by a short flat offset at once, for a lunge. It stays where it is at a wall or past a ledge, and follows
+-- the ground up and down.
+function EnemyMover.slide(mover: Mover, offset: Vector3)
+	if offset.Magnitude < 0.01 then
+		return
+	end
+	local from = mover.root.Position
+	local direct = Config.direct
+	local params = RaycastParams.new()
+	params.ExcludeInstances = LineOfSight.findFighters()
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+	local size = Vector3.new(direct.width, direct.height, 0.1)
+	-- Half the body's width ahead, so that it stops before it is inside the wall
+	local reach = offset + offset.Unit * (direct.width / 2)
+	if
+		Workspace:Raycast(from, reach, params)
+		or Workspace:Blockcast(CFrame.lookAt(from, from + offset), size, offset, params)
+	then
+		return
+	end
+	local height = standingHeight(mover)
+	local ground = Workspace:Raycast(from + offset, Vector3.new(0, -(height + direct.maxDrop), 0), params)
+	if not ground then
+		return
+	end
+	local rise = ground.Position.Y + height - (from.Y + offset.Y)
+	mover.root.CFrame += offset + Vector3.new(0, rise, 0)
+end
+
 function EnemyMover.stop(mover: Mover)
 	dropPath(mover)
 	halt(mover)

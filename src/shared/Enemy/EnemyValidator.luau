@@ -5,8 +5,8 @@
 local EnemyValidator = {}
 
 type Check = (value: unknown) -> boolean
-type Rule = { check: Check, expected: string }
--- Each field has a rule, or a shape of its own when it is a table
+type Rule = { check: Check, expected: string, optional: boolean? }
+-- Each field has a rule, or a shape of its own when it is a table, or { list = shape } for a list of them
 type Shape = { [string]: any }
 
 local function isNumber(value: unknown): boolean
@@ -45,6 +45,26 @@ local ASSET: Rule = {
 	expected = 'an asset id like "rbxassetid://123"',
 }
 
+local BOOLEAN: Rule = {
+	check = function(value)
+		return type(value) == "boolean"
+	end,
+	expected = "true or false",
+}
+local OPTIONAL_ASSET: Rule = { check = ASSET.check, expected = ASSET.expected, optional = true }
+
+local ATTACK: Shape = {
+	clip = ASSET,
+	effect = POSITIVE,
+	hitTime = POSITIVE,
+	windUp = POSITIVE,
+	recovery = NOT_NEGATIVE,
+	damage = POSITIVE,
+	hit = { range = POSITIVE, halfAngle = HALF_ANGLE, maxHeight = POSITIVE },
+	lunge = NOT_NEGATIVE,
+	flinchable = BOOLEAN,
+}
+
 local DEFINITION: Shape = {
 	id = TEXT,
 	maxHealth = POSITIVE,
@@ -52,23 +72,34 @@ local DEFINITION: Shape = {
 	leashDistance = POSITIVE,
 	respawnDelay = POSITIVE,
 	sight = { range = POSITIVE, halfAngle = HALF_ANGLE, closeRange = NOT_NEGATIVE },
-	attack = {
+	swing = {
 		startDistance = POSITIVE,
-		hit = { range = POSITIVE, halfAngle = HALF_ANGLE, maxHeight = POSITIVE },
-		windUp = POSITIVE,
-		duration = POSITIVE,
-		pause = NOT_NEGATIVE,
-		damage = POSITIVE,
+		holdMax = NOT_NEGATIVE,
+		pause = { min = NOT_NEGATIVE, max = NOT_NEGATIVE },
+		lockTime = POSITIVE,
+		lungeTime = POSITIVE,
+		strikeTime = POSITIVE,
+		stopDistance = NOT_NEGATIVE,
 	},
-	animations = { idle = ASSET, run = ASSET, attack = { clip = ASSET, hitTime = POSITIVE } },
+	attacks = { list = ATTACK },
+	flinch = { duration = POSITIVE, immunity = NOT_NEGATIVE },
+	animations = { idle = ASSET, run = ASSET, flinch = OPTIONAL_ASSET },
 }
 
 -- The first of each pair must not be larger than the second
 local LIMITS = {
 	{ "sight.closeRange", "sight.range" },
 	{ "sight.range", "leashDistance" }, -- or it would notice players it gives up on at once
-	{ "attack.startDistance", "attack.hit.range" }, -- or it would swing at players it cannot reach
-	{ "attack.windUp", "attack.duration" },
+	{ "swing.pause.min", "swing.pause.max" },
+	{ "swing.strikeTime", "swing.lockTime" }, -- or it would still turn while the blade moves
+	{ "swing.lockTime", "swing.lungeTime" },
+}
+
+-- The same, between a shared value and each attack's
+local ATTACK_LIMITS = {
+	{ "swing.startDistance", "hit.range" }, -- or it would swing at players it cannot reach
+	{ "swing.lungeTime", "windUp" },
+	{ "swing.strikeTime", "hitTime" },
 }
 
 local function sortedKeys(value: { [any]: any }): { any }
@@ -86,6 +117,8 @@ local function isRule(rule: any): boolean
 	return type(rule.check) == "function"
 end
 
+local checkList: (value: { [any]: any }, shape: Shape, name: string, where: string, errors: { string }) -> ()
+
 -- path is where value is in the definition, such as "attack.", and "" at the top
 local function checkShape(value: { [any]: any }, shape: Shape, path: string, where: string, errors: { string })
 	for _, key in sortedKeys(value) do
@@ -97,20 +130,37 @@ local function checkShape(value: { [any]: any }, shape: Shape, path: string, whe
 	for _, key in sortedKeys(shape) do
 		local field, rule = value[key], shape[key]
 		if field == nil then
-			table.insert(errors, `{where}: missing "{path}{key}"`)
+			if not rule.optional then
+				table.insert(errors, `{where}: missing "{path}{key}"`)
+			end
 		elseif isRule(rule) then
 			if not rule.check(field) then
 				table.insert(errors, `{where}: "{path}{key}" must be {rule.expected}`)
 			end
 		elseif type(field) ~= "table" then
 			table.insert(errors, `{where}: "{path}{key}" must be a table`)
+		elseif rule.list then
+			checkList(field, rule.list, `{path}{key}`, where, errors)
 		else
 			checkShape(field, rule, `{path}{key}.`, where, errors)
 		end
 	end
 end
 
--- The number at a path such as "attack.windUp", or nil if there is none
+function checkList(value: { [any]: any }, shape: Shape, name: string, where: string, errors: { string })
+	if #value == 0 then
+		table.insert(errors, `{where}: "{name}" must not be empty`)
+	end
+	for index, item in value do
+		if type(item) ~= "table" then
+			table.insert(errors, `{where}: "{name}[{index}]" must be a table`)
+		else
+			checkShape(item, shape, `{name}[{index}].`, where, errors)
+		end
+	end
+end
+
+-- The number at a path such as "swing.lockTime", or nil if there is none
 local function numberAt(definition: { [any]: any }, path: string): number?
 	local value: any = definition
 	for key in string.gmatch(path, "[^.]+") do
@@ -127,6 +177,18 @@ local function checkLimits(definition: { [any]: any }, where: string, errors: { 
 		local low, high = numberAt(definition, limit[1]), numberAt(definition, limit[2])
 		if low and high and low > high then
 			table.insert(errors, `{where}: "{limit[1]}" must not be more than "{limit[2]}"`)
+		end
+	end
+	if type(definition.attacks) ~= "table" then
+		return
+	end
+	for index, attack in definition.attacks do
+		for _, limit in ATTACK_LIMITS do
+			local low = numberAt(definition, limit[1])
+			local high = if type(attack) == "table" then numberAt(attack, limit[2]) else nil
+			if low and high and low > high then
+				table.insert(errors, `{where}: "{limit[1]}" must not be more than "attacks[{index}].{limit[2]}"`)
+			end
 		end
 	end
 end

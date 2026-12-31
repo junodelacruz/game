@@ -6,13 +6,32 @@ local SETTINGS = {
 	leashDistance = 60,
 	respawnDelay = 10,
 	sight = { range = 35, halfAngle = 60, closeRange = 10 },
-	attack = {
+	swing = {
 		startDistance = 6,
-		hit = { range = 7, halfAngle = 50, maxHeight = 4 },
-		windUp = 0.6,
-		duration = 1.1,
-		pause = 1,
+		holdMax = 0,
+		pause = { min = 1, max = 1 },
+		lockTime = 0.2,
+		lungeTime = 0.3,
+		strikeTime = 0.1,
+		stopDistance = 4,
 	},
+	attacks = {
+		{
+			windUp = 0.6,
+			recovery = 0.5,
+			hit = { range = 7, halfAngle = 50, maxHeight = 4 },
+			lunge = 8,
+			flinchable = true,
+		},
+		{
+			windUp = 0.6,
+			recovery = 0.5,
+			hit = { range = 7, halfAngle = 30, maxHeight = 4 },
+			lunge = 10,
+			flinchable = false,
+		},
+	},
+	flinch = { duration = 0.3, immunity = 2 },
 }
 local HOME = { arrivalRadius = 2, returnTimeout = 15 }
 
@@ -25,6 +44,9 @@ end
 
 local function look(now: number, players: { Player }, homeDistance: number?, hidden: boolean?): EnemyState.View
 	return {
+		random = function()
+			return 0
+		end,
 		now = now,
 		homeDistance = homeDistance or 0,
 		facingX = 0,
@@ -106,19 +128,27 @@ return {
 	["swing: lands once, at the end of the wind-up"] = function()
 		local state = swinging()
 		local early, earlyHits = update(state, 10.59, { ahead(1, 5) })
-		assert(early == state and #earlyHits == 0, "too early")
+		assert(not (early.swing :: any).landed and #earlyHits == 0, "too early")
 		local landed, hits = update(state, 10.6, { ahead(1, 5) })
 		assert(#hits == 1 and hits[1] == 1, "expected a hit")
 		local after, again = update(landed, 10.7, { ahead(1, 5) })
 		assert(after == landed and #again == 0, "must not land twice")
 	end,
-	["swing: misses a target that stepped out, and does not turn after it"] = function()
+	["swing: misses a target that got out after the aim locked"] = function()
+		local locked = update(swinging(), 10.4, { ahead(1, 5) })
 		for _, player in { ahead(1, 7.01), { id = 1, dx = 5, dy = 0, dz = 0 } } do
-			local state, hits = update(swinging(), 10.6, { player })
+			local state, hits = update(locked, 10.6, { player })
 			assert(#hits == 0, "expected a miss")
 			local swing = assert(state.swing, "expected a swing")
 			assert(swing.aimX == 0 and swing.aimZ == -1, "the aim moved")
 		end
+	end,
+	["swing: turns after its target before the aim locks"] = function()
+		local turned = update(swinging(), 10.3, { { id = 1, dx = 5, dy = 0, dz = 0 } })
+		local swing = assert(turned.swing, "expected a swing")
+		assert(swing.aimX == 1 and swing.aimZ == 0, "expected it to turn")
+		local _, hits = update(turned, 10.6, { { id = 1, dx = 5, dy = 0, dz = 0 } })
+		assert(#hits == 1, "expected a hit")
 	end,
 	["swing: hits everybody in reach"] = function()
 		local _, hits = update(swinging(), 10.6, { ahead(1, 5), ahead(2, 7), ahead(3, 8) })
@@ -162,7 +192,7 @@ return {
 		assert((state.swing :: any).startedAt == 10, "expected the same swing")
 	end,
 	["return: ignores players until it is home, then is idle at full health"] = function()
-		local state = update(EnemyState.damage(chasing(), 40, 1), 1, {}, 30)
+		local state = update(EnemyState.damage(chasing(), 40, 0.5, SETTINGS), 1, {}, 30)
 		assert(state.health == 60, "expected to still be hurt")
 		assert(update(state, 3, { ahead(1, 3) }, 2.01) == state, "expected to walk on")
 		local home = update(state, 4, { ahead(1, 3) }, 2)
@@ -178,16 +208,16 @@ return {
 		assert(update(state, 12, { ahead(1, 5) }) == state, "too soon")
 		expectMode(update(state, 12.2, { ahead(1, 5) }), "swing")
 	end,
-	["damage: lowers health and changes nothing else"] = function()
+	["damage: lowers health and changes nothing else in a locked swing"] = function()
 		local before = swinging()
-		local state = EnemyState.damage(before, 30, 10.2)
+		local state = EnemyState.damage(before, 30, 10.4, SETTINGS)
 		assert(state.health == 70 and before.health == 100, "wrong health")
 		assert(state.mode == "swing" and state.swing == before.swing and state.target == 1, "expected the same swing")
 	end,
 	["damage: nothing, less than nothing and NaN do nothing"] = function()
 		local state = chasing()
 		for _, amount in { 0, -5, 0 / 0 } do
-			assert(EnemyState.damage(state, amount, 1) == state, `damaged by {amount}`)
+			assert(EnemyState.damage(state, amount, 1, SETTINGS) == state, `damaged by {amount}`)
 		end
 	end,
 	["return: after the time limit it is put at home"] = function()
@@ -202,14 +232,14 @@ return {
 	["teleportsHome: not when it walked there, nor for a respawn"] = function()
 		local state = returning()
 		assert(not EnemyState.teleportsHome(state, update(state, 5, {}, 2), 2, HOME), "it walked")
-		local defeated = EnemyState.damage(chasing(), 100, 1)
+		local defeated = EnemyState.damage(chasing(), 100, 1, SETTINGS)
 		local respawned = EnemyState.respawn(defeated, 11, SETTINGS)
 		assert(not EnemyState.teleportsHome(defeated, respawned, 30, HOME), "it respawned")
 	end,
 	["damage: none on the way home"] = function()
 		local state = returning()
-		assert(EnemyState.damage(state, 1000, 2) == state, "expected no damage")
-		assert(EnemyState.damage(update(state, 3, {}, 0), 40, 4).health == 60, "expected damage once home")
+		assert(EnemyState.damage(state, 1000, 2, SETTINGS) == state, "expected no damage")
+		assert(EnemyState.damage(update(state, 3, {}, 0), 40, 4, SETTINGS).health == 60, "expected damage once home")
 	end,
 	["defeat: takes a lost body from any mode, once"] = function()
 		for _, state in { EnemyState.new(SETTINGS), chasing(), swinging(), returning() } do
@@ -234,21 +264,21 @@ return {
 		expectAction(chasing(), look(1, { ahead(1, 6) }, 0, true), "chase")
 	end,
 	["defeat: at 0 health, and only once"] = function()
-		local state = EnemyState.damage(chasing(), 99, 5)
-		expectMode(state, "chase")
-		state = EnemyState.damage(state, 20, 5)
+		local state = EnemyState.damage(chasing(), 99, 5, SETTINGS)
+		expectMode(state, "flinch")
+		state = EnemyState.damage(state, 20, 5, SETTINGS)
 		expectMode(state, "defeated")
 		assert(state.health == 0 and state.target == nil, "expected no health and no target")
-		assert(EnemyState.damage(state, 20, 6) == state, "expected no more damage")
+		assert(EnemyState.damage(state, 20, 6, SETTINGS) == state, "expected no more damage")
 	end,
 	["defeat: cancels a swing"] = function()
-		local state = EnemyState.damage(swinging(), 100, 10.5)
+		local state = EnemyState.damage(swinging(), 100, 10.5, SETTINGS)
 		assert(state.swing == nil, "expected no swing")
 		local after, hits = update(state, 10.6, { ahead(1, 5) })
 		assert(after == state and #hits == 0, "expected no hit")
 	end,
 	["respawn: after the delay, as new"] = function()
-		local state = EnemyState.damage(swinging(), 100, 20)
+		local state = EnemyState.damage(swinging(), 100, 20, SETTINGS)
 		assert(EnemyState.respawn(state, 29.99, SETTINGS) == state, "too soon")
 		local fresh = EnemyState.respawn(state, 30, SETTINGS)
 		expectMode(fresh, "idle")
@@ -261,7 +291,7 @@ return {
 	["isVisible: a defeated enemy stays for a moment"] = function()
 		local state = chasing()
 		assert(EnemyState.isVisible(state, 100, 1), "alive")
-		state = EnemyState.damage(state, 100, 20)
+		state = EnemyState.damage(state, 100, 20, SETTINGS)
 		assert(EnemyState.isVisible(state, 20.99, 1), "just defeated")
 		assert(not EnemyState.isVisible(state, 21, 1), "expected it to be gone")
 	end,
@@ -275,12 +305,48 @@ return {
 		expectChange(state, swinging(), nil, nil)
 		expectChange(state, update(state, 1, { ahead(2, 20) }), 1, 2)
 		expectChange(state, returning(), 1, nil)
-		expectChange(state, EnemyState.damage(state, 100, 1), 1, nil)
+		expectChange(state, EnemyState.damage(state, 100, 1, SETTINGS), 1, nil)
+	end,
+	["flinch: a hit stops a light swing before its aim locks, then it goes on"] = function()
+		local state = EnemyState.damage(swinging(), 30, 10.39, SETTINGS)
+		expectMode(state, "flinch")
+		assert(state.swing == nil and state.target == 1 and state.health == 70, "wrong state")
+		local same, hits = update(state, 10.6, { ahead(1, 5) })
+		assert(same == state and #hits == 0, "expected to stand still")
+		expectMode(update(state, 10.7, { ahead(1, 5) }), "chase")
+	end,
+	["flinch: not once the aim has locked, nor a heavy swing"] = function()
+		local locked = EnemyState.damage(swinging(), 30, 10.41, SETTINGS)
+		expectMode(locked, "swing")
+		local view = look(10, { ahead(1, 5) })
+		view.random = function()
+			return 0.9
+		end
+		local heavy = EnemyState.update(chasing(), view, SETTINGS, HOME)
+		assert((heavy.swing :: any).attack == 2, "expected the heavy attack")
+		expectMode(EnemyState.damage(heavy, 30, 10.1, SETTINGS), "swing")
+	end,
+	["flinch: not again until it has been over for a while"] = function()
+		local state = EnemyState.damage(chasing(), 10, 5, SETTINGS)
+		state = update(state, 5.3, { ahead(1, 20) })
+		expectMode(state, "chase")
+		expectMode(EnemyState.damage(state, 10, 7.29, SETTINGS), "chase")
+		expectMode(EnemyState.damage(state, 10, 7.31, SETTINGS), "flinch")
+	end,
+	["flinch: an unaware enemy at home goes back to standing, still hurt"] = function()
+		local state = EnemyState.damage(EnemyState.new(SETTINGS), 10, 1, SETTINGS)
+		state = update(state, 1.3, {})
+		expectMode(state, "idle")
+		assert(state.health == 90, "must not heal")
+	end,
+	["action: a flinching enemy faces its target"] = function()
+		local state = EnemyState.damage(chasing(), 10, 5, SETTINGS)
+		assert(EnemyState.action(state, look(5, { ahead(1, 20) }), SETTINGS) == "face", "expected to face")
 	end,
 	["two enemies on one player do not affect each other"] = function()
 		local players = { ahead(1, 5) }
 		local first, second = swinging(), swinging()
-		first = EnemyState.damage(first, 100, 10.5)
+		first = EnemyState.damage(first, 100, 10.5, SETTINGS)
 		local after, hits = update(second, 10.6, players)
 		assert(first.target == nil and after.target == 1, "expected only the second to keep its target")
 		assert(#hits == 1 and after.health == 100, "expected the second to hit, unhurt")
