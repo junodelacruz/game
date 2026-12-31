@@ -1,5 +1,5 @@
 --!strict
--- Plays the sounds of attacks where they happen. Every client plays them itself, with the effects.
+-- Plays the sounds of attacks and rolls where they happen. Every client plays them itself, with the effects.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -56,6 +56,7 @@ end
 
 local swings: { Sound } = {}
 local hits: { Sound } = {}
+local rolls: { Sound } = {}
 
 local function nothing() end
 
@@ -102,10 +103,15 @@ function AttackSound.hit(target: BasePart, attack: number)
 	play(hits[attack], target)
 end
 
+function AttackSound.roll(root: BasePart)
+	play(rolls[1], root)
+end
+
 function AttackSound.start()
 	folder.Parent = SoundService
 	swings = build(Config.swings)
 	hits = build(Config.hits)
+	rolls = build(Config.rolls)
 end
 
 return AttackSound

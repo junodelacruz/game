@@ -30,6 +30,12 @@ return {
 		{ foot = "RightFoot", scale = 1.5 },
 	},
 
+	-- The foot that kicks up dust at each marker of the roll, and how hard
+	dodge = {
+		TakeOff = { foot = "LeftFoot", scale = 1 },
+		Land = { foot = "RightFoot", scale = 1.4 },
+	},
+
 	-- The layers; see Mist. tint is how much of the ground's own color a layer takes.
 	kick = { -- a running step
 		texture = SMOKE,

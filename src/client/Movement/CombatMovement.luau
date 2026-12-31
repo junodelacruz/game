@@ -15,6 +15,7 @@ local CombatMovement = {}
 local enabled = false
 local locked = false -- an attack holds the character still
 local moveAction: InputAction? = nil
+local rollDirection: Vector3? = nil -- a roll moves the character this way, whatever is pressed
 
 local function getHumanoid(): Humanoid?
 	local character = Players.LocalPlayer.Character
@@ -24,6 +25,10 @@ end
 local function update()
 	local humanoid = getHumanoid()
 	if not enabled or not moveAction or not humanoid then
+		return
+	end
+	if rollDirection then
+		humanoid:Move(rollDirection)
 		return
 	end
 	local input = if locked then Vector2.zero else moveAction:GetState() :: Vector2
@@ -52,6 +57,17 @@ end
 -- Whether a movement key is held, also while locked
 function CombatMovement.isMoving(): boolean
 	return moveAction ~= nil and (moveAction:GetState() :: Vector2).Magnitude > 0
+end
+
+-- World x and z the movement keys point to, also while locked; zero with none held
+function CombatMovement.getDirection(): (number, number)
+	local input = if moveAction then moveAction:GetState() :: Vector2 else Vector2.zero
+	return CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
+end
+
+-- Nil gives movement back to the keys
+function CombatMovement.setRoll(direction: Vector3?)
+	rollDirection = direction
 end
 
 -- WASD is ignored while locked. The attack's own step still moves the character.

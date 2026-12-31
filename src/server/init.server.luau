@@ -11,6 +11,10 @@ local CombatModeService = require(script.CombatMode.CombatModeService)
 
 CombatModeService.start()
 
+local DodgeService = require(script.Dodge.DodgeService)
+
+DodgeService.start()
+
 local AttackService = require(script.Attack.AttackService)
 
 AttackService.start()

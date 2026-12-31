@@ -75,17 +75,24 @@ local function checkSteps(character: Model)
 	end
 end
 
--- Where an attack of the combo puts its foot down
-function DustVfx.plant(root: BasePart, attack: number)
-	local plant = Config.plants[attack]
+-- A burst where a foot is planted, thrown forward
+function DustVfx.burst(root: BasePart, plant: { foot: string, scale: number })
 	local character = root.Parent
-	local foot = plant and character and character:FindFirstChild(plant.foot)
+	local foot = character and character:FindFirstChild(plant.foot)
 	if not foot or not foot:IsA("BasePart") or not isNear(root.Position) then
 		return
 	end
 	local ground, color = findGround(character :: Model, foot)
 	if ground then
 		Mist.burst(ground + Vector3.yAxis * 0.15, root.CFrame.LookVector, Config.burst, plant.scale, color)
+	end
+end
+
+-- Where an attack of the combo puts its foot down
+function DustVfx.plant(root: BasePart, attack: number)
+	local plant = Config.plants[attack]
+	if plant then
+		DustVfx.burst(root, plant)
 	end
 end
 

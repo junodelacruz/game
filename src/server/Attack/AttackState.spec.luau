@@ -24,6 +24,14 @@ local function swingStep(state: AttackState.State): number
 end
 
 return {
+	["a cancelled swing cannot land, and the combo restarts"] = function()
+		local state = attack(AttackState.new(), 10, 1)
+		local swing = assert(state.swing, "expected a swing")
+		local cancelled = AttackState.cancel(state)
+		local _, landed = AttackState.land(cancelled, swing, true)
+		assert(not landed, "the hit must be lost")
+		assert(swingStep(attack(cancelled, 10.1, 1)) == 1, "expected step 1 at once")
+	end,
 	["starts a swing"] = function()
 		assert(swingStep(attack(AttackState.new(), 10, 1)) == 1, "expected step 1")
 	end,

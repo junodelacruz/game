@@ -25,6 +25,11 @@ function AttackState.respawn(state: State): State
 	return table.freeze({ last = state.last })
 end
 
+-- A roll drops the pending hit and starts the combo again
+function AttackState.cancel(_state: State): State
+	return AttackState.new()
+end
+
 -- A client's attack request. ready is whether the player may attack at all, and step is the attack of the combo the
 -- client asked for: anything it can send, where nothing means the first.
 -- The caller waits that step's hitTime, then calls land with the new state's swing.
