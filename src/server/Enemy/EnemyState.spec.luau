@@ -203,7 +203,8 @@ return {
 		local state = returning()
 		assert(not EnemyState.teleportsHome(state, update(state, 5, {}, 2), 2, HOME), "it walked")
 		local defeated = EnemyState.damage(chasing(), 100, 1)
-		assert(not EnemyState.teleportsHome(defeated, update(defeated, 11, {}, 30), 30, HOME), "it respawned")
+		local respawned = EnemyState.respawn(defeated, 11, SETTINGS)
+		assert(not EnemyState.teleportsHome(defeated, respawned, 30, HOME), "it respawned")
 	end,
 	["damage: none on the way home"] = function()
 		local state = returning()
@@ -216,7 +217,7 @@ return {
 			expectMode(defeated, "defeated")
 			assert(defeated.target == nil and defeated.swing == nil and defeated.health == 0, "expected nothing left")
 			assert(EnemyState.defeat(defeated, 25) == defeated, "must not put off the respawn")
-			expectMode(update(defeated, 30, {}), "idle")
+			expectMode(EnemyState.respawn(defeated, 30, SETTINGS), "idle")
 		end
 	end,
 	["action: what the body does in each mode"] = function()
@@ -248,10 +249,14 @@ return {
 	end,
 	["respawn: after the delay, as new"] = function()
 		local state = EnemyState.damage(swinging(), 100, 20)
-		assert(update(state, 29.99, { ahead(1, 5) }) == state, "too soon")
-		local fresh = update(state, 30, { ahead(1, 5) })
+		assert(EnemyState.respawn(state, 29.99, SETTINGS) == state, "too soon")
+		local fresh = EnemyState.respawn(state, 30, SETTINGS)
 		expectMode(fresh, "idle")
 		assert(fresh.health == 100 and fresh.nextSwingAt == nil and fresh.defeatedAt == nil, "expected a fresh state")
+	end,
+	["respawn: does nothing to a living enemy"] = function()
+		local state = chasing()
+		assert(EnemyState.respawn(state, 100, SETTINGS) == state, "expected the same table")
 	end,
 	["isVisible: a defeated enemy stays for a moment"] = function()
 		local state = chasing()

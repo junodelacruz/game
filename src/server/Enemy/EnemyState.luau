@@ -123,12 +123,9 @@ local function updateSwing(
 	return make({ mode = "swing", health = state.health, target = target, swing = updated }), hits
 end
 
--- Brings the enemy up to date. Also returns the players its swing hits now, each to be damaged once.
+-- Brings a living enemy up to date. Also returns the players its swing hits now, each to be damaged once.
 function EnemyState.update(state: State, view: View, settings: Settings, home: Home): (State, { TargetId })
-	if state.defeatedAt then
-		if view.now >= state.defeatedAt + settings.respawnDelay then
-			return EnemyState.new(settings), NOBODY
-		end
+	if state.mode == "defeated" then
 		return state, NOBODY
 	end
 	if state.returningSince then
@@ -156,6 +153,14 @@ function EnemyState.update(state: State, view: View, settings: Settings, home: H
 		return state, NOBODY
 	end
 	return chaseOrReturn(state, id, state.nextSwingAt, view.now), NOBODY
+end
+
+-- A defeated enemy is as new once its delay is over
+function EnemyState.respawn(state: State, now: number, settings: Settings): State
+	if state.defeatedAt and now >= state.defeatedAt + settings.respawnDelay then
+		return EnemyState.new(settings)
+	end
+	return state
 end
 
 -- What the body has to do now. view is the one the state was updated with.
