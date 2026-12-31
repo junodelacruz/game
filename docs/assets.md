@@ -20,11 +20,6 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Enemy swing animation, `enemy_swing_1` (`109847993873548`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy swing animation, `enemy_swing_2` (`138234817161006`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy swing animation, `enemy_swing_4` (`108133055352364`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Guard raise animation, `guard_raise` (`97105515105512`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Guard hold animation, `guard_hold` (`100964534980572`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Parry animation, `parry` (`70882801489713`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Block hit animation, `block_hit` (`94524339611509`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Guard break animation, `guard_break` (`122177827456041`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword attack while running animation (`99156996817801`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Back pedal animation (`90968580238427`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Strafe left animation (`73673895499017`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
@@ -34,6 +29,11 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Run stop animation (`117199390174125`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword run start animation (`131929114208138`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword run stop animation (`92777421797526`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Guard raise animation, `guard_raise` (`97105515105512`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Guard hold animation, `guard_hold` (`100964534980572`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Parry animation, `parry` (`70882801489713`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Block hit animation, `block_hit` (`94524339611509`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Guard break animation, `guard_break` (`122177827456041`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Animation rig (`rig_working.blend` in the `blender-animation` skill) | Official Roblox rig, imported into Blender | Downloaded from Roblox | Publicly shared by Roblox | junodelacruz | 2026-12-26 |
 | Starter sword model (`StarterSword.fbx` and its palette) | Original, made in Blender from concept art | `assets/sword/build_sword.py` | Original | junodelacruz | 2026-12-26 |
 | Recordings `starninjas-sword-*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: 20 Sword Sound Effects by StarNinjas | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 | junodelacruz | 2026-12-30 |
