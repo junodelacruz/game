@@ -26,7 +26,7 @@ return {
 
 	-- One sound for the whole roll, timed to its clip
 	rolls = {
-		assets = { "" },
+		assets = { "rbxassetid://134545042884286" },
 		volume = 0.4,
 	},
 
