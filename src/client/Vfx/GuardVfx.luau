@@ -16,6 +16,8 @@ local GuardVfx = {}
 local shown: { [Instance]: { outcome: string, at: number } } = setmetatable({}, { __mode = "k" }) :: any
 local REPEAT_WITHIN = 1 -- seconds; the answer is later than the blade by the server's wait and two trips
 
+local defended: ((outcome: string) -> ())? = nil
+
 local function show(defender: Model?, attacker: BasePart?, outcome: string)
 	local root = defender and defender:FindFirstChild("HumanoidRootPart")
 	local feedback = (Config.feedback :: any)[outcome]
@@ -28,6 +30,9 @@ local function show(defender: Model?, attacker: BasePart?, outcome: string)
 	if feedback.shake and defender == Players.LocalPlayer.Character then
 		CameraShake.play(feedback.shake)
 	end
+	if defended and defender == Players.LocalPlayer.Character then
+		defended(outcome)
+	end
 end
 
 local function onResult(defender: Model?, attacker: BasePart?, outcome: string)
@@ -38,6 +43,11 @@ local function onResult(defender: Model?, attacker: BasePart?, outcome: string)
 		end
 	end
 	show(defender, attacker, outcome)
+end
+
+-- Calls callback with the outcome whenever this screen shows a blow that the local character's guard met
+function GuardVfx.onDefended(callback: (outcome: string) -> ())
+	defended = callback
 end
 
 -- Shows a block or parry of the local character's before the server says so; see GuardPredict

@@ -32,4 +32,10 @@ function GuardLogic.shouldLower(held: boolean, elapsed: number, minHold: number,
 	return not canGuard or (not held and elapsed >= minHold)
 end
 
+-- Whether a block or parry clip may start, or go on: the guard is up, or it has come down and nothing else has taken
+-- the body. The clips key the legs too, so they must not play on a moving character.
+function GuardLogic.keepsReaction(guarding: boolean, busy: boolean, moving: boolean): boolean
+	return guarding or (not busy and not moving)
+end
+
 return GuardLogic

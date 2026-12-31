@@ -44,11 +44,16 @@ return {
 		brokenColor = { 220, 80, 60 },
 	},
 
-	-- A draft pose until the guard clip of issue #115 is published: the third attack's clip, held just after its hit
-	pose = {
-		clip = "rbxassetid://74925344728958",
-		time = 11 / 30, -- where in the clip it stops
-		priority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe, below the roll
+	-- One-handed clips (issue #150), published under A6 Atelier. raise, block and parry end in the pose that hold loops,
+	-- and every clip keys the whole body, which is why the character must stand still while they play.
+	clips = {
+		raise = "rbxassetid://97105515105512", -- 0.2 s, the sword up by 0.13 s, well inside parryWindow
+		hold = "rbxassetid://100964534980572", -- 1.6 s, loops
+		parry = "rbxassetid://70882801489713", -- 0.53 s, starts as the blade is parried
+		block = "rbxassetid://94524339611509", -- 0.3 s, starts as the blade is blocked
+		broken = "rbxassetid://122177827456041", -- 0.8 s, as long as meter.breakStagger
+		holdPriority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe
+		overPriority = "Action3", -- the other four, over the hold
 		fadeInTime = 0.05,
 		fadeOutTime = 0.12,
 	},

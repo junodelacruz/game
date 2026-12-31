@@ -17,7 +17,7 @@ the swing and leaves the enemy open (issue #86).
 - `GuardBar` (client): the temporary bar, until the HUD (#77).
 - `GuardPredict` (client): shows a block or parry of your own as the blade arrives, without waiting for the server.
 - `GuardInput` (client): the key and telling the server. `GuardLogic` (with tests) says when the guard may be up.
-- `GuardAnimation` (client): the pose. `GuardVfx` (client): the flash, sound and shake of a blocked or parried hit.
+- `GuardAnimation` (client): the clips. `GuardVfx` (client): the flash, sound and shake of a blocked or parried hit.
 
 ### Rules
 - It needs combat mode, the sword in the hand, a living character on the ground and not typing.
@@ -70,10 +70,21 @@ A late press must still reach the server within that wait: on a one-way delay up
 counts. The prediction can be wrong where the server refused the guard or the enemy was not quite in reach; the damage
 then shows that it went through.
 
-### The pose
-A draft until the clips of issue #115 are published: the third attack's clip, stopped just after its hit (`pose` in
-the config). To use a guard clip, set `pose.clip` to its id and `pose.time` to the frame to hold. `AttackVfx` ignores
-tracks played at speed 0, so the pose draws no slash.
+### Animations
+One-handed clips (issue #150), ids in `clips` in the config. Every one keys the whole body and the sword.
+
+| Clip | Length | When it plays |
+| --- | --- | --- |
+| `guard_raise` | 0.2 s | The guard goes up; the sword is up by 0.13 s |
+| `guard_hold` | 1.6 s, loops | While it is up, under the raise from the start |
+| `block_hit` | 0.3 s | As your screen shows a blocked blow |
+| `parry` | 0.53 s | As your screen shows a parried blow |
+| `guard_break` | 0.8 s | The guard breaks, for as long as the stagger |
+
+- There is no version over the run: a guarding or staggered character stands still. If guarding ever allows moving,
+  the clips need upper-body versions.
+- A block or parry clip plays on after a tap lowers the guard. Moving, attacking or rolling cuts it.
+- Other players see them through Roblox's animation replication. Only the character's own client starts them.
 
 ## Remotes
 In `ReplicatedStorage.GuardRemotes`, created by the server.
@@ -88,5 +99,4 @@ The meter reaches its owner as the player attributes `GuardMeter` and `GuardBrok
 ## Known limits
 - The server takes the client's word that a press is new. An exploiter could time presses with a script, but cannot
   parry more often than `rearmTime` allows.
-- Other players may see the clip's first frame instead of the held pose. Check this before player fights.
 - Touch and gamepad players cannot guard yet.
