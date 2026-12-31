@@ -1,5 +1,5 @@
 --!strict
--- Stars circling the head of every stunned player and enemy, for as long as the server's attribute on the model says.
+-- A star circling the head of every stunned player and enemy, for as long as the server's attribute on the model says.
 -- Built in code and reused, like GuardSparkView. StunStarsShape has the shapes over time.
 
 local CollectionService = game:GetService("CollectionService")
@@ -19,8 +19,15 @@ local StunStarsView = {}
 local SPIKES = 5
 
 type Strip = BeamStrip.Strip
-type Star = { backdrop: { Strip }, form: { Strip }, core: { Strip }, trail: Strip, speck: { Strip } }
-type Effect = { anchor: Part, stars: { Star }, light: PointLight }
+type Effect = {
+	anchor: Part,
+	backdrop: { Strip },
+	form: { Strip },
+	core: { Strip },
+	trail: Strip,
+	trailBackdrop: Strip,
+	light: PointLight,
+}
 
 local free: { Effect } = {}
 local showing: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -35,22 +42,21 @@ end
 
 local function build(): Effect
 	local anchor = BeamStrip.newAnchor("StunStars") -- faces the camera
-	local stars = {}
-	for index = 1, Config.stars do
-		stars[index] = {
-			backdrop = strips(anchor, Config.backdrop.look, SPIKES),
-			form = strips(anchor, Config.form.look, SPIKES),
-			core = strips(anchor, Config.core.look, 2),
-			trail = BeamStrip.new(anchor, Config.trail.look, 4, 2, true),
-			speck = strips(anchor, Config.specks.look, 2),
-		}
-	end
 	local light = Instance.new("PointLight")
 	light.Color = Config.light.color
 	light.Range = Config.light.range
 	light.Shadows = false
 	light.Parent = anchor
-	return { anchor = anchor, stars = stars, light = light }
+	local pieces = Config.trail.pieces
+	return {
+		anchor = anchor,
+		backdrop = strips(anchor, Config.backdrop.look, SPIKES),
+		form = strips(anchor, Config.form.look, SPIKES),
+		core = strips(anchor, Config.core.look, 2),
+		trail = BeamStrip.new(anchor, Config.trail.look, pieces, 2, true),
+		trailBackdrop = BeamStrip.new(anchor, Config.trail.backdrop, pieces, 2, true),
+		light = light,
+	}
 end
 
 -- A straight piece in the anchor's plane, from middle out along angle, with a width at each end
@@ -88,58 +94,55 @@ local function cross(made: { Strip }, middle: Vector3, turned: number, size: num
 end
 
 local function hideAll(effect: Effect)
-	for _, star in effect.stars do
-		for _, group in { star.backdrop, star.form, star.core, star.speck } do
-			for _, strip in group do
-				BeamStrip.hide(strip)
-			end
+	for _, group in { effect.backdrop, effect.form, effect.core, { effect.trail, effect.trailBackdrop } } do
+		for _, strip in group do
+			BeamStrip.hide(strip)
 		end
-		BeamStrip.hide(star.trail)
 	end
 	effect.light.Enabled = false
 end
 
-local function draw(effect: Effect, centre: Vector3, elapsed: number, size: number, torn: number)
+-- The line behind the star, which wears away from its far end as the star breaks apart
+local function drawTrail(strip: Strip, onCircle: (angle: number) -> Vector3, angle: number, span: number, width: number)
+	local pieces = #strip.beams
+	local widths = table.create(pieces + 1)
+	for step = 0, pieces do
+		local behind = angle - span * (1 - step / pieces)
+		local point = onCircle(behind)
+		local tangent = (onCircle(behind + 0.05) - point).Unit
+		-- Seen end on, the circle's way has no side of its own in the anchor's plane
+		local side = tangent:Cross(Vector3.zAxis)
+		side = if side.Magnitude > 0.01 then side.Unit else Vector3.yAxis
+		strip.points[step + 1].CFrame = CFrame.fromMatrix(point, tangent, side)
+		widths[step + 1] = width * step / pieces
+	end
+	BeamStrip.draw(strip, widths)
+end
+
+local function draw(effect: Effect, centre: Vector3, camera: Vector3, elapsed: number, size: number, torn: number)
 	local frame = effect.anchor.CFrame
-	local function onCircle(angle: number, lift: number): Vector3
-		local at = centre + Vector3.new(math.cos(angle) * Config.radius, lift, math.sin(angle) * Config.radius)
-		return frame:PointToObjectSpace(at)
+	local flat = (camera - centre) * Vector3.new(1, 0, 1)
+	local towards = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	local side = Vector3.new(0, 1, 0):Cross(towards)
+	local tilt = math.rad(Config.tilt)
+	local function onCircle(angle: number): Vector3
+		local x, y, z = StunStarsShape.orbit(angle, Config.radius, tilt)
+		return frame:PointToObjectSpace(centre + side * x + Vector3.yAxis * y + towards * z)
 	end
-	for index, star in effect.stars do
-		local angle = StunStarsShape.angle(index, Config.stars, elapsed, Config.turns)
-		local lift = math.sin(angle) * Config.bob
-		local middle = onCircle(angle, lift)
-		local turned = math.pi / 2 + math.rad(Config.spin) * elapsed + index
-		local form, backdrop, core = Config.form, Config.backdrop, Config.core
-		local wide = backdrop.scale
-		spikes(star.backdrop, middle, turned, form.size * size * wide, form.width * size * wide, torn)
-		spikes(star.form, middle, turned, form.size * size, form.width * size, torn)
-		cross(star.core, middle, turned, core.size * size * (1 - torn), core.width * size * (1 - torn))
 
-		local trail = star.trail
-		local pieces = #trail.beams
-		local widths = table.create(pieces + 1)
-		-- It wears away from its far end as the stars break apart
-		local span = math.rad(Config.trail.span) * (1 - torn)
-		for step = 0, pieces do
-			local behind = angle - span * (1 - step / pieces)
-			local point = onCircle(behind, math.sin(behind) * Config.bob)
-			local nextPoint = onCircle(behind + 0.05, math.sin(behind + 0.05) * Config.bob)
-			local tangent = (nextPoint - point).Unit
-			-- Seen end on, the circle's way has no side of its own in the anchor's plane
-			local side = tangent:Cross(Vector3.zAxis)
-			side = if side.Magnitude > 0.01 then side.Unit else Vector3.yAxis
-			trail.points[step + 1].CFrame = CFrame.fromMatrix(point, tangent, side)
-			widths[step + 1] = Config.trail.width * size * step / pieces
-		end
-		BeamStrip.draw(trail, widths)
+	local angle = StunStarsShape.angle(elapsed, Config.turns)
+	local middle = onCircle(angle)
+	local turned = math.pi / 2 + math.rad(Config.spin) * elapsed
+	local form, core, trail = Config.form, Config.core, Config.trail
+	local wide = Config.backdrop.scale
+	spikes(effect.backdrop, middle, turned, form.size * size * wide, form.width * size * wide, torn)
+	spikes(effect.form, middle, turned, form.size * size, form.width * size, torn)
+	cross(effect.core, middle, turned, core.size * size * (1 - torn), core.width * size * (1 - torn))
 
-		local specks = Config.specks
-		local shine = StunStarsShape.twinkle(index, elapsed, specks.twinkles) * size
-		local between = angle + math.pi / Config.stars
-		local speckLift = (if index % 2 == 0 then 1 else -1) * specks.scatter
-		cross(star.speck, onCircle(between, speckLift), 0, specks.size * shine, specks.width * shine)
-	end
+	local span = math.rad(trail.span) * (1 - torn)
+	drawTrail(effect.trail, onCircle, angle, span, trail.width * size)
+	drawTrail(effect.trailBackdrop, onCircle, angle, span, trail.width * size * trail.backdropScale)
+
 	effect.light.Brightness = Config.light.brightness * size
 	effect.light.Enabled = true
 end
@@ -166,7 +169,7 @@ local function show(model: Model)
 	showing[model] = true
 	local effect = table.remove(free) or build()
 
-	-- The end is read every frame, so that a longer stun on top of this one carries the same stars on
+	-- The end is read every frame, so that a longer stun on top of this one carries the same star on
 	EffectLoop.add(function(elapsed)
 		local head = headOf(model)
 		local left = secondsLeft(model)
@@ -186,7 +189,7 @@ local function show(model: Model)
 		effect.anchor.CFrame = CFrame.lookAt(centre, camera.CFrame.Position)
 		effect.anchor.Parent = Workspace
 		local size, torn = StunStarsShape.life(elapsed, left, Config.growTime, Config.tearTime)
-		draw(effect, centre, elapsed, size, torn)
+		draw(effect, centre, camera.CFrame.Position, elapsed, size, torn)
 		return true
 	end)
 end
