@@ -21,6 +21,7 @@ Studio owns the world: models, terrain, lighting, UI layout.
 ## Issues
 - Every feature or bug has a GitHub issue: check for it before starting; if missing, create one with a description and type, priority and area labels (docs/WORKFLOW.md section 13)
 - The PR description has "Closes #<number>" for each issue it completes; never close by hand an issue whose work has not merged
+- Merge only after a Studio playtest on the branch and only if it completes the issue; sub sessions never merge (docs/WORKFLOW.md section 7)
 
 ## Working style
 - Developers are learning: explain why, keep changes small and scoped

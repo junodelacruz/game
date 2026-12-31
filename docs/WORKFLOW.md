@@ -124,7 +124,7 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 6. Work in small steps; playtest often
 7. Run StyLua, Selene and the tests (`lune run tests/run`) before committing
 8. Commit with a clear message; push the branch
-9. Open a pull request with `Closes #<number>` in the description; wait for CI to pass, then the other developer reviews. Merging closes the issue.
+9. Open a pull request with `Closes #<number>` in the description; wait for CI to pass, then the other developer reviews. Merging closes the issue. **Merge only when it does** (see section 7, Merging).
 10. After merging: open **Dev**, `git checkout main && git pull`, `rojo serve`, connect, verify, save
 11. Save or publish any Studio work before closing
 
@@ -140,6 +140,31 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 - Never commit secrets (API keys, webhook URLs). Use Roblox secrets or keep them out of the repo.
 - Never force-push to `main`.
 - `main` is protected: changes arrive only through pull requests, and the CI `check` job must pass before merging.
+
+### Merging
+`main` is always a working copy of the game.
+
+- Work on a feature branch in its own worktree, never on `main`.
+- A change to the game is merged only after it has been **tested in Studio** on its branch: a playtest that drives the
+  feature with input (by hand or input automation), with no new errors. Passing unit tests and CI is not enough.
+- A pull request is merged only if merging **completes its issue**. Partial work (placeholder animations, a part that
+  still needs approval or testing) stays an open pull request, or becomes a smaller issue of its own that this one
+  completes.
+- Sub sessions and subagents never merge. They open the pull request and report how to test it; whoever tested it in
+  Studio merges.
+- Docs-only and tooling changes need CI and review, not a playtest.
+
+**Testing a branch before it is merged.** Rojo serves the main folder, so put the branch's files there for the test,
+with the main folder clean and nobody else playtesting:
+
+```sh
+git fetch
+git restore --source=origin/<branch> --staged --worktree -- src assets   # Studio now runs the branch
+# playtest
+git restore --source=HEAD --staged --worktree -- src assets              # back to main
+```
+
+The branch must be up to date with `main` first, or the test also undoes newer work.
 
 ---
 
@@ -160,7 +185,7 @@ One session may coordinate while others do the work.
 - Pick work from GitHub Issues. Each sub session takes one issue, in its own worktree and branch.
 - Give each a self-contained brief: issue number, files to read, what done looks like. It does not see the orchestrator's chat.
 - Run sessions in parallel only if they won't edit the same files. Only one at a time syncs or playtests in a given Studio place.
-- Check a session's result before reporting it done. Archive finished sessions; keep those waiting on an answer.
+- A sub session never merges. Check its result, test it in Studio, then merge (section 7, Merging). Archive finished sessions; keep those waiting on an answer.
 - Record lasting decisions in `docs/decisions.md` or the issue, so later sessions find them.
 
 ### Model choice
