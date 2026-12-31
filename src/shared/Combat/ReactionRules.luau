@@ -24,25 +24,12 @@ function ReactionRules.direction(
 	return if side < 0 then "left" else "right"
 end
 
-function ReactionRules.pick(damage: number, heavyDamage: number, direction: Direction): Reaction
-	return if damage >= heavyDamage then "stagger" else direction
-end
-
--- The reaction of an enemy that lost damage health, or nil. It shows a flinch when it flinches. A heavy blow also
--- staggers it to the eye while it cannot be flinched, but not over a swing, whose wind-up must stay readable.
-function ReactionRules.enemy(
-	damage: number,
-	heavyDamage: number,
-	flinched: boolean,
-	swinging: boolean,
-	direction: Direction
-): Reaction?
-	if flinched then
-		return ReactionRules.pick(damage, heavyDamage, direction)
-	elseif damage >= heavyDamage and not swinging then
+-- The reaction of an enemy that lost health, or nil. A stun shows the stagger, a flinch the side the blow came from.
+function ReactionRules.enemy(stunned: boolean, flinched: boolean, direction: Direction): Reaction?
+	if stunned then
 		return "stagger"
 	end
-	return nil
+	return if flinched then direction else nil
 end
 
 return ReactionRules

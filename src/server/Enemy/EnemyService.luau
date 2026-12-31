@@ -16,6 +16,7 @@ local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
 local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
 local ReactionRules = require(ReplicatedStorage.Shared.Combat.ReactionRules)
+local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
@@ -290,8 +291,9 @@ local function hideBody(enemy: Enemy)
 	end
 end
 
--- Shows how a hit from attackerRoot, which took the health from before, landed on the body
-local function react(enemy: Enemy, before: EnemyState.State, amount: number, attackerRoot: BasePart)
+-- Shows how a hit from attackerRoot, which took the health from before, landed on the body. stunned is whether it
+-- stunned it just now.
+local function react(enemy: Enemy, before: EnemyState.State, stunned: boolean, attackerRoot: BasePart)
 	local body, state = enemy.body, enemy.state
 	if not body or state.mode == "defeated" or state.health == before.health then
 		return
@@ -300,15 +302,10 @@ local function react(enemy: Enemy, before: EnemyState.State, amount: number, att
 	local lookX, lookZ = AimMath.horizontal(facing.X, facing.Z)
 	local direction =
 		ReactionRules.direction(lookX or 0, lookZ or -1, offset.X, offset.Z, ReactionConfig.frontHalfAngle)
-	local reaction = ReactionRules.enemy(
-		amount,
-		ReactionConfig.enemy.heavyDamage,
-		state.mode == "flinch" and before.mode ~= "flinch",
-		state.mode == "swing",
-		direction
-	)
+	local reaction = ReactionRules.enemy(stunned, state.mode == "flinch" and before.mode ~= "flinch", direction)
 	if reaction then
-		EnemyBody.react(body, reaction)
+		local speed = if reaction == "stagger" then ReactionConfig.staggerLength / StunConfig.heavyHit else 1
+		EnemyBody.react(body, reaction, speed)
 	end
 end
 
@@ -316,7 +313,7 @@ end
 local function showHit(hit: PendingHit)
 	local direction = ReactionRules.direction(hit.lookX, hit.lookZ, hit.toX, hit.toZ, ReactionConfig.frontHalfAngle)
 	local config = ReactionConfig.player
-	hit.player:SetAttribute(config.clipAttribute, ReactionRules.pick(hit.damage, config.heavyDamage, direction))
+	hit.player:SetAttribute(config.clipAttribute, direction)
 	hit.player:SetAttribute(config.timeAttribute, Workspace:GetServerTimeNow())
 end
 
@@ -340,13 +337,25 @@ local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacke
 		local at = root.Position
 		state = EnemyState.alert(state, attacker.UserId, { x = at.X, y = at.Y, z = at.Z }, Config.detection)
 	end
+	local stunned = false
+	if not outcome and state.health < previous.health and amount >= ReactionConfig.enemy.heavyDamage then
+		local after = EnemyState.stun(state, os.clock(), StunConfig.heavyHit, StunConfig.immunity, enemy.definition)
+		stunned = after ~= state
+		state = after
+	end
 	apply(enemy, state)
 	if root then
-		react(enemy, previous, amount, root) -- nothing if the guard stopped it
+		react(enemy, previous, stunned, root) -- nothing if the guard stopped it
+	end
+	if stunned and enemy.body == body then
+		GuardService.show(body.model, root, StunConfig.outcome)
 	end
 	if outcome and rules and enemy.body == body then
 		EnemyBody.playGuard(body, outcome, rules.breakStagger)
 		GuardService.show(body.model, root, if outcome == "break" then "broken" else outcome)
+		if outcome == "break" then
+			GuardService.show(body.model, root, StunConfig.outcome)
+		end
 		if outcome == "parry" then
 			GuardService.stagger(attacker, GuardConfig.enemyParry.stagger)
 		end
@@ -452,7 +461,11 @@ local function act(
 	if action ~= "circle" then
 		enemy.wayX, enemy.wayZ = 0, 0
 	end
-	if action == "circle" and target then
+	if action == "stunned" then
+		-- It neither walks nor turns after its target
+		local facing = body.root.CFrame.LookVector
+		EnemyBody.standFacing(body, facing.X, facing.Z)
+	elseif action == "circle" and target then
 		circle(enemy, body, view, target, deltaTime)
 	elseif action == "chase" and target then
 		-- With a detection meter it only knows where it last saw or heard them
@@ -554,6 +567,7 @@ local function judgeHits(now: number)
 				if body and hit.enemy.state.mode == "flinch" then
 					local speed = ReactionConfig.enemy.parriedLength / GuardConfig.parryStagger
 					EnemyBody.react(body, "parried", speed)
+					GuardService.show(body.model, hit.attacker, StunConfig.outcome)
 				end
 			end
 		elseif verdict == "wait" then
@@ -562,7 +576,11 @@ local function judgeHits(now: number)
 			-- The humanoid from that moment, so a hit never carries over to a new life
 			hit.humanoid.Health = math.max(0, hit.humanoid.Health - hit.damage)
 			if hit.humanoid.Health > 0 then
-				showHit(hit)
+				local heavy = hit.damage >= ReactionConfig.player.heavyDamage
+				-- A stun shows the stagger by itself; without one it is a flinch
+				if not (heavy and GuardService.stunByHit(hit.player)) then
+					showHit(hit)
+				end
 			end
 		end
 	end

@@ -29,7 +29,7 @@ Server checks are unchanged: see the remotes in [attack.md](attack.md#remotes) a
 | `charge` | holding the attack button, see [attack.md](attack.md#charged-slash) | no | yes | yes | no |
 | `roll` | the dodge roll | no | no | no | no |
 | `guard` | [guarding](guard.md) | yes | yes | no | no |
-| `stagger` | a [broken guard](guard.md#guard-break), which first stops what is under way | no | no | no | no |
+| `stagger` | a [stun](hit-reactions.md#stun): a broken guard, a parried blow or a heavy hit, which first stops what is under way | no | no | no | no |
 
 The released slash is an attack like any other, with its own wind-up, strike and recovery. A guard key held since
 before the charge does not give it up; only a new press does.

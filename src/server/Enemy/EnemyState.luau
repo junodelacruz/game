@@ -9,6 +9,7 @@
 -- that loses its target goes to search before it returns.
 local Detection = require("./Detection")
 local EnemyGuard = require("./EnemyGuard")
+local StunRules = require("../Combat/StunRules")
 local EnemySwing = require("./EnemySwing")
 local Footwork = require("./Footwork")
 local Perception = require("./Perception")
@@ -37,6 +38,7 @@ export type State = {
 	nextSwingAt: number?, -- no swing starts before this
 	flinchUntil: number?, -- set exactly while flinching
 	flinchImmuneUntil: number?, -- no flinch starts before this
+	stunUntil: number?, -- when the latest stun ends; while flinching until then it can do nothing
 	openUntil: number?, -- until then a hit brings a counter; set as a swing ends, only with swing.counter
 	punished: boolean?, -- it was hit while open, so its next swing is the counter
 	returningSince: number?, -- set exactly while returning
@@ -55,8 +57,20 @@ export type State = {
 
 -- What the body does: stand at home, go to the target, stand and face the target, face the swing's aim, go home.
 -- A flinching body faces its target too. With a detection meter it also turns to what it noticed (watch), goes there
--- (goSee) and looks around (look). Fighting, it can also stand behind its guard and circle its target.
-export type Action = "stand" | "chase" | "face" | "swing" | "home" | "watch" | "goSee" | "look" | "guard" | "circle"
+-- (goSee) and looks around (look). Fighting, it can also stand behind its guard and circle its target. Stunned, it
+-- neither moves nor turns.
+export type Action =
+	"stunned"
+	| "stand"
+	| "chase"
+	| "face"
+	| "swing"
+	| "home"
+	| "watch"
+	| "goSee"
+	| "look"
+	| "guard"
+	| "circle"
 
 -- An enemy type; see shared/Enemy/Types
 export type Settings = {
@@ -143,6 +157,7 @@ local function chaseOrReturn(state: State, target: TargetId?, nextSwingAt: numbe
 		target = target,
 		nextSwingAt = nextSwingAt,
 		flinchImmuneUntil = state.flinchImmuneUntil,
+		stunUntil = state.stunUntil,
 		returningSince = if target then nil else now,
 		meter = if target then state.meter else nil,
 		lastSeen = if target then state.lastSeen else nil,
@@ -322,6 +337,7 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 			target = id,
 			swing = swing,
 			flinchImmuneUntil = state.flinchImmuneUntil,
+			stunUntil = state.stunUntil,
 			meter = state.meter,
 			lastSeen = state.lastSeen,
 			guard = state.guard,
@@ -394,6 +410,7 @@ local function calmDown(state: State, now: number): State
 		health = state.health,
 		nextSwingAt = state.nextSwingAt,
 		flinchImmuneUntil = state.flinchImmuneUntil,
+		stunUntil = state.stunUntil,
 		returningSince = now,
 		wary = true,
 		guard = state.guard,
@@ -449,6 +466,7 @@ local function updateUnalerted(state: State, view: View, settings: Settings, hom
 			target = seen.id,
 			nextSwingAt = state.nextSwingAt,
 			flinchImmuneUntil = state.flinchImmuneUntil,
+			stunUntil = state.stunUntil,
 			meter = 1,
 			lastSeen = pointOf(view, seen),
 			guard = state.guard,
@@ -561,7 +579,7 @@ function EnemyState.action(state: State, view: View, settings: Settings): Action
 	elseif state.mode == "return" then
 		return "home"
 	elseif state.mode == "flinch" then
-		return "face"
+		return if StunRules.isStunned(state.stunUntil, view.now) then "stunned" else "face"
 	elseif state.mode == "suspicious" then
 		return "watch"
 	elseif state.mode == "investigate" or state.mode == "search" then
@@ -665,10 +683,32 @@ function EnemyState.parried(state: State, now: number, duration: number): State
 	staggered.swing = nil
 	staggered.openUntil, staggered.punished = nil, nil
 	-- Left open: no guard until the stagger is over
-	staggered.guardFrom = now + duration
-	staggered.flinchUntil = now + duration
-	staggered.flinchImmuneUntil = math.max(now + duration, state.flinchImmuneUntil or 0)
+	staggered.stunUntil = StunRules.earned(state.stunUntil, now, duration)
+	staggered.guardFrom = staggered.stunUntil
+	staggered.flinchUntil = staggered.stunUntil
+	staggered.flinchImmuneUntil = math.max(staggered.stunUntil :: number, state.flinchImmuneUntil or 0)
 	return make(staggered)
+end
+
+-- A heavy blow has reached it: it stands stunned for duration. Not during a swing the blow did not stop, whose wind-up
+-- must stay readable, nor during a stun or within immunity of one.
+function EnemyState.stun(state: State, now: number, duration: number, immunity: number, settings: Settings): State
+	if state.mode == "defeated" or (state.mode == "return" and not state.wary) or state.swing then
+		return state
+	end
+	local untilTime = StunRules.heavy(state.stunUntil, now, duration, immunity)
+	if not untilTime then
+		return state
+	end
+	local stunned = table.clone(state)
+	stunned.mode = "flinch"
+	stunned.stunUntil, stunned.flinchUntil, stunned.guardFrom = untilTime, untilTime, untilTime
+	stunned.flinchImmuneUntil = math.max(untilTime, state.flinchImmuneUntil or 0)
+	stunned.returningSince, stunned.wary = nil, nil
+	if settings.guard and state.guard then
+		stunned.guard = EnemyGuard.lower(state.guard, now, settings.guard)
+	end
+	return make(stunned)
 end
 
 -- Its target, id, swings at it from dx, dz away: perhaps it raises its guard. Not while it swings, not during the
@@ -739,6 +779,7 @@ function EnemyState.struck(
 	if outcome == "break" then
 		after.mode = "flinch"
 		after.flinchUntil = now + rules.breakStagger
+		after.stunUntil = after.flinchUntil
 		after.flinchImmuneUntil = math.max(now + rules.breakStagger, state.flinchImmuneUntil or 0)
 		after.guardFrom = after.flinchUntil
 		after.openUntil, after.punished = nil, nil

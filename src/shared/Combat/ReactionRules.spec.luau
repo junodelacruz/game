@@ -25,18 +25,12 @@ return {
 		assert(ReactionRules.direction(1, 0, 0, 5, 45) == "right", "expected right")
 		assert(ReactionRules.direction(1, 0, 5, 0, 45) == "front", "expected front")
 	end,
-	["pick: a heavy blow staggers from any side"] = function()
-		assert(ReactionRules.pick(30, 25, "left") == "stagger", "expected a stagger")
-		assert(ReactionRules.pick(25, 25, "front") == "stagger", "expected a stagger at the limit")
-		assert(ReactionRules.pick(20, 25, "left") == "left", "expected the side")
+	["enemy: a stun shows the stagger from any side"] = function()
+		assert(ReactionRules.enemy(true, true, "right") == "stagger", "expected a stagger")
+		assert(ReactionRules.enemy(true, false, "front") == "stagger", "expected a stagger without a flinch")
 	end,
-	["enemy: a flinch shows the side or the stagger"] = function()
-		assert(ReactionRules.enemy(20, 35, true, false, "right") == "right", "expected the side")
-		assert(ReactionRules.enemy(50, 35, true, false, "right") == "stagger", "expected a stagger")
-	end,
-	["enemy: without a flinch only a heavy blow outside a swing shows"] = function()
-		assert(ReactionRules.enemy(20, 35, false, false, "front") == nil, "expected nothing")
-		assert(ReactionRules.enemy(35, 35, false, false, "front") == "stagger", "expected a stagger")
-		assert(ReactionRules.enemy(35, 35, false, true, "front") == nil, "expected nothing over a swing")
+	["enemy: without a stun only a flinch shows"] = function()
+		assert(ReactionRules.enemy(false, true, "right") == "right", "expected the side")
+		assert(ReactionRules.enemy(false, false, "front") == nil, "expected nothing")
 	end,
 }

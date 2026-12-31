@@ -57,6 +57,7 @@ end
 local swings: { Sound } = {}
 local hits: { Sound } = {}
 local rolls: { Sound } = {}
+local stuns: { Sound } = {} -- only the variants that have an asset
 -- By outcome, only the variants that have an asset
 local guards: { [string]: { Sound } } = {}
 
@@ -119,6 +120,13 @@ function AttackSound.guard(root: BasePart, outcome: string): boolean
 	return true
 end
 
+-- Plays one of the stun variants, if any has an asset yet
+function AttackSound.stun(root: BasePart)
+	if #stuns > 0 then
+		play(stuns[math.random(#stuns)], root)
+	end
+end
+
 local function buildVariants(settings: { assets: { string }, volume: number }): { Sound }
 	local variants: { Sound } = {}
 	for _, sound in build(settings) do
@@ -134,6 +142,7 @@ function AttackSound.start()
 	swings = build(Config.swings)
 	hits = build(Config.hits)
 	rolls = build(Config.rolls)
+	stuns = buildVariants(Config.stuns)
 	guards = { block = buildVariants(Config.blocks), parry = buildVariants(Config.parries) }
 end
 

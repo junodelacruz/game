@@ -1,5 +1,5 @@
 --!strict
--- The local character's flinch or stagger when the server says a blow got through. Roblox shows it to other players.
+-- The local character's flinch when the server says a blow got through. Roblox shows it to other players.
 -- See docs/systems/hit-reactions.md.
 
 local Players = game:GetService("Players")
@@ -21,7 +21,7 @@ local function watchCharacter(character: Model)
 		character.AncestryChanged:Wait()
 	end
 	tracks, playing = {}, nil
-	for _, name in { "front", "left", "right", "stagger" } do
+	for _, name in { "front", "left", "right" } do
 		local animation = Instance.new("Animation")
 		animation.AnimationId = (Config.player :: any)[name]
 		local track = animator:LoadAnimation(animation)
@@ -32,7 +32,7 @@ end
 
 local function play(name: unknown)
 	local track = if type(name) == "string" then tracks[name] else nil
-	-- A broken guard has a stagger of its own
+	-- A stun has its stagger clip; see GuardInput
 	if not track or CombatActions.isStaggered() then
 		return
 	end

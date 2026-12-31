@@ -41,6 +41,13 @@ return {
 		volume = 1,
 	},
 
+	-- A player or an enemy is stunned: a low thump and a whoosh, one variant at random. Built by
+	-- assets/sounds/stun/build_stun_sounds.py; silent until one is approved and uploaded
+	stuns = {
+		assets = { "" },
+		volume = 1,
+	},
+
 	fullVolumeDistance = 15, -- from the camera; it follows the character from about this far
 	maxDistance = 120, -- silent from here on
 
