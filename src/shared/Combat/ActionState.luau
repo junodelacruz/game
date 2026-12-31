@@ -84,6 +84,10 @@ function ActionState.startRoll(state: State, duration: number, now: number): Sta
 	return with({ kind = "roll", startedAt = now, endsAt = now + duration }, state.press)
 end
 
+function ActionState.startStagger(state: State, duration: number, now: number): State
+	return with({ kind = "stagger", startedAt = now, endsAt = now + duration }, state.press)
+end
+
 -- Guarding has no end of its own; finish lowers it
 function ActionState.startGuard(state: State, now: number): State
 	return with({ kind = "guard", startedAt = now, endsAt = math.huge }, state.press)

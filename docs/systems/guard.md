@@ -11,7 +11,10 @@ the swing and leaves the enemy open (issue #86).
 
 ## How it works
 - `GuardRules` (shared, with tests): when the guard was up, and whether a hit is parried, blocked or goes through.
-- `GuardService` (server): takes requests, checks them and judges hits.
+- `GuardMeter` (shared, with tests): how long the guard can be held, and when it breaks.
+- `GuardService` (server): takes requests, checks them, judges hits and owns the meter. `Stagger` (server) says who is
+  staggered, so attacks and rolls can be refused.
+- `GuardBar` (client): the temporary bar, until the HUD (#77).
 - `GuardPredict` (client): shows a block or parry of your own as the blade arrives, without waiting for the server.
 - `GuardInput` (client): the key and telling the server. `GuardLogic` (with tests) says when the guard may be up.
 - `GuardAnimation` (client): the pose. `GuardVfx` (client): the flash, sound and shake of a blocked or parried hit.
@@ -28,6 +31,20 @@ the swing and leaves the enemy open (issue #86).
 - A press sooner than `rearmTime` after the last one cannot parry, so mashing does not work. Nor can a guard that a
   held key raised again by itself.
 - A tap keeps the guard up for `minHold`.
+
+### Guard break
+A guard cannot be held forever. The server keeps a meter of `meter.max` (100) for each player.
+
+| What | Effect |
+| --- | --- |
+| Holding the guard | -`holdDrain` (8) per second: empty after 12.5 s |
+| Blocking | -`blockCost` (1.5) per point of damage: a slash 22.5, the heavy thrust 45 |
+| Parrying | +`parryRestore` (25), and no cost |
+| Guard down | +`regen` (25) per second, from `regenDelay` (1 s) after it came down or took a blow |
+
+Empty, the guard breaks: the blow that emptied it is still blocked, then the character is staggered for `breakStagger`
+(0.8 s), unable to move, attack or roll, and cannot guard until `breakCooldown` (3 s) after the break. A bar above the
+dash label shows the meter while it is not full, red while broken.
 
 ### Late presses
 Guard presses use the same wait as [dodges](dodge.md#late-presses): the client sends the time of the press, the server
@@ -60,7 +77,9 @@ In `ReplicatedStorage.GuardRemotes`, created by the server.
 | Remote | Direction | Payload | Server checks |
 | ------ | --------- | ------- | ------------- |
 | `Guard` | client to server | raised (boolean), time of the press or release, whether it is a new press | finite time, clamped to the last `lateWait`; to raise: combat mode, alive, sword in hand, not rolling or mid-swing |
-| `GuardResult` | server to all | defender, attacker's root part, `"block"` or `"parry"` | none |
+| `GuardResult` | server to all | defender, attacker's root part, `"block"`, `"parry"` or `"broken"` (no attacker) | none |
+
+The meter reaches its owner as the player attributes `GuardMeter` and `GuardBrokenAt` (server clock).
 
 ## Known limits
 - The server takes the client's word that a press is new. An exploiter could time presses with a script, but cannot

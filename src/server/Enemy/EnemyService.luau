@@ -421,7 +421,7 @@ local function judgeHits(now: number)
 		end
 		local outcome = GuardService.judge(hit.player, hit.at, hit.lookX, hit.lookZ, hit.toX, hit.toZ)
 		if outcome then
-			GuardService.report(hit.player, hit.attacker, outcome)
+			GuardService.report(hit.player, hit.attacker, outcome, hit.damage)
 			if outcome == "parry" and enemies[hit.enemy] then
 				apply(hit.enemy, EnemyState.parried(hit.enemy.state, now, GuardConfig.parryStagger))
 			end

@@ -15,7 +15,7 @@ return {
 		charge = { attack = false, dodge = true, guard = true, move = false },
 		roll = { attack = false, dodge = false, guard = false, move = false },
 		guard = { attack = true, dodge = true, guard = false, move = false },
-		-- Not used yet
+		-- A broken guard
 		stagger = { attack = false, dodge = false, guard = false, move = false },
 	},
 

@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Dodge)
 local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
 local DodgeRules = require(ReplicatedStorage.Shared.Dodge.DodgeRules)
+local Stagger = require(script.Parent.Parent.Guard.Stagger)
 
 local DodgeService = {}
 
@@ -32,6 +33,7 @@ local function onDodge(player: Player, claimed: unknown)
 	if
 		not inCombat
 		or not isAlive(player)
+		or Stagger.isStaggered(player)
 		or not DodgeRules.canStart(startedAt[player], pressedAt, Config.cooldown, Config.cooldownSlack)
 	then
 		return
