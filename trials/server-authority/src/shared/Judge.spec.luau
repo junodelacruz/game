@@ -19,4 +19,9 @@ return {
 	["ignores a press that arrives after the wait"] = function()
 		assert(not Judge.capped(10.2, 9.95, 10, 0.25, 0.15), "too late")
 	end,
+	["the cap lets a cheater dodge just after the hit"] = function()
+		-- Pressed 0.14 s after the hit, with a claim of having pressed earlier: this is the price of the cap in PvP
+		assert(Judge.capped(10.14, 9.95, 10, 0.25, 0.15), "believed")
+		assert(not Judge.capped(10.16, 9.95, 10, 0.25, 0.15), "but not past the cap")
+	end,
 }
