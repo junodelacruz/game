@@ -60,9 +60,8 @@ return {
 		-- Held this long after a swing started, it becomes a charge. Longer than a tap, and shorter than the first
 		-- SlashStart (6 frames) and every hitTime, with time left for the request to reach the server.
 		holdTime = 0.17,
-		fullTime = 1, -- from the press to full damage; holding longer adds nothing
-		minDamage = 25, -- let go at once
-		maxDamage = 50, -- fully charged
+		fullTime = 1, -- from the press to a full charge
+		damage = 50, -- of a full charge; letting go sooner does a normal attack's damage (combo.hits[1])
 		-- Placeholders until the clips of issue #122 are published: the first attack's clip, held in its wind-up, and
 		-- played on from there
 		pose = { clip = "rbxassetid://85422700110408", time = 5 / 30, fadeTime = 0.1 },

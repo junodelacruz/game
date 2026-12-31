@@ -33,7 +33,8 @@ local player = Players.LocalPlayer
 local last: AttackLogic.Last? = nil -- the latest attack of the combo
 local endSwing: ((fadeTime: number?) -> ())? = nil
 local recovered = false -- moving cut the last swing short
-local holding = false -- the button has stayed down since it was last pressed
+local down = false -- the attack button
+local presses = 0 -- how many times it has been pressed, to tell one click from the next
 local run: DashRules.Run? = nil -- how far the character has run since its last attack
 local dashedAt: number? = nil -- the last dash swing; kept over death, as on the server
 
@@ -174,7 +175,7 @@ local function release(remotes: Remotes, body: Body)
 end
 
 -- Turns the swing that started at pressedAt into a charge
-local function charge(remotes: Remotes, body: Body, pressedAt: number)
+local function charge(remotes: Remotes, body: Body, pressedAt: number, swingPress: number)
 	if endSwing then
 		endSwing(Config.charge.pose.fadeTime)
 	end
@@ -193,7 +194,7 @@ local function charge(remotes: Remotes, body: Body, pressedAt: number)
 		if not body.root:IsDescendantOf(workspace) or not canAttack(body.character, body.humanoid) then
 			CombatActions.forget()
 			finish()
-		elseif not holding then
+		elseif not ChargeRules.stillHeld(down, presses, swingPress) then
 			release(remotes, body)
 		elseif not full and os.clock() - pressedAt >= Config.charge.fullTime then
 			-- A glint says that holding longer adds nothing
@@ -243,11 +244,14 @@ local function attack(remotes: Remotes): ActionState.Verdict
 	)
 	AttackAnimation.play(body.character, step, fadeInTime)
 
+	-- The latest press is the one this swing answers, also when it waited in the buffer
+	local swingPress = presses
 	follow(body, hit, now, function(elapsed)
+		local holding = ChargeRules.stillHeld(down, presses, swingPress)
 		if not ChargeRules.shouldCharge(holding, elapsed, Config.charge.holdTime, hit.hitTime) then
 			return false
 		end
-		charge(remotes, body, now)
+		charge(remotes, body, now, swingPress)
 		return true
 	end)
 
@@ -326,11 +330,12 @@ function AttackInput.start()
 	end)
 	action.Pressed:Connect(function()
 		-- Before the press, which may start the swing at once
-		holding = true
+		down = true
+		presses += 1
 		CombatActions.press("attack")
 	end)
 	action.Released:Connect(function()
-		holding = false
+		down = false
 	end)
 end
 
