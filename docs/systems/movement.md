@@ -29,6 +29,16 @@ and math, and have the tests.
   While right click is held, the running spiral follows the destination.
 - `MoveTo` is sent again before its 8-second timeout.
 
+### Starting and stopping
+A clicked run outside combat with the sword sheathed speeds up over `startTime` and brakes over the last
+`stopDistance` studs, never going past the destination (`transition` in `Config/Movement.luau`). `TransitionLogic`
+(with tests) decides.
+- The character moves on the click. A walk from standing shorter than `minDistance` has no transitions.
+- A new destination while running does not replay the start, and a farther one cancels a stop.
+- Combat or drawing the sword ends a transition at once.
+- Nothing brakes while right click is held, or on a walk another system asked for.
+- Combat movement and the thumbstick are unchanged.
+
 ### For other systems
 `ClickToMove` knows nothing about who uses these:
 
@@ -36,6 +46,7 @@ and math, and have the tests.
 | ----------------- | --- |
 | `moveTo(point, hasArrived, onDone)` | Walk without a marker. `hasArrived` is checked every frame and ends the walk early. `onDone` gets `arrived`, `failed` or `cancelled`, once |
 | `cancel()` | Stop the current walk |
+| `getWalk()` | Studs left to walk, and whether there is nothing to brake for |
 | `setClickEnabled(enabled)` | Turn right-click movement on or off |
 | `setClickClaim(claim)` | `claim(ray)` sees every right click on the world first. Returning true keeps that click, and holding it, from moving the character |
 | `groundMoveStarted` | Fires when a click starts a walk to the ground |

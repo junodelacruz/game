@@ -21,6 +21,17 @@ return {
 	holdMinChange = 1, -- ignore updates that move the destination less than this
 	holdPathInterval = 0.25, -- shortest time between path computations while held
 
+	-- The start and stop of a clicked run outside combat with the sword sheathed (issue #65)
+	transition = {
+		minDistance = 6, -- a shorter walk from standing has neither
+		startSpeed = 0.5, -- share of the normal speed on the first frame
+		startTime = 0.2, -- to reach the normal speed
+		startClipTime = 0.2, -- when the run takes over from the start clip
+		stopDistance = 4, -- braking begins this far out: about 0.3 s of skid at WalkSpeed 20
+		stopSpeed = 0.2, -- the lowest share while braking, so it gets there
+		stopShort = 1, -- the Humanoid halts about this far from where it was sent
+	},
+
 	rayLength = 1000, -- how far a click reaches from the camera
 
 	-- Pathfinding agent. Used when there is no clear straight line.

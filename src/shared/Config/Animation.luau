@@ -44,6 +44,14 @@ return {
 		bodyFadeTime = 0.4, -- the idle or run changes to or from the sword's over this long
 	},
 
+	-- Played once over the start and the end of a clicked run, with the sword sheathed and outside combat
+	runTransition = {
+		start = "rbxassetid://123784559401484", -- 0.3 s
+		stop = "rbxassetid://117199390174125", -- 0.5 s; markers SkidStart and SkidEnd
+		priority = "Movement", -- over Animate's run and idle
+		fadeTime = 0.1, -- seconds
+	},
+
 	-- studs per second; with the sword drawn, faster than this plays the run, not the idle (as in Animate)
 	swordMovingSpeed = 0.75,
 }
