@@ -3,7 +3,7 @@
 **Owner:** junodelacruz
 **Code:** `src/server/Attack/`, `src/server/Combat/`, `src/client/Attack/`, `src/shared/Attack/`
 **Config:** `src/shared/Config/Attack.luau`, `src/shared/Config/TrainingDummy.luau`,
-`src/shared/Config/Damageable.luau`
+`src/shared/Config/Damageable.luau`, `src/shared/Config/LineOfSight.luau`
 **Studio tags:** `TrainingDummy` on a Model in `Workspace`
 
 ## Purpose
@@ -19,6 +19,8 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 - `AttackService`: checks each request and, the step's `hitTime` later, damages what is inside the arc.
 - `DamageTargets`: everything attacks can damage (see [Damage targets](#damage-targets)). Its bookkeeping is in
   `TargetRegistry`, pure and with tests.
+- `LineOfSight`: `isClear(from, to)`, the check for walls between two positions. It does not know who attacks, so any
+  attack can use it. Its rules are in `LineRules`, pure and with tests.
 - `DummyState` (pure, with tests) and `DummyService`: dummy health and refilling. Each dummy is a damage target.
 - `AttackLogic` (client): the pure rules of when a click attacks, which step it is and how far the step forward has
   gone, with tests.
@@ -43,7 +45,10 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 - The hit is decided `hitTime` after the request, from where the attacker is and faces then. Sheathing or dying before
   that cancels it. Leaving combat does not.
 - The arc is flat: `range` studs and `halfAngle` degrees each side of the facing, up to `maxHeight` studs up or down,
-  measured between root parts. It hits every damage target inside.
+  measured between root parts. It hits every damage target inside that is not behind a wall.
+- A wall blocks a hit when it is on the straight line between the two root parts. Walls are terrain and parts with
+  `CanCollide` on that are not fully invisible. Water, player characters, damage targets and models tagged `Enemy`
+  never block.
 - A dummy's health is full again `refillDelay` after the last hit, or `emptyRefillDelay` after reaching 0. An empty
   dummy takes nothing more.
 
@@ -105,6 +110,9 @@ The server reads the position and facing of the character itself. Both are repli
 character's physics.
 
 ## Known limits
-- Walls do not block a hit.
+- Only the line between the root parts counts: a low wall that does not reach it does not block, and a thin pillar on
+  it does.
+- A wall built as an invisible solid part with a visible part that is not solid does not block. Neither does a part
+  parented under an invisible solid part that the line crosses. Make the visible part solid instead.
 - The client owns its character's physics, so an exploiter can move to a target or fake being in a combat area.
   This needs checks before attacks can hurt players or give rewards.
