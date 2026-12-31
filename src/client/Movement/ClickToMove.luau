@@ -16,6 +16,7 @@ local Marker = require(script.Parent.Marker)
 local MoveLogic = require(script.Parent.MoveLogic)
 local PathLogic = require(script.Parent.PathLogic)
 local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
+local SurfaceLogic = require(script.Parent.SurfaceLogic)
 local WorldQuery = require(script.Parent.WorldQuery)
 
 local ClickToMove = {}
@@ -88,14 +89,17 @@ function ClickToMove.pickRay(): Ray?
 	return camera:ViewportPointToRay(mouse.X, mouse.Y)
 end
 
--- The ground point under the mouse, or nil for sky and UI
+-- The ground point under the mouse, or nil for sky, walls and UI
 local function pickPoint(): Vector3?
 	local ray = ClickToMove.pickRay()
 	if not ray then
 		return nil
 	end
 	local result = WorldQuery.raycast(ray.Origin, ray.Direction * Config.rayLength)
-	return result and result.Position
+	if not result or not SurfaceLogic.isWalkable(result.Normal.Y, Config.maxSlope) then
+		return nil
+	end
+	return result.Position
 end
 
 local function stopRoute()
