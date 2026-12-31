@@ -14,6 +14,8 @@ local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local AttackKinds = require(ReplicatedStorage.Shared.Enemy.AttackKinds)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
+local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
+local ReactionRules = require(ReplicatedStorage.Shared.Combat.ReactionRules)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
@@ -221,9 +223,6 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	elseif before and not swing then
 		EnemyBody.endSwing(body)
 	end
-	if state.mode == "flinch" and previous.mode ~= "flinch" then
-		EnemyBody.playFlinch(body)
-	end
 end
 
 -- Carries the current swing on: the run-up, then the lunge. Returns how far it lunged.
@@ -267,6 +266,36 @@ local function hideBody(enemy: Enemy)
 	end
 end
 
+-- Shows how a hit from attackerRoot, which took the health from before, landed on the body
+local function react(enemy: Enemy, before: EnemyState.State, amount: number, attackerRoot: BasePart)
+	local body, state = enemy.body, enemy.state
+	if not body or state.mode == "defeated" or state.health == before.health then
+		return
+	end
+	local facing, offset = body.root.CFrame.LookVector, attackerRoot.Position - body.root.Position
+	local lookX, lookZ = AimMath.horizontal(facing.X, facing.Z)
+	local direction =
+		ReactionRules.direction(lookX or 0, lookZ or -1, offset.X, offset.Z, ReactionConfig.frontHalfAngle)
+	local reaction = ReactionRules.enemy(
+		amount,
+		ReactionConfig.enemy.heavyDamage,
+		state.mode == "flinch" and before.mode ~= "flinch",
+		state.mode == "swing",
+		direction
+	)
+	if reaction then
+		EnemyBody.react(body, reaction)
+	end
+end
+
+-- Tells the player's own client which hit reaction to play
+local function showHit(hit: PendingHit)
+	local direction = ReactionRules.direction(hit.lookX, hit.lookZ, hit.toX, hit.toZ, ReactionConfig.frontHalfAngle)
+	local config = ReactionConfig.player
+	hit.player:SetAttribute(config.clipAttribute, ReactionRules.pick(hit.damage, config.heavyDamage, direction))
+	hit.player:SetAttribute(config.timeAttribute, Workspace:GetServerTimeNow())
+end
+
 local function spawnBody(enemy: Enemy)
 	hideBody(enemy)
 	local body = EnemyBody.create(enemy.template, enemy.home, enemy.parent, enemy.definition)
@@ -287,6 +316,7 @@ local function spawnBody(enemy: Enemy)
 	CollectionService:AddTag(model, Config.tag)
 	showAwareness(body, enemy.state)
 	DamageTargets.register(model, function(amount, attacker)
+		local before = enemy.state
 		local state = EnemyState.damage(enemy.state, amount, os.clock(), enemy.definition)
 		local character = attacker.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -296,6 +326,9 @@ local function spawnBody(enemy: Enemy)
 			state = EnemyState.alert(state, attacker.UserId, { x = at.X, y = at.Y, z = at.Z }, Config.detection)
 		end
 		apply(enemy, state)
+		if root and root:IsA("BasePart") then
+			react(enemy, before, amount, root)
+		end
 	end)
 end
 
@@ -434,12 +467,20 @@ local function judgeHits(now: number)
 			GuardService.report(hit.player, hit.attacker, verdict, hit.damage)
 			if verdict == "parry" and enemies[hit.enemy] then
 				apply(hit.enemy, EnemyState.parried(hit.enemy.state, now, GuardConfig.parryStagger))
+				local body = hit.enemy.body
+				if body and hit.enemy.state.mode == "flinch" then
+					local speed = ReactionConfig.enemy.parriedLength / GuardConfig.parryStagger
+					EnemyBody.react(body, "parried", speed)
+				end
 			end
 		elseif verdict == "wait" then
 			table.insert(pendingHits, hit) -- a parry pressed just after the blade may still be on its way
 		elseif verdict == "hit" then
 			-- The humanoid from that moment, so a hit never carries over to a new life
 			hit.humanoid.Health = math.max(0, hit.humanoid.Health - hit.damage)
+			if hit.humanoid.Health > 0 then
+				showHit(hit)
+			end
 		end
 	end
 end

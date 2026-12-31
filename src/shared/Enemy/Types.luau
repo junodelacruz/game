@@ -68,7 +68,6 @@ export type EnemyDefinition = {
 	animations: {
 		idle: string,
 		run: string,
-		flinch: string?,
 	},
 }
 

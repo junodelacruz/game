@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimationConfig = require(ReplicatedStorage.Shared.Config.Animation)
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
+local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
 local ClipSpeed = require(ReplicatedStorage.Shared.Enemy.ClipSpeed)
@@ -25,7 +26,7 @@ export type Body = {
 	turn: AlignOrientation, -- turns it while it stands; walking turns it by itself
 	idle: AnimationTrack,
 	run: AnimationTrack,
-	flinch: AnimationTrack?,
+	reactions: { [string]: AnimationTrack }, -- the hit reaction clips, by their name in Config/Reactions
 	runSpeed: number,
 }
 
@@ -108,7 +109,6 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 
 	local clips = definition.animations
 	local animator = humanoid:FindFirstChildOfClass("Animator") :: Animator
-	local attackPriority = (Enum.AnimationPriority :: any)[Config.clips.attackPriority]
 	local body: Body = {
 		model = model,
 		humanoid = humanoid,
@@ -117,9 +117,13 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 		turn = turn,
 		idle = load(animator, clips.idle, Enum.AnimationPriority.Idle, true),
 		run = load(animator, clips.run, Enum.AnimationPriority.Movement, true),
-		flinch = if clips.flinch then load(animator, clips.flinch, attackPriority, false) else nil,
+		reactions = {},
 		runSpeed = ClipSpeed.run(definition.speed, humanoid.HipHeight, AnimationConfig.swordMove),
 	}
+	local reactionPriority = (Enum.AnimationPriority :: any)[ReactionConfig.enemy.priority]
+	for _, name in { "front", "left", "right", "stagger", "parried" } do
+		body.reactions[name] = load(animator, (ReactionConfig.enemy :: any)[name], reactionPriority, false)
+	end
 	body.idle:Play(0)
 	return body
 end
@@ -159,8 +163,17 @@ function EnemyBody.updateRun(body: Body, lungeSpeed: number?)
 	end
 end
 
+function EnemyBody.stopReaction(body: Body)
+	for _, track in body.reactions do
+		if track.IsPlaying then
+			track:Stop(ReactionConfig.fadeTime)
+		end
+	end
+end
+
 -- Says which swing has begun. Each client plays its clip from the server's clock; see the client's EnemySwingView.
 function EnemyBody.startSwing(body: Body, attack: number, windUp: number, hold: number, startedAt: number)
+	EnemyBody.stopReaction(body) -- it would hide the wind-up
 	body.model:SetAttribute(Config.swingAttackAttribute, attack)
 	body.model:SetAttribute(Config.swingHoldAttribute, hold)
 	body.model:SetAttribute(Config.swingWindUpAttribute, windUp)
@@ -171,10 +184,9 @@ function EnemyBody.endSwing(body: Body)
 	body.model:SetAttribute(Config.swingStartedAtAttribute, nil)
 end
 
-function EnemyBody.playFlinch(body: Body)
-	if body.flinch then
-		body.flinch:Play(Config.clips.attackFadeInTime)
-	end
+function EnemyBody.react(body: Body, name: string, speed: number?)
+	EnemyBody.stopReaction(body)
+	body.reactions[name]:Play(ReactionConfig.fadeTime, 1, speed or 1)
 end
 
 -- Moves a standing body forward, as far as walls and the ground allow

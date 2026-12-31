@@ -148,7 +148,7 @@ It winds up for `followUp.windUp` instead of its own time, holds up to `followUp
 ### Flinching
 A hit stops the enemy for `flinch.duration` and cancels a light swing whose aim has not locked. A heavy swing, a locked
 one and its recovery cannot be flinched. After a flinch ends, no other starts for `flinch.immunity`, so a combo cannot
-hold it still. Damage always applies.
+hold it still. Damage always applies. What it looks like is in [hit reactions](hit-reactions.md).
 
 ### Health
 The state holds the health. The body shows it as a [damage target](attack.md#damage-targets), and its Humanoid stays at
@@ -198,7 +198,7 @@ tag off before destroying it.
 3. Set `combos` to lists of the attacks' numbers, and `swing.followUp`. One attack alone is `{ { 1 } }`.
 4. Set each attack's `effect` to the combo attack whose slash and swing sound it should have.
 
-There is no flinch clip yet: set `animations.flinch` once one is published.
+Every type uses the same [hit reaction](hit-reactions.md) clips, which need the player's rig.
 
 ## Known limits
 - A player is put in combat mode only once an enemy is alerted, and can only attack in combat mode. So outside a
