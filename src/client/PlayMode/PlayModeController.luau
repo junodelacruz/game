@@ -5,6 +5,7 @@
 local UserInputService = game:GetService("UserInputService")
 
 local CameraController = require(script.Parent.Parent.Camera.CameraController)
+local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
 local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
 local NpcInteraction = require(script.Parent.Parent.Interaction.NpcInteraction)
 local ClickToMove = require(script.Parent.Parent.Movement.ClickToMove)
@@ -19,11 +20,15 @@ local clickToMove = true
 local function apply()
 	local inCombat = CombatModeClient.isInCombat()
 	local desktop = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-	-- First, because turning NPCs off can end a conversation, which changes the answer below
-	NpcInteraction.setEnabled(PlayModeLogic.decide(inCombat, inConversation, desktop).npcs)
+	-- First, because entering combat can end a conversation, which changes the answer below
+	NpcInteraction.setTalkBy(PlayModeLogic.decide(inCombat, inConversation, desktop).talkBy)
 
 	local mode = PlayModeLogic.decide(inCombat, inConversation, desktop)
 	CameraController.setMode(mode.camera)
+	-- After the switch, which saves the view. Outside combat the next fight starts fresh.
+	if not mode.combat then
+		CombatCamera.forgetView()
+	end
 	CombatMovement.setEnabled(mode.wasd)
 	-- Only on a change, because turning it off also cancels the current walk
 	if mode.clickToMove ~= clickToMove then

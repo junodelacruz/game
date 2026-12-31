@@ -9,10 +9,16 @@ export type Input = {
 	grounded: boolean,
 	seated: boolean,
 	typing: boolean,
+	talking: boolean, -- in a conversation
 }
 
 function DodgeLogic.canDodge(input: Input): boolean
-	return input.inCombat and input.alive and input.grounded and not input.seated and not input.typing
+	return input.inCombat
+		and input.alive
+		and input.grounded
+		and not input.seated
+		and not input.typing
+		and not input.talking
 end
 
 -- The flat direction of the roll, one long: where the movement keys point, or with none held where the character
