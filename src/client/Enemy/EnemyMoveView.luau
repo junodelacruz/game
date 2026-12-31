@@ -1,7 +1,8 @@
 --!strict
--- Plays each enemy's movement on this client: the sword movement graph the players use, which blends running forward,
--- back and sideways by the way the enemy moves against the way it faces. Graph parameters are set here, so nothing is
--- sent. Only with Config.Enemy.footwork; without it the server plays the plain run. See docs/systems/enemy.md.
+-- Plays each enemy's standing and moving clips on this client, the same as a player with the sword drawn: the sword idle,
+-- and the sword movement graph, which blends running forward, back and sideways by the way the enemy moves against the
+-- way it faces. Graph parameters are set here, so nothing is sent. Only with Config.Enemy.swordMovement; without it the
+-- server plays the plain run. See docs/systems/enemy.md.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,16 +15,23 @@ local SwordAnimationLogic = require(script.Parent.Parent.Animation.SwordAnimatio
 local EnemyMoveView = {}
 
 local MOVE = AnimationConfig.swordMove
+local IDLE = AnimationConfig.swordIdle
 local SMOOTH_TIME = 0.1 -- seconds over which the measured velocity settles; replicated positions arrive unevenly
 
 local watched: { [Instance]: () -> () } = {}
 
-local function follow(humanoid: Humanoid, animator: Animator, root: BasePart): () -> ()
+local function load(animator: Animator, id: string, priority: string): AnimationTrack
 	local animation = Instance.new("Animation")
-	animation.AnimationId = MOVE.id
+	animation.AnimationId = id
 	local track = animator:LoadAnimation(animation)
-	track.Priority = (Enum.AnimationPriority :: any)[MOVE.priority]
+	track.Priority = (Enum.AnimationPriority :: any)[priority]
 	track.Looped = true
+	return track
+end
+
+local function follow(humanoid: Humanoid, animator: Animator, root: BasePart): () -> ()
+	local idle = load(animator, IDLE.id, IDLE.priority)
+	local track = load(animator, MOVE.id, MOVE.priority)
 
 	local last = root.Position
 	local velocity = Vector3.zero
@@ -38,9 +46,16 @@ local function follow(humanoid: Humanoid, animator: Animator, root: BasePart): (
 		last = position
 		velocity = velocity:Lerp(offset / deltaTime, math.min(1, deltaTime / SMOOTH_TIME))
 		local speed = velocity.Magnitude
-		if speed <= Config.clips.movingSpeed or humanoid.Health <= 0 then
+		local alive = humanoid.Health > 0
+		local moving = alive and speed > Config.clips.movingSpeed
+		if alive and not moving and not idle.IsPlaying then
+			idle:Play(IDLE.fadeTime)
+		elseif (moving or not alive) and idle.IsPlaying then
+			idle:Stop(IDLE.fadeTime)
+		end
+		if not moving then
 			if track.IsPlaying then
-				track:Stop(Config.clips.fadeTime)
+				track:Stop(MOVE.fadeTime)
 			end
 			return
 		end
@@ -54,7 +69,7 @@ local function follow(humanoid: Humanoid, animator: Animator, root: BasePart): (
 			moveY = SwordAnimationLogic.approach(moveY, y, change)
 		end
 		if not track.IsPlaying then
-			track:Play(Config.clips.fadeTime)
+			track:Play(MOVE.fadeTime)
 		end
 		track:SetParameter("MoveX", moveX)
 		track:SetParameter("MoveY", moveY)
@@ -72,6 +87,7 @@ local function follow(humanoid: Humanoid, animator: Animator, root: BasePart): (
 
 	return function()
 		step:Disconnect()
+		idle:Stop(0)
 		track:Stop(0)
 	end
 end
@@ -106,7 +122,7 @@ local function remove(model: Instance)
 end
 
 function EnemyMoveView.start()
-	if not Config.footwork then
+	if not Config.swordMovement then
 		return
 	end
 	CollectionService:GetInstanceAddedSignal(Config.tag):Connect(add)

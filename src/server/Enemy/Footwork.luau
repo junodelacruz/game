@@ -17,6 +17,13 @@ export type Rules = {
 	acceleration: number, -- how fast the way it moves turns, in units of direction per second
 	switch: Range, -- how long it circles one way
 	patience: Range, -- how long it waits for an opening before it attacks anyway
+	-- A stare-off: instead, it circles a while, then stands behind its guard and waits for the target to do something
+	stareChance: number,
+	stareAfter: Range, -- circling before it
+	stareTime: Range, -- the longest it stands, then it attacks
+	stareBreakRange: number, -- a target that comes this close ends it
+	stareAnswer: number, -- how long its guard stays after the target's swing, when that ends it
+	stareParryChance: number, -- that it means to parry a swing at its stance
 	whiff: Window, -- since the target swung: it is still recovering
 	afterRoll: Window, -- since the target began a roll: it is ending, and the next is not ready
 	heldGuard: number, -- a guard held this long is punished
@@ -27,6 +34,8 @@ export type State = {
 	sideUntil: number,
 	waitUntil: number?, -- its patience runs out then
 	committed: boolean, -- it goes in to attack
+	stareFrom: number?, -- this wait turns into a stare-off then
+	staring: boolean?,
 	retreatUntil: number?,
 }
 
@@ -86,6 +95,7 @@ function Footwork.commit(state: State): State
 	end
 	return changed(state, function(copy)
 		copy.committed, copy.retreatUntil = true, nil
+		copy.stareFrom, copy.staring = nil, nil
 	end)
 end
 
@@ -99,18 +109,37 @@ function Footwork.step(state: State, now: number, situation: Situation, rules: R
 	end
 	if situation.urgent then
 		return Footwork.commit(after)
-	elseif after.committed or situation.distance > rules.engageRange then
+	elseif after.committed then
 		return after
+	elseif situation.distance > rules.engageRange then
+		-- Too far to stare at: it waits anew once it is near again
+		if not after.stareFrom then
+			return after
+		end
+		return changed(after, function(copy)
+			copy.waitUntil, copy.stareFrom, copy.staring = nil, nil, nil
+		end)
 	elseif not situation.rested then
 		return after
 	elseif situation.opening then
 		return Footwork.commit(after)
 	elseif not after.waitUntil then
+		if random() < rules.stareChance then
+			local stareFrom = now + between(rules.stareAfter, random)
+			local waitUntil = stareFrom + between(rules.stareTime, random)
+			return changed(after, function(copy)
+				copy.stareFrom, copy.waitUntil = stareFrom, waitUntil
+			end)
+		end
 		return changed(after, function(copy)
 			copy.waitUntil = now + between(rules.patience, random)
 		end)
-	elseif now >= after.waitUntil then
+	elseif now >= after.waitUntil or (after.staring and situation.distance <= rules.stareBreakRange) then
 		return Footwork.commit(after)
+	elseif after.stareFrom and not after.staring and now >= after.stareFrom then
+		return changed(after, function(copy)
+			copy.staring, copy.retreatUntil = true, nil
+		end)
 	end
 	return after
 end
@@ -119,6 +148,7 @@ end
 function Footwork.afterSwing(state: State, now: number, rules: Rules): State
 	return changed(state, function(copy)
 		copy.committed, copy.waitUntil = false, nil
+		copy.stareFrom, copy.staring = nil, nil
 		copy.retreatUntil = now + rules.retreatTime
 	end)
 end

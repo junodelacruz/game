@@ -139,6 +139,12 @@ local FOOTWORK = {
 	whiff = { from = 0.3, to = 0.9 },
 	afterRoll = { from = 0.3, to = 1 },
 	heldGuard = 0.6,
+	stareChance = 0,
+	stareAfter = { min = 0.5, max = 0.5 },
+	stareTime = { min = 2, max = 2 },
+	stareBreakRange = 5.5,
+	stareAnswer = 0.6,
+	stareParryChance = 0.3,
 }
 
 local function fighter(): any
@@ -266,6 +272,41 @@ return {
 		local turtle = { id = 1, dx = 0, dy = 0, dz = -5, guardedFor = 1 }
 		local after = EnemyState.update(state, look(1, { turtle :: any }), settings, HOME)
 		assert((after.swing :: any).attack == 2, "expected the guard breaker")
+	end,
+	["stare: it waits behind its guard, blocks a swing and then answers"] = function()
+		local settings = fighter()
+		settings.footwork = table.clone(FOOTWORK)
+		settings.footwork.stareChance = 1
+		local state = near5(near5(EnemyState.new(settings), 0, settings), 1, settings)
+		-- At 5 studs it would be close enough to end it
+		local far = { ahead(1, 8) }
+		local function at(current: EnemyState.State, now: number, players: any): EnemyState.State
+			return (EnemyState.update(current, look(now, players), settings, HOME))
+		end
+		state = at(state, 1.5, far)
+		assert(EnemyState.action(state, look(1.5, far), settings) == "face", "it should stand")
+		assert(EnemyState.action(state, look(1.7, far), settings) == "guard", "behind its guard")
+		local blocked, outcome = EnemyState.struck(state, 20, true, 2, settings)
+		assert(outcome == "block" and blocked.health == 100, "expected a block")
+		assert((blocked.guard :: any).to == 2.6, "the stance should come down soon")
+		local swung = at(at(blocked, 2.1, { ahead(1, 5) }), 2.7, { ahead(1, 5) })
+		expectMode(swung, "swing")
+		local parrying = EnemyState.threatened(state, 1, 0, -8, 0, -1, 2, settings, function()
+			return 0
+		end)
+		local _, parried = EnemyState.struck(parrying, 20, true, 2.2, settings)
+		assert(parried == "parry", "expected a parry")
+	end,
+	["stare: it does not last"] = function()
+		local settings = fighter()
+		settings.footwork = table.clone(FOOTWORK)
+		settings.footwork.stareChance = 1
+		local far = { ahead(1, 6) }
+		local state = near5(EnemyState.new(settings), 0, settings)
+		for _, now in { 1, 1.5, 2, 3, 3.5 } do
+			state = EnemyState.update(state, look(now, far), settings, HOME)
+		end
+		expectMode(state, "swing")
 	end,
 	["guard: a block stops the damage, and it answers once the guard is down"] = function()
 		local settings = fighter()

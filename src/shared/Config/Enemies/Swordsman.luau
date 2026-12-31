@@ -41,15 +41,22 @@ local Swordsman: Types.EnemyDefinition = {
 	-- How it moves while it fights (issue #164): it circles just outside its reach and waits for an opening, and after
 	-- patience it attacks anyway
 	footwork = {
-		engageRange = 14,
+		engageRange = 16,
 		radius = 8,
 		band = 2,
 		retreatRadius = 11,
-		retreatTime = 0.7,
+		retreatTime = 1.1,
 		speed = 0.5, -- 8.5 studs per second; a player strafes at 17
 		acceleration = 5,
-		switch = { min = 1, max = 2.5 },
-		patience = { min = 0.4, max = 1.8 },
+		switch = { min = 1.2, max = 3 },
+		patience = { min = 1.5, max = 3.5 },
+		-- Stare-offs: at most 1.2 + 2.5 s, then it attacks
+		stareChance = 0.35,
+		stareAfter = { min = 0.4, max = 1.2 },
+		stareTime = { min = 1.2, max = 2.5 },
+		stareBreakRange = 5.5,
+		stareAnswer = 0.6,
+		stareParryChance = 0.3,
 		whiff = { from = 0.3, to = 0.9 },
 		afterRoll = { from = 0.3, to = 1 },
 		heldGuard = 0.6,

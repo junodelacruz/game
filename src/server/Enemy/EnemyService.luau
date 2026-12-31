@@ -478,8 +478,8 @@ local function act(
 		local x, z = AimMath.horizontal(enemy.home.LookVector.X, enemy.home.LookVector.Z)
 		EnemyBody.standFacing(body, x or view.facingX, z or view.facingZ)
 	end
-	-- With footwork every client plays its movement clips itself, by the way it moves; see EnemyMoveView
-	if not Config.footwork then
+	-- With the sword clips every client plays them itself, by the way it moves; see EnemyMoveView
+	if not Config.swordMovement then
 		EnemyBody.updateRun(body, lungeSpeed)
 	end
 end

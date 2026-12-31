@@ -113,7 +113,13 @@ local FOOTWORK = numbers({
 	"speed",
 	"acceleration",
 	"heldGuard",
+	"stareChance",
+	"stareBreakRange",
+	"stareAnswer",
+	"stareParryChance",
 }, {
+	stareAfter = { "min", "max" },
+	stareTime = { "min", "max" },
 	switch = { "min", "max" },
 	patience = { "min", "max" },
 	whiff = { "from", "to" },
