@@ -58,10 +58,11 @@ return {
 		fadeOutTime = 0.12,
 	},
 
-	-- What every client shows: which attack's flash (effect) and hit sound, and the shake of the defender's camera
+	-- What every client shows: the sparks of Config/GuardVfx or an attack's hit flash (flash), and the shake of the
+	-- defender's camera. sound is the attack hit sound played while AttackSound has no guard sound for the outcome.
 	feedback = {
-		block = { effect = 2, sound = 2, shake = nil :: number? },
-		parry = { effect = 4, sound = 4, shake = 1 :: number? },
-		broken = { effect = 4, sound = 1, shake = 1 :: number? },
+		block = { sparks = true, flash = nil :: number?, sound = 2, shake = nil :: number? },
+		parry = { sparks = true, flash = nil :: number?, sound = 4, shake = 1 :: number? },
+		broken = { sparks = false, flash = 4 :: number?, sound = 1, shake = 1 :: number? },
 	},
 }

@@ -1,5 +1,5 @@
 --!strict
--- The flash, sound and shake of a blocked or parried hit, on every client. The server says which.
+-- The sparks or flash, sound and shake of a blocked or parried hit, on every client. The server says which.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Guard)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
 local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
 local AttackSound = require(script.Parent.AttackSound)
+local GuardSparkView = require(script.Parent.GuardSparkView)
 local HitView = require(script.Parent.HitView)
 
 local GuardVfx = {}
@@ -24,9 +25,16 @@ local function show(defender: Model?, attacker: BasePart?, outcome: string)
 	if not defender or not root or not root:IsA("BasePart") or not feedback then
 		return
 	end
-	AttackSound.hit(root, feedback.sound)
-	-- The attacker may not have streamed in; the flash needs a side to come from
-	HitView.play(root, attacker or root, feedback.effect)
+	if not AttackSound.guard(root, outcome) then
+		AttackSound.hit(root, feedback.sound)
+	end
+	-- The attacker may not have streamed in; the effects need a side to come from
+	if feedback.sparks then
+		GuardSparkView.play(defender, root, attacker or root, outcome)
+	end
+	if feedback.flash then
+		HitView.play(root, attacker or root, feedback.flash)
+	end
 	if feedback.shake and defender == Players.LocalPlayer.Character then
 		CameraShake.play(feedback.shake)
 	end

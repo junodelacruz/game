@@ -17,7 +17,8 @@ the swing and leaves the enemy open (issue #86).
 - `GuardBar` (client): the temporary bar, until the HUD (#77).
 - `GuardPredict` (client): shows a block or parry of your own as the blade arrives, without waiting for the server.
 - `GuardInput` (client): the key and telling the server. `GuardLogic` (with tests) says when the guard may be up.
-- `GuardAnimation` (client): the clips. `GuardVfx` (client): the flash, sound and shake of a blocked or parried hit.
+- `GuardAnimation` (client): the clips. `GuardVfx` (client): the effects, sound and shake of a blocked or parried hit.
+  `GuardSparkView` (client) draws the sparks, with their shapes over time in `GuardShape` (with tests).
 
 ### Rules
 - It needs combat mode, the sword in the hand, a living character on the ground and not typing.
@@ -96,6 +97,25 @@ In `ReplicatedStorage.GuardRemotes`, created by the server.
 | `GuardResult` | server to all | defender, attacker's root part, `"block"`, `"parry"` or `"broken"` (no attacker) | none |
 
 The meter reaches its owner as the player attributes `GuardMeter` and `GuardBrokenAt` (server clock).
+
+## Sparks and sounds
+
+Sparks fly from the place on the defender's blade nearest the attacker (issue #162). Values are in
+`src/shared/Config/GuardVfx.luau`, one set for `block` and one for `parry`. A broken guard keeps the attack's hit flash.
+
+| Layer | Block | Parry |
+| --- | --- | --- |
+| Core | Small star, 3 frames | Large star, 5 frames |
+| Form and motion | 14 sparks | 30 faster and longer sparks, and a broken ring |
+| Debris | 5 gold embers that fall | 10 embers |
+| Dark backdrop | A wider black copy behind every line | The same |
+| Contact | Sparks bounce once on the ground | The same |
+| Tail | Each spark breaks in two and thins to nothing | The same |
+| Light | Weak, warm | Brighter and wider |
+
+The sounds are three variants each, built from CC0 steel recordings by `assets/sounds/guard/build_guard_sounds.py`.
+They are **drafts, not uploaded**. Once approved, upload them and put the ids in `blocks` and `parries` in
+`src/shared/Config/AttackSound.luau`; while those are empty, an attack's hit sound plays instead.
 
 ## Known limits
 - The server takes the client's word that a press is new. An exploiter could time presses with a script, but cannot
