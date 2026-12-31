@@ -100,5 +100,5 @@ To add an area, no code changes are needed:
 None. The attributes (`InCombatMode`, `CombatLeaveAt`) replicate to clients, and they send nothing.
 
 ## Known limits
-The client owns its character's physics, so an exploiter can fake being outside an area. This only matters once
-something depends on the mode for fairness, such as enemies or damage.
+The client owns its character's physics, so an exploiter can fake being outside an area. Healing
+depends on the mode (see `player-health.md`), so they could heal while standing in one.
