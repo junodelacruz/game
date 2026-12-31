@@ -88,6 +88,20 @@ function DustVfx.burst(root: BasePart, plant: { foot: string, scale: number })
 	end
 end
 
+-- One puff of a skidding foot, thrown forward, the way it slides
+function DustVfx.skid(root: BasePart, plant: { foot: string, scale: number, upward: number })
+	local character = root.Parent
+	local foot = character and character:FindFirstChild(plant.foot)
+	if not foot or not foot:IsA("BasePart") or not isNear(root.Position) then
+		return
+	end
+	local ground, color = findGround(character :: Model, foot)
+	if ground then
+		local forward = root.CFrame.LookVector + Vector3.yAxis * plant.upward
+		Mist.burst(ground, forward, Config.kick, plant.scale, color)
+	end
+end
+
 -- Where an attack of the combo puts its foot down
 function DustVfx.plant(root: BasePart, attack: number)
 	local plant = Config.plants[attack]

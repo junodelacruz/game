@@ -33,6 +33,14 @@ ids in Studio has no effect. Each animation must be published under the group th
 
 Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
 
+### Run start and stop
+With the sword sheathed and outside combat, a clicked run from standing plays a start clip, and arriving plays a stop
+clip: the front foot goes out and skids, kicking up dust. `RunTransition` plays them over `Animate`'s tracks and
+changes `WalkSpeed` (see [movement](movement.md)). The ids are `runTransition` in `Config/Animation.luau`. The dust is
+`StopVfx`, from the stop clip's markers `SkidStart` and `SkidEnd`, so every player sees it.
+
+Reference for their timing: the run starts and stops of Ghost of Tsushima. Nothing was copied.
+
 ### Sword idle and run
 With the sword drawn (character attribute `SwordDrawn`), `SwordAnimation` plays one of two tracks of its own over
 `Animate`'s: `swordIdle` while the character stands still, `swordMove` while it moves faster than

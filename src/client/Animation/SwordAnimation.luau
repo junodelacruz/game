@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.Animation)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local CombatFacing = require(script.Parent.Parent.Movement.CombatFacing)
+local AnimateRuns = require(script.Parent.AnimateRuns)
 local SwordAnimationLogic = require(script.Parent.SwordAnimationLogic)
 
 local SwordAnimation = {}
@@ -20,21 +21,6 @@ local PHASE_TOLERANCE = 0.03 -- part of a stride; closer than this to Animate's 
 local SHOWING_WEIGHT = 0.1 -- a run weaker than this can change at once without being seen
 local CATCH_UP_FRAMES = 4 -- after this the run shows too much to jump along its stride
 local STYLE = (SwordConfig.styles :: any)[SwordConfig.style]
-
--- Animate's run tracks. Its walk slot plays the same clip, so there are two.
-local function animateRuns(animator: Animator): { AnimationTrack }
-	local found = {}
-	for _, track in animator:GetPlayingAnimationTracks() do
-		local animation = track.Animation
-		if animation and animation.AnimationId == Config.slots.run then
-			table.insert(found, track)
-		end
-	end
-	table.sort(found, function(a, b)
-		return a.WeightCurrent > b.WeightCurrent
-	end)
-	return found
-end
 
 local function watchCharacter(character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -170,7 +156,7 @@ local function watchCharacter(character: Model)
 		-- cross as one fades into the other
 		if catchUpFrames > 0 then
 			catchUpFrames -= 1
-			local from = animateRuns(animator)[1]
+			local from = AnimateRuns(animator)[1]
 			local catchUp: number? = nil
 			if catchUpFrames > 0 and from and from.Length > 0 then
 				local wanted = from.TimePosition / from.Length % 1
@@ -192,7 +178,7 @@ local function watchCharacter(character: Model)
 		if wanted ~= playing then
 			-- The two runs are not the same length, so they drift apart: line Animate's up before it shows
 			if playing == "run" and fade then
-				for _, track in animateRuns(animator) do
+				for _, track in AnimateRuns(animator) do
 					track.TimePosition = phase * track.Length
 				end
 			end

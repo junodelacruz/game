@@ -36,6 +36,16 @@ return {
 		Land = { foot = "RightFoot", scale = 1.4 },
 	},
 
+	-- The front foot's skid to a stop, between these markers of the stop clip
+	skid = {
+		foot = "LeftFoot",
+		startMarker = "SkidStart",
+		endMarker = "SkidEnd",
+		interval = 0.05, -- seconds between puffs
+		scale = 0.9,
+		upward = 0.3, -- how steeply the dust is thrown forward
+	},
+
 	-- The layers; see Mist. tint is how much of the ground's own color a layer takes.
 	kick = { -- a running step
 		texture = SMOKE,

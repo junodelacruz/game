@@ -44,6 +44,9 @@ local request: Request? = nil
 -- The humanoid that was told to move, so a respawn cancels the walk
 local walker: Humanoid? = nil
 local goal: Vector3? = nil
+-- A clicked walk counts as arrived arriveRadius short, and the Humanoid covers the rest; the point is kept for a while
+local arrived: { point: Vector3, at: number }? = nil
+local ARRIVAL_TIME = 1 -- seconds
 
 local route: { PathLogic.Waypoint }? = nil
 local index = 1
@@ -115,6 +118,7 @@ end
 -- The callback runs last because it may start another walk.
 local function finish(result: MoveResult)
 	cancel()
+	arrived = if result == "arrived" and goal and not request then { point = goal, at = os.clock() } else nil
 	goal = nil
 	walker = nil
 	local finished = request
@@ -216,6 +220,7 @@ end
 
 local function walkTo(humanoid: Humanoid, root: BasePart, point: Vector3, direct: boolean)
 	goal = point
+	arrived = nil
 	walker = humanoid
 	retries = 0
 
@@ -383,6 +388,28 @@ local function onLastInputTypeChanged(inputType: Enum.UserInputType)
 			clear()
 		end
 	end
+end
+
+-- How many studs of walking are left, or nil with no walk. The second value is true while there is nothing to brake
+-- for: right click is held and may move the destination, or a moveTo, which its caller can end anywhere.
+function ClickToMove.getWalk(): (number?, boolean)
+	local _, root = getCharacterParts()
+	if not root then
+		return nil, false
+	end
+	local position = root.Position
+	local target = goal
+	if target then
+		local remaining = if route
+			then PathLogic.remaining(route, index, position.X, position.Z)
+			else MoveLogic.distance(position.X, position.Z, target.X, target.Z)
+		return remaining, holding or request ~= nil
+	end
+	local last = arrived
+	if last and os.clock() - last.at < ARRIVAL_TIME then
+		return MoveLogic.distance(position.X, position.Z, last.point.X, last.point.Z), holding
+	end
+	return nil, false
 end
 
 -- Walk to a point without a marker. hasArrived is checked every frame and can end the walk early;
