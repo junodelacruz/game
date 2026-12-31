@@ -3,15 +3,28 @@ local Config = require("../Config/Attack")
 local DashRules = require("./DashRules")
 
 local dash = Config.dash
-local SETTINGS = { minSpeed = 8, maxSpeed = 80, stopGrace = 0.3 }
+local SETTINGS = { minSpeed = 8, maxSpeed = 80, stopGrace = 0.3, forwardHalfAngle = 30, offGrace = 0.2 }
 
--- Samples every 0.1 s for seconds, going along x at speed. Returns the run and the time it ends.
-local function go(run: DashRules.Run?, from: number, seconds: number, speed: number): (DashRules.Run, number)
-	local x = if run then run.x else 0
-	local latest = run or DashRules.sample(nil, x, 0, from, SETTINGS)
+-- Samples every 0.1 s for seconds, going at speed, angle degrees away from the facing along x. Returns the run and the
+-- time it ends.
+local function go(
+	run: DashRules.Run?,
+	from: number,
+	seconds: number,
+	speed: number,
+	angle: number?,
+	keys: boolean?
+): (DashRules.Run, number)
+	local x, z = 0, 0
+	if run then
+		x, z = run.x, run.z
+	end
+	local radians = math.rad(angle or 0)
+	local latest = run or DashRules.sample(nil, x, z, from, SETTINGS, 1, 0)
 	for index = 1, math.floor(seconds * 10 + 0.5) do
-		x += speed / 10
-		latest = DashRules.sample(latest, x, 0, from + index / 10, SETTINGS)
+		x += math.cos(radians) * speed / 10
+		z += math.sin(radians) * speed / 10
+		latest = DashRules.sample(latest, x, z, from + index / 10, SETTINGS, 1, 0, keys)
 	end
 	return latest, from + seconds
 end
@@ -50,7 +63,7 @@ return {
 	end,
 	["a teleport starts over"] = function()
 		local run, at = go(nil, 0, 1.9, 16)
-		local moved = DashRules.sample(run, run.x + 500, 0, at + 0.1, SETTINGS)
+		local moved = DashRules.sample(run, run.x + 500, 0, at + 0.1, SETTINGS, 1, 0)
 		assert(moved.since == nil and moved.distance == 0, "the jump counted")
 	end,
 	["the distance has to be covered too"] = function()
@@ -58,10 +71,35 @@ return {
 		assert(ran(run, at), "22 studs was not enough")
 		assert(not DashRules.hasRun(run, at, 2, 40, SETTINGS), "22 studs counted as 40")
 	end,
-	["the config's run is long enough for both sides"] = function()
-		-- Backing away is the slowest run, 0.7 of the WalkSpeed of 16
-		local run, at = go(nil, 0, dash.runTime + 0.1, 16 * 0.7)
-		assert(DashRules.hasRun(run, at, dash.runTime, dash.minDistance, dash), "backing away cannot dash")
+	["running backwards, sideways or diagonally never readies it"] = function()
+		for _, angle in { 180, 90, -90, 45, -45 } do
+			local run, at = go(nil, 0, 5, 16, angle)
+			assert(not ran(run, at), `{angle} degrees counted`)
+		end
+		local run, at = go(nil, 0, 2.5, 16, 20)
+		assert(ran(run, at), "nearly straight ahead did not count")
+	end,
+	["without the forward key it does not count, whatever the movement"] = function()
+		local run, at = go(nil, 0, 5, 16, 0, false)
+		assert(not ran(run, at), "counted without the key")
+	end,
+	["turning away from forwards stops readiness at once and ends the run soon"] = function()
+		local run, at = go(nil, 0, 2.5, 16)
+		local flicked, now = go(run, at, 0.1, 16, 90)
+		assert(not ran(flicked, now), "ready while going sideways")
+		local back, later = go(flicked, now, 0.1, 16)
+		assert(ran(back, later), "one flick of the camera ended the run")
+		local backed, after = go(run, at, 0.3, 16, 180)
+		local again, last = go(backed, after, 0.5, 16)
+		assert(not ran(again, last), "backing off kept the run")
+	end,
+	["the config's run forwards works for both sides"] = function()
+		local run = DashRules.sample(nil, 0, 0, 0, dash, 1, 0)
+		for index = 1, math.floor((dash.runTime + 0.1) * 10 + 0.5) do
+			run = DashRules.sample(run, index * 1.6, 0, index / 10, dash, 1, 0)
+		end
+		assert(DashRules.hasRun(run, dash.runTime + 0.1, dash.runTime, dash.minDistance, dash), "running cannot dash")
+		assert(dash.forwardHalfAngle + dash.angleSlack < 45, "diagonals count")
 		assert(dash.runSlack < dash.runTime and dash.distanceSlack < dash.minDistance, "the server asks nothing")
 	end,
 	["the cooldown counts down from the start of the dash"] = function()

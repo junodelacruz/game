@@ -1,5 +1,5 @@
 --!strict
--- The dash swing: when a run is long enough for it, and its cooldown. Plain values only, with the time and position
+-- The dash swing: when a run forwards is long enough for it, and its cooldown. Plain values only, with the time and position
 -- passed in. The client and the server each measure the run themselves with these rules.
 
 local DashRules = {}
@@ -8,6 +8,8 @@ export type Settings = {
 	minSpeed: number, -- studs per second; slower than this is not running
 	maxSpeed: number, -- faster than this is a teleport, not a run
 	stopGrace: number, -- seconds a run survives standing still, for a turn or a late position
+	forwardHalfAngle: number, -- degrees; moving further than this from the facing is not running forwards
+	offGrace: number, -- seconds a run survives moving another way, for a quick turn of the camera
 }
 
 -- A character's run so far, from where it was at the last sample
@@ -18,14 +20,25 @@ export type Run = {
 	since: number?, -- when the run under way began; nil when not running
 	movedAt: number?, -- the last sample that was moving
 	distance: number, -- studs covered since then
+	offSince: number?, -- moving, but not forwards, since then
 }
 
 local function standing(x: number, z: number, at: number): Run
 	return table.freeze({ x = x, z = z, at = at, distance = 0 })
 end
 
--- The run after seeing the character at x, z. Pass nil to begin afresh, as after an attack.
-function DashRules.sample(run: Run?, x: number, z: number, now: number, settings: Settings): Run
+-- The run after seeing the character at x, z, facing faceX, faceZ (one long). Pass nil to begin afresh, as after an
+-- attack. keys is false when the side that can see them says forward is not what is held.
+function DashRules.sample(
+	run: Run?,
+	x: number,
+	z: number,
+	now: number,
+	settings: Settings,
+	faceX: number,
+	faceZ: number,
+	keys: boolean?
+): Run
 	if not run then
 		return standing(x, z, now)
 	end
@@ -39,6 +52,16 @@ function DashRules.sample(run: Run?, x: number, z: number, now: number, settings
 		return standing(x, z, now)
 	end
 	if speed >= settings.minSpeed then
+		local along = ((x - run.x) * faceX + (z - run.z) * faceZ) / moved
+		if keys == false or along < math.cos(math.rad(settings.forwardHalfAngle)) then
+			local offSince = run.offSince or run.at
+			if now - offSince >= settings.offGrace then
+				return standing(x, z, now)
+			end
+			local off = table.clone(run)
+			off.x, off.z, off.at, off.offSince = x, z, now, offSince
+			return table.freeze(off)
+		end
 		return table.freeze({
 			x = x,
 			z = z,
@@ -55,7 +78,7 @@ function DashRules.sample(run: Run?, x: number, z: number, now: number, settings
 	return table.freeze({ x = x, z = z, at = now, since = run.since, movedAt = movedAt, distance = run.distance })
 end
 
--- Has it run for runTime and minDistance, and is it still running? Time standing at the end does not count.
+-- Has it run forwards for runTime and minDistance, and is it still doing so? Time standing at the end does not count.
 function DashRules.hasRun(run: Run?, now: number, runTime: number, minDistance: number, settings: Settings): boolean
 	if not run then
 		return false
@@ -63,6 +86,7 @@ function DashRules.hasRun(run: Run?, now: number, runTime: number, minDistance: 
 	local since, movedAt = run.since, run.movedAt
 	return since ~= nil
 		and movedAt ~= nil
+		and run.offSince == nil
 		and now - movedAt <= settings.stopGrace
 		and movedAt - since >= runTime
 		and run.distance >= minDistance

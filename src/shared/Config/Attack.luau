@@ -89,7 +89,11 @@ return {
 		-- The run it takes; see DashRules
 		runTime = 2,
 		minDistance = 20, -- studs covered in it
-		minSpeed = 8, -- studs per second; every run is faster, also backing away
+		minSpeed = 8, -- studs per second; every run is faster
+		-- Only running forwards counts: within this many degrees of the facing, so no sideways, backwards or diagonal
+		forwardHalfAngle = 30,
+		angleSlack = 10, -- the server allows this much more, because facing and position arrive unevenly
+		offGrace = 0.2, -- moving another way this long ends the run
 		maxSpeed = 80, -- faster than a roll, so it can only be a teleport
 		stopGrace = 0.3,
 		sampleTime = 0.1, -- how often the position is looked at
