@@ -12,8 +12,9 @@ local LineRules = require(script.Parent.LineRules)
 
 local LineOfSight = {}
 
--- Everyone who can fight: one swing hits several targets, so they never shield each other
-local function findFighters(): { Instance }
+-- Everyone who can fight: one swing hits several targets, so they never shield each other. Enemies also look past
+-- them for a way to walk.
+function LineOfSight.findFighters(): { Instance }
 	local fighters: { Instance } = CollectionService:GetTagged(DamageableConfig.tag)
 	for _, tag in Config.passableTags do
 		for _, tagged in CollectionService:GetTagged(tag) do
@@ -30,7 +31,7 @@ end
 
 -- True if no solid, visible part or terrain is on the straight line between two world positions
 function LineOfSight.isClear(from: Vector3, to: Vector3): boolean
-	local fighters = findFighters()
+	local fighters = LineOfSight.findFighters()
 	local params = RaycastParams.new()
 	params.RespectCanCollide = true -- pass through what characters can walk through, such as combat areas
 	params.IgnoreWater = true
