@@ -17,8 +17,6 @@ local states: { [Model]: DummyState.State } = {}
 local function publish(model: Model, state: DummyState.State)
 	states[model] = state
 	model:SetAttribute(DamageableConfig.healthAttribute, state.health)
-	-- The client still reads the old DummyHealth attributes. Remove them once it reads TargetHealth (issue #51).
-	model:SetAttribute(Config.healthAttribute, state.health)
 end
 
 local function damage(model: Model, amount: number)
@@ -48,7 +46,6 @@ local function add(instance: Instance)
 		return
 	end
 	instance:SetAttribute(DamageableConfig.maxHealthAttribute, Config.maxHealth)
-	instance:SetAttribute(Config.maxHealthAttribute, Config.maxHealth)
 	publish(instance, DummyState.new(Config))
 	DamageTargets.register(instance, function(amount)
 		damage(instance, amount)
