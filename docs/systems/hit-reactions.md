@@ -39,24 +39,23 @@ Every stagger is a stun (issue #173): the stunned one cannot roll, attack, guard
 - An enemy is not stunned by a heavy hit during a swing that the hit did not stop.
 - The server refuses a stunned player's attacks, rolls and guard. Movement is the client's, as everywhere: its own code
   holds the character still.
-- A sparkle sounds for every stun (`Config/AttackSound` `stuns`), silent until it has an id.
+- A long low impact with a faint sparkle sounds for every stun (`Config/AttackSound` `stuns`), silent until it has an id.
 
-### Stars
-Stars circle the head of whoever is stunned, for exactly as long as the stun. The server writes the end of the stun on
-the model (`StunnedUntil`), and every client draws them itself (`Vfx/StunStarsView`, `Config/StunVfx`).
+### Star
+A star circles the head of whoever is stunned, for exactly as long as the stun. The server writes the end of the stun
+on the model (`StunnedUntil`), and every client draws it itself (`Vfx/StunStarsView`, `Config/StunVfx`).
 
 | Layer | What it is |
 | --- | --- |
-| Core | A small white cross in each star |
-| Form | Four five-pointed gold stars |
-| Dark backdrop | A bigger, see-through black star behind each |
-| Motion | They circle the head, spin and bob |
-| Debris | Small glints between them that twinkle |
-| Tail | In the last 0.18 s the spikes tear off, the streaks wear away and all shrink to nothing |
+| Core | A small white cross in the star |
+| Form | One five-pointed gold star |
+| Dark backdrop | A bigger, see-through black star, and a black copy of the line |
+| Motion | It spins and circles the head, on a circle leaning 40 degrees towards the camera |
+| Tail | A line follows it, thinning away. In the last 0.18 s the spikes tear off and all shrinks to nothing |
 | Light | A short, weak gold light |
 
-- A streak follows each star along the circle. There is no contact layer: they touch nothing.
-- They go at once when the stunned one dies or leaves.
+- There is no contact layer or debris: it touches nothing.
+- It goes at once when the stunned one dies or leaves.
 
 ## Known limits
 - A broken guard has its own clip (`Config/Guard`, `clips.broken`).
