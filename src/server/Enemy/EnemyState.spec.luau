@@ -307,6 +307,29 @@ return {
 		expectChange(state, returning(), 1, nil)
 		expectChange(state, EnemyState.damage(state, 100, 1, SETTINGS), 1, nil)
 	end,
+	["parry: it loses its swing, also a locked one, and is helpless for the stagger"] = function()
+		local players = { ahead(1, 4) }
+		local state = EnemyState.update(EnemyState.new(SETTINGS), look(0, players), SETTINGS, HOME)
+		state = EnemyState.update(state, look(0.1, players), SETTINGS, HOME)
+		expectMode(state, "swing")
+		state = EnemyState.update(state, look(0.75, players), SETTINGS, HOME)
+		local parried = EnemyState.parried(state, 0.85, 1.2)
+		expectMode(parried, "flinch")
+		assert(parried.swing == nil, "still swinging")
+		expectMode(EnemyState.update(parried, look(2, players), SETTINGS, HOME), "flinch")
+		expectMode(EnemyState.update(parried, look(2.06, players), SETTINGS, HOME), "chase")
+	end,
+	["parry: a hit during the stagger hurts but does not cut it short"] = function()
+		local players = { ahead(1, 4) }
+		local state = EnemyState.update(EnemyState.new(SETTINGS), look(0, players), SETTINGS, HOME)
+		local parried = EnemyState.parried(state, 1, 1.2)
+		local damaged = EnemyState.damage(parried, 10, 1.5, SETTINGS)
+		assert(damaged.health == 90 and damaged.flinchUntil == 2.2, "the stagger changed")
+	end,
+	["parry: a defeated enemy stays defeated"] = function()
+		local state = EnemyState.defeat(EnemyState.new(SETTINGS), 1)
+		assert(EnemyState.parried(state, 2, 1.2) == state, "it changed")
+	end,
 	["flinch: a hit stops a light swing before its aim locks, then it goes on"] = function()
 		local state = EnemyState.damage(swinging(), 30, 10.39, SETTINGS)
 		expectMode(state, "flinch")

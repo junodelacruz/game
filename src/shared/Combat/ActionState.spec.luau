@@ -5,7 +5,7 @@ local DodgeConfig = require("../Config/Dodge")
 local ActionState = require("./ActionState")
 
 local cancels = CombatConfig.cancels :: ActionState.Cancels
-local buffer: ActionState.Buffer = { attack = 0.6, dodge = 0.2 }
+local buffer: ActionState.Buffer = { attack = 0.6, dodge = 0.2, guard = 0.2 }
 
 local HIT = { duration = 0.9, hitTime = 0.3, chainAt = 0.5 }
 local FINISHER = { duration = 1.1, hitTime = 0.4, recoverAt = 0.7 }
@@ -25,6 +25,20 @@ return {
 			local actual = ActionState.phase(state, time)
 			assert(actual == expected, `{time}: {actual}, expected {expected}`)
 		end
+	end,
+	["a guard lasts until it is finished, and an attack or a dodge may cut it"] = function()
+		local state = ActionState.startGuard(ActionState.new(), 10)
+		assert(ActionState.phase(state, 100) == "guard", "the guard ended by itself")
+		assert(ActionState.allows(state, "attack", 11, cancels), "no counter attack")
+		assert(ActionState.allows(state, "dodge", 11, cancels), "no dodge")
+		assert(not ActionState.allows(state, "move", 11, cancels), "moved while guarding")
+		assert(ActionState.phase(ActionState.finish(state, 10), 11) == "idle", "still guarding")
+	end,
+	["a guard may cut a swing's recovery, not its windup or strike"] = function()
+		local state = attacking(HIT, 10)
+		assert(not ActionState.allows(state, "guard", 10.1, cancels), "guarded in the windup")
+		assert(not ActionState.allows(state, "guard", 10.4, cancels), "guarded in the strike")
+		assert(ActionState.allows(state, "guard", 10.6, cancels), "no guard in the recovery")
 	end,
 	["a roll is one phase until it ends"] = function()
 		local state = ActionState.startRoll(ActionState.new(), 0.5, 10)

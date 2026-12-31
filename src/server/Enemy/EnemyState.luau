@@ -269,6 +269,20 @@ function EnemyState.damage(state: State, amount: number, now: number, settings: 
 	return make(damaged)
 end
 
+-- Its blow was parried: it loses its swing, whatever the attack, and stands helpless for duration. Nothing flinches it
+-- meanwhile, which would cut the stagger short.
+function EnemyState.parried(state: State, now: number, duration: number): State
+	if state.mode == "defeated" or state.mode == "return" then
+		return state
+	end
+	local staggered = table.clone(state)
+	staggered.mode = "flinch"
+	staggered.swing = nil
+	staggered.flinchUntil = now + duration
+	staggered.flinchImmuneUntil = math.max(now + duration, state.flinchImmuneUntil or 0)
+	return make(staggered)
+end
+
 -- A defeated enemy stays visible for a moment, then is gone until it respawns
 function EnemyState.isVisible(state: State, now: number, defeatedVisibleTime: number): boolean
 	return not state.defeatedAt or now < state.defeatedAt + defeatedVisibleTime

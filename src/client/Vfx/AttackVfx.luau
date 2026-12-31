@@ -100,7 +100,8 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 	local played = animator.AnimationPlayed:Connect(function(track)
 		local animation = track.Animation
 		local attack = animation and attackOf[animation.AnimationId]
-		if not attack then
+		-- A clip held still is a pose, such as the guard's, not an attack
+		if not attack or track.Speed == 0 then
 			return
 		end
 		if started then

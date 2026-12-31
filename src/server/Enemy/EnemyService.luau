@@ -14,7 +14,9 @@ local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
+local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
+local GuardService = require(script.Parent.Parent.Guard.GuardService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local HitWait = require(script.Parent.Parent.Combat.HitWait)
@@ -41,8 +43,20 @@ type Enemy = {
 
 type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
 
--- A swing that reached a player, waiting to see if they dodged it in time
-type PendingHit = { at: number, player: Player, humanoid: Humanoid, damage: number }
+-- A swing that reached a player, waiting to see if they dodged or guarded in time
+type PendingHit = {
+	at: number,
+	player: Player,
+	humanoid: Humanoid,
+	damage: number,
+	enemy: Enemy,
+	attacker: BasePart,
+	-- From when it landed: where the player faced, and where the enemy was from them
+	lookX: number,
+	lookZ: number,
+	toX: number,
+	toZ: number,
+}
 
 local pendingHits: { PendingHit } = {}
 local enemies: { [Enemy]: boolean } = {}
@@ -297,7 +311,16 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 			-- Only a swing that was already going can land
 			local swing = previous.swing :: EnemySwing.Swing
 			local attack = enemy.definition.attacks[swing.attack]
+			local facing = player.root.CFrame.LookVector
+			local lookX, lookZ = AimMath.horizontal(facing.X, facing.Z)
+			local offset = body.root.Position - player.root.Position
 			table.insert(pendingHits, {
+				enemy = enemy,
+				attacker = body.root,
+				lookX = lookX or 0,
+				lookZ = lookZ or -1,
+				toX = offset.X,
+				toZ = offset.Z,
 				at = EnemySwing.hitAt(swing, attack),
 				player = target,
 				humanoid = player.humanoid,
@@ -312,14 +335,23 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 	act(enemy, body, view, living, deltaTime)
 end
 
--- Damages for the swings whose wait is over, unless the dodge covered the moment the blade arrived. The wait goes on
--- even if the enemy is gone by then, because its blow had already landed.
+-- Damages for the swings whose wait is over, unless the player dodged, blocked or parried the moment the blade arrived.
+-- The wait goes on even if the enemy is gone by then, because its blow had already landed.
 local function judgeHits(now: number)
 	local due, waiting = HitWait.split(pendingHits, now, DodgeConfig.lateWait)
 	pendingHits = waiting
 	for _, hit in due do
-		-- The humanoid from that moment, so a hit never carries over to a new life
-		if not DodgeService.isInvulnerable(hit.player, hit.at) then
+		if DodgeService.isInvulnerable(hit.player, hit.at) then
+			continue
+		end
+		local outcome = GuardService.judge(hit.player, hit.at, hit.lookX, hit.lookZ, hit.toX, hit.toZ)
+		if outcome then
+			GuardService.report(hit.player, hit.attacker, outcome)
+			if outcome == "parry" and enemies[hit.enemy] then
+				apply(hit.enemy, EnemyState.parried(hit.enemy.state, now, GuardConfig.parryStagger))
+			end
+		else
+			-- The humanoid from that moment, so a hit never carries over to a new life
 			hit.humanoid.Health = math.max(0, hit.humanoid.Health - hit.damage)
 		end
 	end

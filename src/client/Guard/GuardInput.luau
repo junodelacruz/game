@@ -1,0 +1,129 @@
+--!strict
+-- Holding F guards in combat: the character stands in the guard pose and the server is told when the key went down and
+-- up. The server decides what is blocked and parried; see docs/systems/guard.md.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config.Guard)
+local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
+local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
+local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
+local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
+local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
+local Typing = require(script.Parent.Parent.UI.Typing)
+local GuardAnimation = require(script.Parent.GuardAnimation)
+local GuardLogic = require(script.Parent.GuardLogic)
+
+local GuardInput = {}
+
+local STEP = "Guard"
+
+local player = Players.LocalPlayer
+local held = false
+local fresh = false -- the next raise is from a new press, so it may parry
+local raisedAt: number? = nil -- while the guard is up
+
+local function canGuard(): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid then
+		return false
+	end
+	return GuardLogic.canGuard({
+		inCombat = CombatModeClient.isInCombat(),
+		alive = humanoid.Health > 0,
+		drawn = character:GetAttribute(SwordConfig.drawnAttribute),
+		inHand = character:GetAttribute(SwordConfig.inHandAttribute),
+		grounded = humanoid.FloorMaterial ~= Enum.Material.Air,
+		seated = humanoid.Sit,
+		typing = Typing.isTyping(),
+	})
+end
+
+local function raise(remote: RemoteEvent): ActionState.Verdict
+	local character = player.Character
+	if not character or not canGuard() then
+		return "drop"
+	end
+	local now = os.clock()
+	raisedAt = now
+	remote:FireServer(true, Workspace:GetServerTimeNow(), fresh)
+	fresh = false
+	AttackInput.interrupt()
+	CombatActions.startGuard(now)
+	GuardAnimation.play(character)
+	return "start"
+end
+
+local function lower(remote: RemoteEvent)
+	local startedAt = raisedAt
+	if not startedAt then
+		return
+	end
+	raisedAt = nil
+	remote:FireServer(false, Workspace:GetServerTimeNow())
+	GuardAnimation.stop()
+	CombatActions.finish(startedAt)
+end
+
+local function step(remote: RemoteEvent)
+	local startedAt = raisedAt
+	if startedAt then
+		-- An attack or a roll has taken over, or the key is up
+		local elapsed = os.clock() - startedAt
+		if not CombatActions.isGuarding() or GuardLogic.shouldLower(held, elapsed, Config.minHold, canGuard()) then
+			lower(remote)
+		end
+	elseif
+		held
+		and canGuard()
+		and CombatActions.allows("guard")
+		and not CombatActions.isWaiting("guard")
+		and not CombatActions.isWaiting("attack")
+		and not CombatActions.isWaiting("dodge")
+	then
+		-- A key still held after a swing or a roll raises the guard again, without a parry
+		fresh = false
+		CombatActions.press("guard")
+	end
+end
+
+-- Waits for the server's remote, so start it last
+function GuardInput.start()
+	GuardAnimation.start()
+	local folder = ReplicatedStorage:WaitForChild(Config.remotes.folder)
+	local remote = folder:WaitForChild(Config.remotes.guard) :: RemoteEvent
+
+	local context = Instance.new("InputContext")
+	context.Name = "GuardInput"
+	local action = Instance.new("InputAction")
+	action.Name = "Guard"
+	action.Parent = context
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = (Enum.KeyCode :: any)[Config.key]
+	binding.Parent = action
+	context.Parent = ReplicatedStorage
+
+	CombatActions.register("guard", function()
+		return raise(remote)
+	end)
+	action.Pressed:Connect(function()
+		held, fresh = true, true
+		CombatActions.press("guard")
+	end)
+	action.Released:Connect(function()
+		held = false
+	end)
+	player.CharacterAdded:Connect(function()
+		lower(remote)
+	end)
+	-- After CombatActions, so a swing or a roll that has just started is seen the same frame
+	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value - 1, function()
+		step(remote)
+	end)
+end
+
+return GuardInput

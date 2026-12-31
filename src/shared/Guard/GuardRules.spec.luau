@@ -1,0 +1,87 @@
+--!strict
+local GuardRules = require("./GuardRules")
+
+local WINDOW, HOLD, REARM = 0.2, 0.25, 0.5
+
+local function raised(at: number): GuardRules.State
+	return GuardRules.raise(GuardRules.new(), at, true, REARM)
+end
+
+local function expect(state: GuardRules.State, hitAt: number, outcome: GuardRules.Outcome?)
+	local actual = GuardRules.judge(state, hitAt, WINDOW)
+	assert(actual == outcome, `hit at {hitAt}: {actual}, expected {outcome}`)
+end
+
+return {
+	["a press just before the hit parries, an older one blocks"] = function()
+		expect(raised(10), 10, "parry")
+		expect(raised(10), 10.19, "parry")
+		expect(raised(10), 10.21, "block")
+		expect(raised(10), 30, "block")
+	end,
+	["a press after the hit does nothing"] = function()
+		expect(raised(10), 9.99, nil)
+		expect(GuardRules.new(), 10, nil)
+	end,
+	["a lowered guard covers only the time it was up"] = function()
+		local state = GuardRules.lower(raised(10), 11, HOLD)
+		expect(state, 10.9, "block")
+		expect(state, 11, nil)
+	end,
+	["a tap stays up long enough to parry"] = function()
+		local state = GuardRules.lower(raised(10), 10.02, HOLD)
+		expect(state, 10.15, "parry")
+		expect(state, 10.25, nil)
+	end,
+	["being cut short has no minimum hold"] = function()
+		expect(GuardRules.lower(raised(10), 10.05, 0), 10.1, nil)
+	end,
+	["mashing the key cannot parry"] = function()
+		local state = GuardRules.lower(raised(10), 10.1, HOLD)
+		state = GuardRules.raise(state, 10.4, true, REARM)
+		expect(state, 10.45, "block")
+		state = GuardRules.lower(state, 10.5, HOLD)
+		state = GuardRules.raise(state, 10.8, true, REARM) -- 0.4 after the last press
+		expect(state, 10.85, "block")
+		state = GuardRules.lower(state, 10.9, HOLD)
+		state = GuardRules.raise(state, 11.5, true, REARM)
+		expect(state, 11.55, "parry")
+	end,
+	["a held key raising the guard again cannot parry, and does not count as a press"] = function()
+		local state = GuardRules.lower(raised(10), 10.3, 0)
+		state = GuardRules.raise(state, 11, false, REARM)
+		expect(state, 11.05, "block")
+		assert(state.pressedAt == 10, "the press time moved")
+	end,
+	["an earlier span still counts after the guard goes up again"] = function()
+		local state = GuardRules.lower(raised(10), 10.3, 0)
+		state = GuardRules.raise(state, 10.35, false, REARM)
+		expect(state, 10.1, "parry")
+		expect(state, 10.32, nil)
+	end,
+	["a press cannot be dated back into the span before it"] = function()
+		local state = GuardRules.lower(raised(10), 10.3, 0)
+		state = GuardRules.raise(state, 10.2, true, REARM)
+		assert(state.spans[2].from == 10.3, "overlapping spans")
+	end,
+	["raising or lowering twice changes nothing"] = function()
+		local state = raised(10)
+		assert(GuardRules.raise(state, 11, true, REARM) == state, "raised twice")
+		local lowered = GuardRules.lower(state, 11, HOLD)
+		assert(GuardRules.lower(lowered, 12, HOLD) == lowered, "lowered twice")
+	end,
+	["only the last few spans are kept"] = function()
+		local state = GuardRules.new()
+		for index = 1, 10 do
+			state = GuardRules.lower(GuardRules.raise(state, index, true, REARM), index + 0.3, 0)
+		end
+		assert(#state.spans == 4, `{#state.spans} spans`)
+	end,
+	["the guard covers the front, not the back"] = function()
+		assert(GuardRules.covers(0, -1, 0, -5, 90), "ahead")
+		assert(GuardRules.covers(0, -1, 5, 0, 90), "beside")
+		assert(not GuardRules.covers(0, -1, 0, 5, 90), "behind")
+		assert(not GuardRules.covers(0, -1, 5, -1, 45), "outside a narrow guard")
+		assert(GuardRules.covers(0, -1, 0, 0, 90), "on the same spot")
+	end,
+}

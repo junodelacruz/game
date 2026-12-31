@@ -54,7 +54,8 @@ The shared numbers are `swing` in the type's file, and each attack's are in `att
 3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward in the last
    `lungeTime`. The lunge stops `stopDistance` short of the target, at walls and at ledges.
 4. The clip goes on `strikeTime` before the hit. The hit reaches every player in the arc, from where they are then.
-   The damage follows `lateWait` later, unless they [dodged in time](dodge.md#late-presses). A defeat or flinch during
+   The damage follows `lateWait` later, unless they [dodged in time](dodge.md#late-presses) or
+   [blocked or parried](guard.md). A parry ends the swing and staggers the enemy. A defeat or flinch during
    that wait does not take the hit back.
 5. It recovers for `recovery`, then waits a random `pause`.
 

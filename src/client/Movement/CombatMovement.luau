@@ -31,8 +31,10 @@ local function update()
 		humanoid:Move(rollDirection)
 		return
 	end
-	-- An attack holds the character still; its own step still moves it
-	local input = if CombatActions.isAttacking() then Vector2.zero else moveAction:GetState() :: Vector2
+	-- A guard holds the character still, and so does an attack, though its own step still moves it
+	local input = if CombatActions.isAttacking() or CombatActions.isGuarding()
+		then Vector2.zero
+		else moveAction:GetState() :: Vector2
 	local x, z = CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
 	local scale = 1
 	if CombatFacing.isFacing() then

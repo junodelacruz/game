@@ -53,6 +53,10 @@ function CombatActions.isRolling(): boolean
 	return ActionState.phase(state, os.clock()) == "roll"
 end
 
+function CombatActions.isGuarding(): boolean
+	return ActionState.phase(state, os.clock()) == "guard"
+end
+
 -- Whether this may cut short what is going on
 function CombatActions.allows(interrupt: ActionState.Interrupt): boolean
 	return ActionState.allows(state, interrupt, os.clock(), cancels)
@@ -68,6 +72,10 @@ end
 
 function CombatActions.startRoll(duration: number, now: number)
 	state = ActionState.startRoll(state, duration, now)
+end
+
+function CombatActions.startGuard(now: number)
+	state = ActionState.startGuard(state, now)
 end
 
 function CombatActions.finish(startedAt: number)
