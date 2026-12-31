@@ -12,6 +12,7 @@ export type Candidate = {
 	dz: number,
 	running: boolean?, -- moving fast enough to be heard
 	fighting: boolean?, -- has just swung or rolled
+	rolledAgo: number?, -- seconds since their latest roll began
 }
 
 function TargetChoice.find(id: TargetId?, players: { Candidate }): Candidate?

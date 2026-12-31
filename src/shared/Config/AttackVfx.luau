@@ -65,6 +65,23 @@ return {
 		light = { color = WHITE, brightness = 1.2, range = 6, fade = 4 / 30 },
 	},
 
+	-- The warning of an enemy attack that only one answer stops (issue #154), on its sword tip until the blade arrives
+	tell = {
+		sword = "StarterSword", -- the part's name in the enemy
+		tip = Vector3.new(-0.24, 2, 0), -- on the sword
+		kinds = {
+			-- turn: degrees the cross is turned; the shape differs too, for those who cannot tell the colours apart
+			unblockable = { color = Color3.fromRGB(255, 45, 35), turn = 45 }, -- dodge it
+			undodgeable = { color = Color3.fromRGB(50, 140, 255), turn = 0 }, -- block or parry it
+		},
+		arm = { length = 1.4, width = 0.3 },
+		-- Closes from the one radius to the other as the blade comes
+		ring = { pieces = 8, from = 2.6, to = 0.4, width = 0.14 },
+		pulse = { share = 0.2, rate = 4 }, -- of the arm's length, times a second
+		darkScale = 2.4, -- the black copy behind
+		light = { brightness = 4, range = 12 },
+	},
+
 	slash = {
 		-- reveal lasts from SlashStart to the hit in every clip. The slash follows the character during it, then
 		-- stays where it is.
@@ -451,6 +468,7 @@ return {
 		-- Damage belongs to a swing that began at most maxDelay ago and is this close, root part to root part
 		maxDelay = 0.6,
 		maxReach = 11,
+		enemyMaxReach = 19, -- the same for a player an enemy hit; an attack that follows a roll reaches farther
 		-- The attacker holds the pose for the attack's freeze (below), then catches up with the combo's timing
 		freezeCatchUp = 0.1,
 

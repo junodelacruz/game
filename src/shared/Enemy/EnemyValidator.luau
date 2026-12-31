@@ -54,7 +54,21 @@ local BOOLEAN: Rule = {
 local OPTIONAL_NOT_NEGATIVE: Rule = { check = NOT_NEGATIVE.check, expected = NOT_NEGATIVE.expected, optional = true }
 local OPTIONAL_ASSET: Rule = { check = ASSET.check, expected = ASSET.expected, optional = true }
 
+local KIND: Rule = {
+	check = function(value)
+		return value == "unblockable" or value == "undodgeable"
+	end,
+	expected = '"unblockable" or "undodgeable"',
+	optional = true,
+}
+local OPTIONAL_POSITIVE: Rule = { check = POSITIVE.check, expected = POSITIVE.expected, optional = true }
+
 local ATTACK: Shape = {
+	kind = KIND,
+	holdMax = OPTIONAL_NOT_NEGATIVE,
+	lockTime = OPTIONAL_POSITIVE,
+	catchRange = OPTIONAL_POSITIVE,
+	catchTime = OPTIONAL_POSITIVE,
 	clip = ASSET,
 	effect = POSITIVE,
 	hitTime = POSITIVE,
@@ -86,7 +100,10 @@ local COMBOS: Rule = {
 	expected = "a list of lists of attack numbers",
 }
 
+local OPTIONAL_COMBOS: Rule = { check = COMBOS.check, expected = COMBOS.expected, optional = true }
+
 local DEFINITION: Shape = {
+	variedCombos = OPTIONAL_COMBOS,
 	id = TEXT,
 	maxHealth = POSITIVE,
 	speed = POSITIVE,
@@ -207,14 +224,28 @@ local function checkLimits(definition: { [any]: any }, where: string, errors: { 
 	if type(definition.attacks) ~= "table" then
 		return
 	end
-	if COMBOS.check(definition.combos) and #definition.attacks > 0 then
-		for index, combo in definition.combos do
-			for _, attack in combo do
-				if attack > #definition.attacks then
-					table.insert(errors, `{where}: "combos[{index}]" names an attack it does not have`)
-					break
+	for _, field in { "combos", "variedCombos" } do
+		local combos = definition[field]
+		if COMBOS.check(combos) and #definition.attacks > 0 then
+			for index, combo in combos do
+				for _, attack in combo do
+					if attack > #definition.attacks then
+						table.insert(errors, `{where}: "{field}[{index}]" names an attack it does not have`)
+						break
+					end
 				end
 			end
+		end
+	end
+	-- Clients find a swing's effect by its clip, so one clip cannot have two
+	local effects: { [string]: unknown } = {}
+	for index, attack in definition.attacks do
+		if type(attack) == "table" and type(attack.clip) == "string" then
+			local effect = effects[attack.clip]
+			if effect ~= nil and effect ~= attack.effect then
+				table.insert(errors, `{where}: "attacks[{index}]" shares a clip but not its effect`)
+			end
+			effects[attack.clip] = attack.effect
 		end
 	end
 	for index, attack in definition.attacks do

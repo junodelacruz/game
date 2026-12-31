@@ -12,6 +12,8 @@ local ClipSpeed = require(ReplicatedStorage.Shared.Enemy.ClipSpeed)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
 
+local TellView = require(script.Parent.Parent.Vfx.TellView)
+
 local EnemySwingView = {}
 
 local watched: { [Instance]: () -> () } = {} -- per enemy, what stops watching it
@@ -34,6 +36,7 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 	local track: AnimationTrack? = nil
 	local step: RBXScriptConnection? = nil
 	local waiting: thread? = nil -- for a swing announced before it starts
+	local stopTell: (() -> ())? = nil
 
 	local function stop()
 		if waiting then
@@ -43,6 +46,10 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 		if step then
 			step:Disconnect()
 			step = nil
+		end
+		if stopTell then
+			stopTell()
+			stopTell = nil
 		end
 		if track then
 			track:Stop(Config.clips.attackFadeOutTime)
@@ -94,6 +101,9 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 			current:Play(Config.clips.attackFadeInTime, 1, speed)
 			step = RunService.PreAnimation:Connect(sync)
 			sync()
+			if attack.kind then
+				stopTell = TellView.play(model, attack.kind, startedAt, startedAt + windUp + hold)
+			end
 		end
 
 		local lead = startedAt - Workspace:GetServerTimeNow()

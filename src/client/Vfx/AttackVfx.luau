@@ -54,7 +54,7 @@ local function isNear(position: Vector3): boolean
 end
 
 -- The root of the swinger, among from, whose swing damaged the target; nil if none seen here did
-local function findAttacker(target: BasePart, from: { [BasePart]: any }): BasePart?
+local function findAttacker(target: BasePart, from: { [BasePart]: any }, reach: number): BasePart?
 	local roots: { BasePart } = {}
 	local swings: { HitShape.Swing } = {}
 	for root, swing in from do
@@ -63,20 +63,20 @@ local function findAttacker(target: BasePart, from: { [BasePart]: any }): BasePa
 			table.insert(swings, { at = swing.at, distance = (root.Position - target.Position).Magnitude })
 		end
 	end
-	local index = HitShape.findSwing(swings, os.clock(), Config.hit.maxDelay, Config.hit.maxReach)
+	local index = HitShape.findSwing(swings, os.clock(), Config.hit.maxDelay, reach)
 	return if index then roots[index] else nil
 end
 
 -- An enemy hit a player. Only the flash: no freeze, shake or sound.
 local function onPlayerHit(target: BasePart)
-	local root = findAttacker(target, enemySwings)
+	local root = findAttacker(target, enemySwings, Config.hit.enemyMaxReach)
 	if root and isNear(target.Position) then
 		HitView.play(target, root, enemySwings[root].attack)
 	end
 end
 
 local function onHit(target: BasePart)
-	local root = findAttacker(target, latest)
+	local root = findAttacker(target, latest, Config.hit.maxReach)
 	if not root then
 		return -- the damage did not come from a swing seen here
 	end

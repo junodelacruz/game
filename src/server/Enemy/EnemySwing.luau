@@ -12,6 +12,10 @@ export type Attack = {
 	hit: HitShape.Shape,
 	lunge: number,
 	flinchable: boolean,
+	holdMax: number?, -- in place of the type's
+	lockTime: number?, -- in place of the type's
+	catchRange: number?, -- with catchTime: it also reaches a player who has just rolled, this far away
+	catchTime: number?,
 }
 export type Rules = {
 	startDistance: number,
@@ -89,11 +93,14 @@ function EnemySwing.start(
 	facingZ: number,
 	now: number,
 	rules: Rules,
-	random: Random
+	random: Random,
+	attacks: { Attack }?
 ): Swing
 	local combo = combos[math.min(#combos, 1 + math.floor(random() * #combos))]
 	local aimX, aimZ = aim(dx, dz, facingX, facingZ)
-	return make(combo, 1, now + (rules.lead or 0), random() * rules.holdMax, aimX, aimZ)
+	local own = if attacks then attacks[combo[1]] else nil
+	local holdMax = if own and own.holdMax then own.holdMax else rules.holdMax
+	return make(combo, 1, now + (rules.lead or 0), random() * holdMax, aimX, aimZ)
 end
 
 function EnemySwing.hasNext(swing: Swing): boolean
@@ -132,7 +139,7 @@ end
 function EnemySwing.update(swing: Swing, now: number, dx: number?, dz: number?, attack: Attack, rules: Rules): Swing
 	local hitAt = EnemySwing.hitAt(swing, attack)
 	local aimX, aimZ = swing.aimX, swing.aimZ
-	local locked = swing.locked or now >= hitAt - rules.lockTime
+	local locked = swing.locked or now >= hitAt - (attack.lockTime or rules.lockTime)
 	if not locked and dx and dz then
 		aimX, aimZ = aim(dx, dz, aimX, aimZ)
 	end
@@ -170,6 +177,16 @@ end
 
 function EnemySwing.hits(swing: Swing, dx: number, dy: number, dz: number, attack: Attack): boolean
 	return HitShape.contains(dx, dy, dz, swing.aimX, swing.aimZ, attack.hit)
+end
+
+-- Does it reach a player outside its arc because they rolled? rolledAgo is how long ago their latest roll began, nil
+-- without one. So that a roll cannot get away from an attack that must be guarded.
+function EnemySwing.catches(dx: number, dy: number, dz: number, rolledAgo: number?, attack: Attack): boolean
+	local range, time = attack.catchRange, attack.catchTime
+	if not range or not time or not rolledAgo or rolledAgo > time then
+		return false
+	end
+	return math.abs(dy) <= attack.hit.maxHeight and math.sqrt(dx * dx + dz * dz) <= range
 end
 
 function EnemySwing.isOver(swing: Swing, now: number, attack: Attack): boolean

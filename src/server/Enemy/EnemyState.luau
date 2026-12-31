@@ -149,6 +149,7 @@ local function updateSwing(
 		hits = {}
 		for _, player in view.players do
 			local inside = EnemySwing.hits(updated, player.dx, player.dy, player.dz, attack)
+				or EnemySwing.catches(player.dx, player.dy, player.dz, player.rolledAgo, attack)
 			if inside and view.hasLineOfSight(player.id) then
 				table.insert(hits, player.id)
 			end
@@ -222,7 +223,8 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 			view.facingZ,
 			view.now,
 			settings.swing,
-			view.random
+			view.random,
+			settings.attacks
 		)
 		return make({
 			mode = "swing",

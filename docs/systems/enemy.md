@@ -104,6 +104,26 @@ in `combos`.
 | Wide level sweep | 0.65 s | 15 | 80 | 5 | yes |
 | Heavy thrust | 0.85 s | 30 | 30 | 10 | no |
 
+### Varied attacks
+The type's `variedCombos` take the place of `combos` while `variedAttacks` in `Config/Enemy` is true (issue #154).
+**Set it to false to go back to the three attacks above.** Which answer works is in `AttackKinds` (shared, with tests),
+and the server applies it.
+
+| Added attack | Warning (lead + wind-up + hold) | Damage | Lunge | Answer |
+| --- | --- | --- | --- | --- |
+| Fast cut | 0.5 to 0.55 s | 10 | 8 | dodge, block or parry |
+| Delayed cut | 1.2 to 1.3 s | 20 | 8 | dodge, block or parry; an early dodge or parry misses |
+| Red sweep (`unblockable`) | 1.0 to 1.1 s | 25 | 10 | dodge (or get out of reach); a guard or parry does nothing |
+| Blue thrust (`undodgeable`) | 0.75 to 0.8 s | 20 | 12 | block or parry; a roll does not avoid it |
+
+- The three older attacks warn 0.6 to 0.95 s, 0.75 to 1.1 s and 0.95 to 1.3 s. All seven are equally likely.
+- The two special kinds cannot be flinched. Their warning is drawn by `TellView` (`tell` in `Config/AttackVfx`): a
+  coloured cross on the sword tip and a ring that closes onto it as the blade arrives. Red with slanted arms: dodge.
+  Blue with upright arms: guard. It is read from the attack's `kind`, so nothing extra is sent.
+- The blue thrust turns after its target until 0.14 s before the hit, ignores the roll's damage-free time, and also
+  reaches a player up to 18 studs away who began a roll at most 0.8 s before the blade, with no wall between.
+- They reuse the three clips, so only their timing and colour differ. Clips of their own are still to come.
+
 ### Combos
 An enemy type can chain attacks in `combos`. The Swordsman does not: its combos are single swings, because follow-ups
 made it feel faster than the player expects. With a longer combo, `link` after a hit the next attack starts, aimed anew.

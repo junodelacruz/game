@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Guard)
 local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local AttackKinds = require(ReplicatedStorage.Shared.Enemy.AttackKinds)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
 local GuardVfx = require(script.Parent.Parent.Vfx.GuardVfx)
@@ -48,6 +49,9 @@ local function check(model: Instance, character: Model, root: BasePart, now: num
 	local attack = if definition and type(index) == "number" then definition.attacks[index] else nil
 	local enemyRoot = (model :: Model).PrimaryPart
 	if not attack or not enemyRoot then
+		return
+	elseif not AttackKinds.canGuard(attack.kind) then
+		done[model] = startedAt -- it goes through the guard, so there is nothing to show
 		return
 	end
 	local look, facing = enemyRoot.CFrame.LookVector, root.CFrame.LookVector

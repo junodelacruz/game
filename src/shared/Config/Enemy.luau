@@ -5,6 +5,9 @@ return {
 	tag = "Enemy", -- on a Model with a PrimaryPart in Workspace; where it stands is its home
 	typeAttribute = "EnemyType", -- string on the model: the id of a type in EnemyRegistry
 
+	-- false turns off the new attacks of issue #154 (other speeds, unblockable, undodgeable): the one-line switch back
+	variedAttacks = true,
+
 	updateInterval = 0.1, -- seconds between an enemy's decisions
 	home = {
 		arrivalRadius = 2, -- studs from home that count as being home

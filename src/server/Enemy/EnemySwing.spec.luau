@@ -144,4 +144,23 @@ return {
 		assert(near(EnemySwing.nextAt(swing, ATTACK, RULES, rolls(0)), 11.7), "shortest pause")
 		assert(near(EnemySwing.nextAt(swing, ATTACK, RULES, rolls(0.5)), 12), "middle pause")
 	end,
+	["catches: only just after a roll, within reach and height"] = function()
+		local attack = table.clone(ATTACK) :: any
+		attack.catchRange, attack.catchTime = 18, 0.8
+		assert(EnemySwing.catches(0, 0, 18, 0.8, attack), "at the limits")
+		assert(not EnemySwing.catches(0, 0, 18.01, 0.1, attack), "too far")
+		assert(not EnemySwing.catches(0, 0, 5, 0.81, attack), "rolled too long ago")
+		assert(not EnemySwing.catches(0, 0, 5, nil, attack), "never rolled")
+		assert(not EnemySwing.catches(0, 4.01, 5, 0.1, attack), "too high")
+		assert(not EnemySwing.catches(0, 0, 5, 0.1, ATTACK), "no catch")
+	end,
+	["start and update: an attack's own hold and lock time take the place of the type's"] = function()
+		local attack = table.clone(ATTACK) :: any
+		attack.holdMax, attack.lockTime = 0.1, 0.05
+		local swing = EnemySwing.start({ { 1 } }, 0, -5, 0, -1, 10, RULES, rolls(0, 0.5), { attack })
+		assert(near(swing.hold, 0.05), "wrong hold")
+		local late = EnemySwing.update(swing, 10.59, 5, 0, attack, RULES)
+		assert(not late.locked and late.aimX == 1, "locked at the type's time")
+		assert(EnemySwing.update(late, 10.6, 0, 5, attack, RULES).locked, "expected it to lock")
+	end,
 }

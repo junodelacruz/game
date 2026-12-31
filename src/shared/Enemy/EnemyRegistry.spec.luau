@@ -33,6 +33,31 @@ return {
 			end
 		end
 	end,
+	["registered enemies: every varied attack warns long enough and can be told apart (issue #154)"] = function()
+		for _, definition in EnemyRegistry.definitions do
+			local lead = definition.swing.lead or 0
+			for _, combo in definition.variedCombos or {} do
+				for _, index in combo do
+					local attack = definition.attacks[index]
+					assert(lead + attack.windUp >= 0.4, `{definition.id}: attack {index} warns too briefly`)
+					if attack.kind then
+						assert(not attack.flinchable, `{definition.id}: attack {index} can be flinched away`)
+					end
+					local follows = attack.catchRange ~= nil and attack.catchTime ~= nil
+					assert(follows == (attack.kind == "undodgeable"), `{definition.id}: attack {index} catch`)
+				end
+			end
+		end
+	end,
+	["registered enemies: the switch leaves only normal attacks (issue #154)"] = function()
+		for _, definition in EnemyRegistry.definitions do
+			for _, combo in definition.combos do
+				for _, index in combo do
+					assert(definition.attacks[index].kind == nil, `{definition.id}: a special attack is always on`)
+				end
+			end
+		end
+	end,
 	["Config/Enemies: every file is registered under its file name"] = function()
 		local files = fs.readDir("src/shared/Config/Enemies")
 		for _, file in files do

@@ -13,6 +13,12 @@ export type EnemyAttack = {
 	hit: { range: number, halfAngle: number, maxHeight: number }, -- see HitShape
 	lunge: number, -- the most it moves forward before the hit
 	flinchable: boolean, -- a hit before the aim locks cancels it
+	kind: ("unblockable" | "undodgeable")?, -- nil is a normal attack; see AttackKinds
+	holdMax: number?, -- in place of swing.holdMax
+	lockTime: number?, -- in place of swing.lockTime
+	-- An undodgeable one also reaches a player this far away who began a roll at most catchTime before the blade
+	catchRange: number?,
+	catchTime: number?,
 }
 
 export type EnemyDefinition = {
@@ -49,6 +55,7 @@ export type EnemyDefinition = {
 	},
 	attacks: { EnemyAttack },
 	combos: { { number } }, -- one is picked at random; each is the attacks to swing in order
+	variedCombos: { { number } }?, -- in place of combos while Config/Enemy.variedAttacks is on
 
 	flinch: {
 		duration: number, -- how long a hit stops it
