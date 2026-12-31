@@ -1,5 +1,5 @@
 --!strict
--- The sounds of the sword attacks, one swing and one hit for each attack of the combo, and of the dodge roll. Distances in studs, times in
+-- The sounds of the sword attacks, one swing and one hit for each attack of the combo, of the dodge roll and of the guard. Distances in studs, times in
 -- seconds. Style: docs/sound-style.md. The files are built by assets/sounds/attack/build_attack_sounds.py, and
 -- the roll's by assets/sounds/dodge/build_dodge_sounds.py.
 
@@ -28,6 +28,17 @@ return {
 	rolls = {
 		assets = { "rbxassetid://134545042884286" },
 		volume = 0.4,
+	},
+
+	-- A blocked and a parried hit, one of the variants at random: block2 and parry3, built by
+	-- assets/sounds/guard/build_guard_sounds.py. With no id, GuardVfx plays an attack's hit sound.
+	blocks = {
+		assets = { "rbxassetid://140397923151705" },
+		volume = 0.8,
+	},
+	parries = {
+		assets = { "rbxassetid://78464833634606" },
+		volume = 1,
 	},
 
 	fullVolumeDistance = 15, -- from the camera; it follows the character from about this far

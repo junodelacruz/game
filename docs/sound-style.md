@@ -53,6 +53,12 @@ The same idea as the visual effects (`docs/systems/attack-vfx.md`): every sound 
 - Swings are mixed quieter than hits: a miss must feel lighter than a hit.
 - A swing is loudest within about 0.1 s, the time from `SlashStart` to the hit, so the hit lands on top of it.
 
+## Block and parry
+`block2` and `parry3` are approved (issue #162). Built by `assets/sounds/guard/build_guard_sounds.py`.
+
+- A **block** is a short, heavy clack: two edges meeting, a dull knock and the low part of a thwack. No wet layers.
+- A **parry** is brighter, about twice as long and louder: a sharp bite, the other blade sliding off and a short ring.
+
 ## Making or changing a sound
 1. Use recordings with a CC0 license, and add them to `docs/assets.md`. Creator Store audio is often copied from other
    games; do not use it unless its owner is clear.
