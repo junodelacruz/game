@@ -54,6 +54,12 @@ function DodgeService.isRolling(player: Player): boolean
 	return DodgeRules.isWithin(startedAt[player], os.clock(), Config.duration - Config.cooldownSlack)
 end
 
+-- Seconds since the latest accepted roll began, nil without one
+function DodgeService.sinceRoll(player: Player, now: number): number?
+	local at = startedAt[player]
+	return if at then now - at else nil
+end
+
 -- at is when the damage landed, in os.clock time. Ask Config.lateWait after it, so a late press has arrived.
 function DodgeService.isInvulnerable(player: Player, at: number): boolean
 	return DodgeRules.covers(startedAt[player], at, Config.invulnerableTime)

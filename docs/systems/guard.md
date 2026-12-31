@@ -28,7 +28,8 @@ the swing and leaves the enemy open (issue #86).
   from the press.
 - A new press gives up a [charge](attack.md#charged-slash); a key held from before does not.
 - It can cut a swing's recovery short, not its wind-up or strike. See the [cancel table](combat-actions.md).
-- A blocked hit does no damage, also from the heavy thrust.
+- A blocked hit does no damage, also from the heavy thrust. An enemy's red (unblockable) attack goes through a block or
+  a parry: see [varied attacks](enemy.md#varied-attacks).
 - A hit within `parryWindow` of the press is parried: no damage, and the enemy loses its swing and stands helpless for
   `parryStagger`, also out of a heavy attack. Player hits during that do not shorten it.
 - A press sooner than `rearmTime` after the last one cannot parry, so mashing does not work. Nor can a guard that a

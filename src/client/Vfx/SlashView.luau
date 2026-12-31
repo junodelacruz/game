@@ -264,10 +264,10 @@ local function frameOf(shape: Shape, root: BasePart): CFrame
 	return base * CFrame.Angles(0, 0, math.atan2(-toCamera.X, toCamera.Y))
 end
 
--- Shows the slash of one attack of the combo on a character.
+-- Shows the slash of one attack of the combo on a character, or the shape named, from slash.named.
 -- Returns the function that removes the slash at once; it does nothing when the slash is over.
-function SlashView.play(root: BasePart, attack: number): () -> ()
-	local shape = (Config.shapes :: { any })[attack] :: Shape?
+function SlashView.play(root: BasePart, attack: number, named: string?): () -> ()
+	local shape = (if named then (Config.named :: any)[named] else (Config.shapes :: any)[attack]) :: Shape?
 	if not shape then
 		return function() end
 	end

@@ -104,6 +104,37 @@ in `combos`.
 | Wide level sweep | 0.65 s | 15 | 80 | 5 | yes |
 | Heavy thrust | 0.85 s | 30 | 30 | 10 | no |
 
+### Varied attacks
+The type's `variedCombos` take the place of `combos` while `variedAttacks` in `Config/Enemy` is true (issue #154).
+**Set it to false to go back to the three attacks above.** Which answer works is in `AttackKinds` (shared, with tests),
+and the server applies it.
+
+| Added attack | Warning (lead + wind-up + hold) | Damage | Lunge | Answer |
+| --- | --- | --- | --- | --- |
+| Fast cut | 0.5 to 0.55 s | 10 | 8 | dodge, block or parry |
+| Delayed cut | 1.2 to 1.3 s | 20 | 8 | dodge, block or parry; an early dodge or parry misses |
+| Red sweep (`unblockable`) | 1.0 to 1.1 s | 25 | 10 | dodge (or get out of reach); a guard or parry does nothing |
+| Blue thrust (`undodgeable`) | 0.75 to 0.8 s | 20 | 12 | block or parry; a roll does not avoid it |
+
+- The three older attacks warn 0.6 to 0.95 s, 0.75 to 1.1 s and 0.95 to 1.3 s. All seven are equally likely.
+- The two special kinds cannot be flinched. Their warning is drawn by `TellView` (`tell` in `Config/AttackVfx`): a
+  coloured cross on the sword tip and a ring that closes onto it as the blade arrives. Red with slanted arms: dodge.
+  Blue with upright arms: guard. It is read from the attack's `kind`, so nothing extra is sent.
+- The blue thrust turns after its target until 0.14 s before the hit, ignores the roll's damage-free time, and also
+  reaches a player up to 18 studs away who began a roll at most 0.8 s before the blade, with no wall between.
+- So that such a hit comes from the enemy, it dashes after that player from the start of the lunge until their damage
+  shows (`catchFollow`, 0.25 s after the blade), turning after them past its lock, and stays `stopDistance` away. Walls
+  and ledges still stop it. It only dashes after its target: another player it catches is hit where they are.
+- Each has a clip of its own, with `SlashStart` 3 frames before the hit. `hitTime` is the clip's hit frame, which only
+  sets how fast the client plays it; when the server hits is `lead`, `windUp` and the hold.
+
+| Added attack | Clip id | Hit frame (30 fps) | Raised pose |
+| --- | --- | --- | --- |
+| Fast cut | `133032732319839` | 12 | blade upright beside the head |
+| Delayed cut | `106778136999329` | 33 | arm straight up, creeping back |
+| Red sweep | `88744043349071` | 27 | low, blade out to the side |
+| Blue thrust | `127943393745239` | 20 | hilt drawn back at chest height |
+
 ### Combos
 An enemy type can chain attacks in `combos`. The Swordsman does not: its combos are single swings, because follow-ups
 made it feel faster than the player expects. With a longer combo, `link` after a hit the next attack starts, aimed anew.
@@ -140,7 +171,7 @@ There are no remotes. All of this replicates by itself:
   hears of late starts partway in, so the blade still arrives on time. The server plays no attack clip. Because the clip
   plays on the client's `Animator`, `Animator.AnimationPlayed` and the clip's markers fire there, and `AttackVfx` draws
   the slash and plays the swing sound from `SlashStart` as before (see [attack-vfx.md](attack-vfx.md#enemies)). The
-  clips are the player's swings without the legs, so the run or idle moves them.
+  clips move only the upper body, so the run or idle moves the legs.
 - **`EnemySwing`:** a number on the model that goes up at the start of every swing, for anything that should not depend
   on the clip. A new body has no value until its first swing.
 - **The model:** has the tag `Enemy` for as long as it exists. Each life is a new model, so listen to the tag.

@@ -126,14 +126,14 @@ local function longestLife(): number
 	return longest
 end
 
--- Shows a hit on the target by one attack of the combo
-function HitView.play(target: BasePart, attacker: BasePart, attack: number)
+-- Shows a hit on the target by one attack of the combo. pushed is the way it goes instead of that attack's own.
+function HitView.play(target: BasePart, attacker: BasePart, attack: number, pushed: Vector3?)
 	local settings = Config.attacks[attack]
 	if not settings then
 		return
 	end
 	local scale = settings.scale
-	local push = attacker.CFrame:VectorToWorldSpace(settings.push).Unit
+	local push = attacker.CFrame:VectorToWorldSpace(pushed or settings.push).Unit
 	local toAttacker = (attacker.Position - target.Position) * Vector3.new(1, 0, 1)
 	toAttacker = if toAttacker.Magnitude > 0.01 then toAttacker.Unit else -attacker.CFrame.LookVector
 	local origin = target.Position + toAttacker * Config.towardAttacker + Vector3.yAxis * Config.height

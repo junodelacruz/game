@@ -34,9 +34,13 @@ local release = AttackConfig.charge.release
 attackOf[release.clip] = attackOf[release.clip] or release.effect
 local dash = AttackConfig.dash
 attackOf[dash.clip] = attackOf[dash.clip] or dash.effect
+local slashOf: { [string]: string } = {} -- enemy clips whose slash has a shape of its own
 for _, definition in EnemyRegistry.definitions do
 	for _, attack in definition.attacks do
 		attackOf[attack.clip] = attack.effect
+		if attack.slash then
+			slashOf[attack.clip] = attack.slash
+		end
 	end
 end
 
@@ -46,7 +50,7 @@ type Swing = { attack: number, at: number, frozen: boolean }
 local latest: { [BasePart]: Swing } = setmetatable({}, { __mode = "k" }) :: any
 
 -- The latest swing of each enemy, to match with a player's loss of health
-local enemySwings: { [BasePart]: { attack: number, at: number } } = setmetatable({}, { __mode = "k" }) :: any
+local enemySwings: { [BasePart]: { attack: number, at: number, shape: string? } } = setmetatable({}, { __mode = "k" }) :: any
 
 local function isNear(position: Vector3): boolean
 	local camera = Workspace.CurrentCamera
@@ -54,7 +58,7 @@ local function isNear(position: Vector3): boolean
 end
 
 -- The root of the swinger, among from, whose swing damaged the target; nil if none seen here did
-local function findAttacker(target: BasePart, from: { [BasePart]: any }): BasePart?
+local function findAttacker(target: BasePart, from: { [BasePart]: any }, reach: number): BasePart?
 	local roots: { BasePart } = {}
 	local swings: { HitShape.Swing } = {}
 	for root, swing in from do
@@ -63,20 +67,22 @@ local function findAttacker(target: BasePart, from: { [BasePart]: any }): BasePa
 			table.insert(swings, { at = swing.at, distance = (root.Position - target.Position).Magnitude })
 		end
 	end
-	local index = HitShape.findSwing(swings, os.clock(), Config.hit.maxDelay, Config.hit.maxReach)
+	local index = HitShape.findSwing(swings, os.clock(), Config.hit.maxDelay, reach)
 	return if index then roots[index] else nil
 end
 
 -- An enemy hit a player. Only the flash: no freeze, shake or sound.
 local function onPlayerHit(target: BasePart)
-	local root = findAttacker(target, enemySwings)
+	local root = findAttacker(target, enemySwings, Config.hit.enemyMaxReach)
 	if root and isNear(target.Position) then
-		HitView.play(target, root, enemySwings[root].attack)
+		local swing = enemySwings[root]
+		local shape = if swing.shape then (Config.slash.named :: any)[swing.shape] else nil
+		HitView.play(target, root, swing.attack, shape and shape.push)
 	end
 end
 
 local function onHit(target: BasePart)
-	local root = findAttacker(target, latest)
+	local root = findAttacker(target, latest, Config.hit.maxReach)
 	if not root then
 		return -- the damage did not come from a swing seen here
 	end
@@ -94,7 +100,7 @@ local function onHit(target: BasePart)
 	end
 end
 
-type OnAttack = (attack: number) -> ()
+type OnAttack = (attack: number, clip: string) -> ()
 
 -- Calls started when the animator begins an attack of the combo, and the function of each marker when the clip gets
 -- there. Returns the function that stops it.
@@ -104,13 +110,14 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 	local known: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	local played = animator.AnimationPlayed:Connect(function(track)
 		local animation = track.Animation
-		local attack = animation and attackOf[animation.AnimationId]
-		-- A clip held still is a pose, such as the guard's, not an attack
+		local clip = if animation then animation.AnimationId else ""
+		local attack = attackOf[clip]
+		-- A clip held still is a pose, such as the charge's, not an attack
 		if not attack or track.Speed == 0 then
 			return
 		end
 		if started then
-			started(attack)
+			started(attack, clip)
 		end
 		if known[track] then
 			return
@@ -118,7 +125,7 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 		known[track] = true
 		for marker, reached in markers do
 			local connection = track:GetMarkerReachedSignal(marker):Connect(function()
-				reached(attack)
+				reached(attack, clip)
 			end)
 			table.insert(connections, connection)
 		end
@@ -133,9 +140,9 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 end
 
 -- Returns the function that cuts it short
-local function slash(root: BasePart, attack: number): () -> ()
+local function slash(root: BasePart, attack: number, shape: string?): () -> ()
 	local stopSound = AttackSound.swing(root, attack)
-	local stopSlash = if isNear(root.Position) then SlashView.play(root, attack) else nil
+	local stopSlash = if isNear(root.Position) then SlashView.play(root, attack, shape) else nil
 	return function()
 		stopSound()
 		if stopSlash then
@@ -182,9 +189,9 @@ local function watchEnemy(model: Instance, root: BasePart): () -> ()
 		local humanoid = model:WaitForChild("Humanoid", math.huge) :: Humanoid
 		local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
 		stopWatching = watchAttacks(animator, nil, {
-			[Config.startMarker] = function(attack)
-				enemySwings[root] = { attack = attack, at = os.clock() }
-				stopSlash = slash(root, attack)
+			[Config.startMarker] = function(attack, clip)
+				enemySwings[root] = { attack = attack, at = os.clock(), shape = slashOf[clip] }
+				stopSlash = slash(root, attack, slashOf[clip])
 			end,
 		})
 	end)

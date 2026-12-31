@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
 local DamageableConfig = require(ReplicatedStorage.Shared.Config.Damageable)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local AttackKinds = require(ReplicatedStorage.Shared.Enemy.AttackKinds)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
@@ -52,6 +53,7 @@ type PendingHit = {
 	player: Player,
 	humanoid: Humanoid,
 	damage: number,
+	kind: AttackKinds.Kind?,
 	enemy: Enemy,
 	attacker: BasePart,
 	-- From when it landed: where the player faced, and where the enemy was from them
@@ -125,6 +127,7 @@ local function look(enemy: Enemy, root: BasePart, living: { LivingPlayer }, now:
 	for _, player in living do
 		local offset = player.root.Position - position
 		local noise = noisyAt[player.id]
+		local instance = Players:GetPlayerByUserId(player.id)
 		table.insert(players, {
 			id = player.id,
 			dx = offset.X,
@@ -132,6 +135,7 @@ local function look(enemy: Enemy, root: BasePart, living: { LivingPlayer }, now:
 			dz = offset.Z,
 			running = running[player.id],
 			fighting = noise ~= nil and now - noise <= Config.detection.hearing.noiseTime,
+			rolledAgo = if instance then DodgeService.sinceRoll(instance, now) else nil,
 		})
 	end
 
@@ -243,10 +247,13 @@ local function swingOn(
 
 	local share = EnemySwing.lungeShare(swing, now, attack, definition.swing)
 	local step = attack.lunge * (share - enemy.lunged)
-	enemy.lunged = share
-	if offset then
+	if swing.chasing and offset then
+		-- A caught roll: dash after them, as far as it takes, rather than the attack's own lunge
+		step = EnemySwing.chaseStep(enemy.lunged, share, flat, definition.swing)
+	elseif offset then
 		step = EnemySwing.lungeStep(swing, step, offset.X, offset.Z, definition.swing)
 	end
+	enemy.lunged = share
 	EnemyBody.slide(body, Vector3.new(swing.aimX, 0, swing.aimZ) * step)
 	return step
 end
@@ -400,6 +407,7 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 				player = target,
 				humanoid = player.humanoid,
 				damage = attack.damage,
+				kind = attack.kind,
 			})
 		end
 	end
@@ -410,24 +418,26 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 	act(enemy, body, view, living, deltaTime)
 end
 
--- Damages for the swings whose wait is over, unless the player dodged, blocked or parried the moment the blade arrived.
+-- Damages for the swings whose wait is over, unless the player answered the blade as its kind asks; see AttackKinds.
 -- The wait goes on even if the enemy is gone by then, because its blow had already landed.
 local function judgeHits(now: number)
 	local due, waiting = HitWait.split(pendingHits, now, DodgeConfig.lateWait)
 	pendingHits = waiting
 	for _, hit in due do
-		if DodgeService.isInvulnerable(hit.player, hit.at) then
-			continue
-		end
-		local outcome = GuardService.judge(hit.player, hit.at, hit.lookX, hit.lookZ, hit.toX, hit.toZ)
-		if outcome then
-			GuardService.report(hit.player, hit.attacker, outcome, hit.damage)
-			if outcome == "parry" and enemies[hit.enemy] then
+		local verdict = AttackKinds.judge(
+			hit.kind,
+			DodgeService.isInvulnerable(hit.player, hit.at),
+			GuardService.judge(hit.player, hit.at, hit.lookX, hit.lookZ, hit.toX, hit.toZ),
+			now < hit.at + DodgeConfig.lateWait + GuardConfig.parryLate
+		)
+		if verdict == "parry" or verdict == "block" then
+			GuardService.report(hit.player, hit.attacker, verdict, hit.damage)
+			if verdict == "parry" and enemies[hit.enemy] then
 				apply(hit.enemy, EnemyState.parried(hit.enemy.state, now, GuardConfig.parryStagger))
 			end
-		elseif now < hit.at + DodgeConfig.lateWait + GuardConfig.parryLate then
+		elseif verdict == "wait" then
 			table.insert(pendingHits, hit) -- a parry pressed just after the blade may still be on its way
-		else
+		elseif verdict == "hit" then
 			-- The humanoid from that moment, so a hit never carries over to a new life
 			hit.humanoid.Health = math.max(0, hit.humanoid.Health - hit.damage)
 		end
@@ -436,7 +446,8 @@ end
 
 local function findDefinition(model: Model): EnemyTypes.EnemyDefinition?
 	local id = model:GetAttribute(Config.typeAttribute)
-	return if type(id) == "string" then EnemyRegistry.get(id) else nil
+	local definition = if type(id) == "string" then EnemyRegistry.get(id) else nil
+	return if definition then AttackKinds.definitionFor(definition, Config.variedAttacks) else nil
 end
 
 local function add(instance: Instance)

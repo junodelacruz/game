@@ -12,6 +12,11 @@ export type Attack = {
 	hit: HitShape.Shape,
 	lunge: number,
 	flinchable: boolean,
+	holdMax: number?, -- in place of the type's
+	lockTime: number?, -- in place of the type's
+	catchRange: number?, -- with catchTime: it also reaches a player who has just rolled, this far away
+	catchTime: number?,
+	catchFollow: number?, -- after the blade it still goes after a player it caught rolling
 }
 export type Rules = {
 	startDistance: number,
@@ -36,6 +41,7 @@ export type Swing = {
 	aimZ: number,
 	locked: boolean, -- it no longer turns
 	landed: boolean, -- the hit moment has passed
+	chasing: boolean, -- it is dashing after a player who rolled; see chases
 }
 
 -- random gives a number from 0 up to, not including, 1
@@ -65,6 +71,7 @@ local function make(combo: { number }, step: number, now: number, hold: number, 
 		aimZ = aimZ,
 		locked = false,
 		landed = false,
+		chasing = false,
 	})
 end
 
@@ -89,11 +96,14 @@ function EnemySwing.start(
 	facingZ: number,
 	now: number,
 	rules: Rules,
-	random: Random
+	random: Random,
+	attacks: { Attack }?
 ): Swing
 	local combo = combos[math.min(#combos, 1 + math.floor(random() * #combos))]
 	local aimX, aimZ = aim(dx, dz, facingX, facingZ)
-	return make(combo, 1, now + (rules.lead or 0), random() * rules.holdMax, aimX, aimZ)
+	local own = if attacks then attacks[combo[1]] else nil
+	local holdMax = if own and own.holdMax then own.holdMax else rules.holdMax
+	return make(combo, 1, now + (rules.lead or 0), random() * holdMax, aimX, aimZ)
 end
 
 function EnemySwing.hasNext(swing: Swing): boolean
@@ -128,20 +138,37 @@ function EnemySwing.hitAt(swing: Swing, attack: Attack): number
 end
 
 -- Turns after the target, dx and dz away, until the aim locks, and lands the swing at its hit. dx and dz are nil
--- without a target. Returns the same swing when nothing changes.
-function EnemySwing.update(swing: Swing, now: number, dx: number?, dz: number?, attack: Attack, rules: Rules): Swing
+-- without a target. While chasing (see chases) it turns after it also when locked. Returns the same swing when nothing
+-- changes.
+function EnemySwing.update(
+	swing: Swing,
+	now: number,
+	dx: number?,
+	dz: number?,
+	attack: Attack,
+	rules: Rules,
+	chasing: boolean?
+): Swing
 	local hitAt = EnemySwing.hitAt(swing, attack)
 	local aimX, aimZ = swing.aimX, swing.aimZ
-	local locked = swing.locked or now >= hitAt - rules.lockTime
-	if not locked and dx and dz then
+	local locked = swing.locked or now >= hitAt - (attack.lockTime or rules.lockTime)
+	if (not locked or chasing) and dx and dz then
 		aimX, aimZ = aim(dx, dz, aimX, aimZ)
 	end
 	local landed = swing.landed or now >= hitAt
-	if aimX == swing.aimX and aimZ == swing.aimZ and locked == swing.locked and landed == swing.landed then
+	local chases = chasing == true
+	if
+		aimX == swing.aimX
+		and aimZ == swing.aimZ
+		and locked == swing.locked
+		and landed == swing.landed
+		and chases == swing.chasing
+	then
 		return swing
 	end
 	local updated = table.clone(swing)
 	updated.aimX, updated.aimZ, updated.locked, updated.landed = aimX, aimZ, locked, landed
+	updated.chasing = chases
 	return table.freeze(updated)
 end
 
@@ -170,6 +197,48 @@ end
 
 function EnemySwing.hits(swing: Swing, dx: number, dy: number, dz: number, attack: Attack): boolean
 	return HitShape.contains(dx, dy, dz, swing.aimX, swing.aimZ, attack.hit)
+end
+
+-- Does it reach a player outside its arc because they rolled? rolledAgo is how long ago their latest roll began, nil
+-- without one. So that a roll cannot get away from an attack that must be guarded.
+function EnemySwing.catches(dx: number, dy: number, dz: number, rolledAgo: number?, attack: Attack): boolean
+	local range, time = attack.catchRange, attack.catchTime
+	if not range or not time or not rolledAgo or rolledAgo > time then
+		return false
+	end
+	return math.abs(dy) <= attack.hit.maxHeight and math.sqrt(dx * dx + dz * dz) <= range
+end
+
+-- Should it dash after this player? From the start of the lunge until catchFollow after the blade, while the hit
+-- catches them because they rolled, so that the hit comes from the enemy and not from across the room. The damage
+-- comes a little after the blade, and a roll carries on meanwhile. rolledAgo is as for catches.
+function EnemySwing.chases(
+	swing: Swing,
+	now: number,
+	dx: number,
+	dy: number,
+	dz: number,
+	rolledAgo: number?,
+	attack: Attack,
+	rules: Rules
+): boolean
+	local hitAt = EnemySwing.hitAt(swing, attack)
+	if not rolledAgo or now < hitAt - rules.lungeTime or now > hitAt + (attack.catchFollow or 0) then
+		return false
+	end
+	local atBlade = rolledAgo + hitAt - now -- how long before the blade the roll began
+	return atBlade >= 0 and EnemySwing.catches(dx, dy, dz, atBlade, attack)
+end
+
+-- The step of a chasing lunge towards a target this far away, flat. done and share are the shares of the lunge taken
+-- before and now (see lungeShare). It closes the gap evenly, so that it is stopDistance away when the blade arrives,
+-- and from then on stays there.
+function EnemySwing.chaseStep(done: number, share: number, distance: number, rules: Rules): number
+	local room = math.max(0, distance - rules.stopDistance)
+	if share >= 1 then
+		return room
+	end
+	return room * math.clamp((share - done) / (1 - done), 0, 1)
 end
 
 function EnemySwing.isOver(swing: Swing, now: number, attack: Attack): boolean

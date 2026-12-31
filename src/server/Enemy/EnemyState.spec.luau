@@ -1,5 +1,6 @@
 --!strict
 local EnemyState = require("./EnemyState")
+local EnemySwing = require("./EnemySwing")
 
 local SETTINGS = {
 	maxHealth = 100,
@@ -37,7 +38,7 @@ local SETTINGS = {
 }
 local HOME = { arrivalRadius = 2, returnTimeout = 15 }
 
-type Player = { id: number, dx: number, dy: number, dz: number }
+type Player = { id: number, dx: number, dy: number, dz: number, rolledAgo: number? }
 
 -- A player this far ahead of the enemy, which faces -Z
 local function ahead(id: number, distance: number): Player
@@ -435,5 +436,39 @@ return {
 		local after, hits = update(second, 10.6, players)
 		assert(first.target == nil and after.target == 1, "expected only the second to keep its target")
 		assert(#hits == 1 and after.health == 100, "expected the second to hit, unhurt")
+	end,
+	["swing: an attack with a catch reaches a player who rolled out of its arc"] = function()
+		local settings = table.clone(SETTINGS) :: any
+		local attack = table.clone(SETTINGS.attacks[1]) :: any
+		attack.kind, attack.catchRange, attack.catchTime = "undodgeable", 18, 0.8
+		settings.attacks = { attack }
+		settings.combos = { { 1 } }
+		local function hitsOn(player: Player, with: any): number
+			local state = EnemyState.update(chasing(), look(10, { ahead(1, 5) }), with, HOME)
+			local _, hits = EnemyState.update(state, look(10.6, { player }), with, HOME)
+			return #hits
+		end
+		local rolled = ahead(1, 15)
+		rolled.rolledAgo = 0.3
+		assert(hitsOn(rolled, settings) == 1, "a roll got away")
+		assert(hitsOn(ahead(1, 15), settings) == 0, "walking that far is not caught")
+		assert(hitsOn(rolled, SETTINGS) == 0, "only an attack with a catch follows")
+	end,
+	["swing: it turns after a caught roll past its lock, and stops doing so later"] = function()
+		local settings = table.clone(SETTINGS) :: any
+		local attack = table.clone(SETTINGS.attacks[1]) :: any
+		attack.kind, attack.catchRange, attack.catchTime, attack.catchFollow = "undodgeable", 18, 0.8, 0.25
+		settings.attacks = { attack }
+		settings.combos = { { 1 } }
+		local state = EnemyState.update(chasing(), look(10, { ahead(1, 5) }), settings, HOME)
+		local hitAt = EnemySwing.hitAt(state.swing :: any, attack)
+		local function aside(rolledAgo: number): Player
+			return { id = 1, dx = 14, dy = 0, dz = 0, rolledAgo = rolledAgo }
+		end
+		state = EnemyState.update(state, look(hitAt - 0.05, { aside(0.15) }), settings, HOME)
+		local swing = state.swing :: any
+		assert(swing.locked and swing.chasing and swing.aimX == 1, "did not go after the roll")
+		state = EnemyState.update(state, look(hitAt + 0.3, { aside(0.5) }), settings, HOME)
+		assert(state.swing and not state.swing.chasing, "still chasing")
 	end,
 }

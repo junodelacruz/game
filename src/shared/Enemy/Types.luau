@@ -6,6 +6,7 @@
 export type EnemyAttack = {
 	clip: string,
 	effect: number, -- the combo attack whose slash and swing sound it has
+	slash: string?, -- a shape in AttackVfx.slash.named, in place of the effect's
 	hitTime: number, -- when the clip hits, at normal speed
 	windUp: number, -- from the start of the swing until it hits, without the random hold
 	recovery: number, -- from the hit until the swing is over
@@ -13,6 +14,14 @@ export type EnemyAttack = {
 	hit: { range: number, halfAngle: number, maxHeight: number }, -- see HitShape
 	lunge: number, -- the most it moves forward before the hit
 	flinchable: boolean, -- a hit before the aim locks cancels it
+	kind: ("unblockable" | "undodgeable")?, -- nil is a normal attack; see AttackKinds
+	holdMax: number?, -- in place of swing.holdMax
+	lockTime: number?, -- in place of swing.lockTime
+	-- An undodgeable one also reaches a player this far away who began a roll at most catchTime before the blade
+	catchRange: number?,
+	catchTime: number?,
+	-- For this long after the blade it still dashes after a player it caught, until their damage shows
+	catchFollow: number?,
 }
 
 export type EnemyDefinition = {
@@ -49,6 +58,7 @@ export type EnemyDefinition = {
 	},
 	attacks: { EnemyAttack },
 	combos: { { number } }, -- one is picked at random; each is the attacks to swing in order
+	variedCombos: { { number } }?, -- in place of combos while Config/Enemy.variedAttacks is on
 
 	flinch: {
 		duration: number, -- how long a hit stops it

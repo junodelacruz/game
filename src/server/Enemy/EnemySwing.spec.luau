@@ -144,4 +144,54 @@ return {
 		assert(near(EnemySwing.nextAt(swing, ATTACK, RULES, rolls(0)), 11.7), "shortest pause")
 		assert(near(EnemySwing.nextAt(swing, ATTACK, RULES, rolls(0.5)), 12), "middle pause")
 	end,
+	["catches: only just after a roll, within reach and height"] = function()
+		local attack = table.clone(ATTACK) :: any
+		attack.catchRange, attack.catchTime = 18, 0.8
+		assert(EnemySwing.catches(0, 0, 18, 0.8, attack), "at the limits")
+		assert(not EnemySwing.catches(0, 0, 18.01, 0.1, attack), "too far")
+		assert(not EnemySwing.catches(0, 0, 5, 0.81, attack), "rolled too long ago")
+		assert(not EnemySwing.catches(0, 0, 5, nil, attack), "never rolled")
+		assert(not EnemySwing.catches(0, 4.01, 5, 0.1, attack), "too high")
+		assert(not EnemySwing.catches(0, 0, 5, 0.1, ATTACK), "no catch")
+	end,
+	["chases: a caught roll, from the lunge until a little after the blade"] = function()
+		local attack = table.clone(ATTACK) :: any
+		attack.catchRange, attack.catchTime, attack.catchFollow = 18, 0.8, 0.25
+		local swing = swinging() -- lunges from 10.5, hits at 10.8
+		local function chases(now: number, distance: number, rolledAgo: number?, with: any?): boolean
+			return EnemySwing.chases(swing, now, 0, 0, -distance, rolledAgo, with or attack, RULES)
+		end
+		assert(chases(10.6, 14, 0.1) and chases(11, 14, 0.4), "expected it to go after them")
+		assert(not chases(10.49, 14, 0.1), "before the lunge")
+		assert(not chases(11.06, 14, 0.4), "too long after the blade")
+		assert(not chases(10.9, 14, 0.05), "a roll begun after the blade was not caught")
+		assert(not chases(10.7, 14, 0.75), "rolled too long before the blade")
+		assert(not chases(10.6, 19, 0.1), "too far to be caught")
+		assert(not chases(10.6, 14, nil), "never rolled")
+		assert(not chases(10.6, 14, 0.1, ATTACK), "an attack without a catch")
+	end,
+	["chaseStep: closes the gap by the blade, then stays with the target"] = function()
+		assert(EnemySwing.chaseStep(0.2, 0.2, 14, RULES) == 0, "moved without lunging on")
+		assert(near(EnemySwing.chaseStep(0.5, 0.75, 14, RULES), 5), "half of what is left to close")
+		assert(near(EnemySwing.chaseStep(0.9, 1, 14, RULES), 10), "all of it at the blade")
+		assert(near(EnemySwing.chaseStep(1, 1, 7, RULES), 3), "and after it")
+		assert(EnemySwing.chaseStep(1, 1, 3, RULES) == 0, "never pulls back")
+	end,
+	["update: a chasing swing turns after its target also when locked"] = function()
+		local locked = EnemySwing.update(swinging(), 10.65, 0, -5, ATTACK, RULES)
+		assert(locked.locked and not locked.chasing, "expected a plain locked swing")
+		local turned = EnemySwing.update(locked, 10.7, 5, 0, ATTACK, RULES, true)
+		assert(turned.chasing and turned.locked and near(turned.aimX, 1), "did not turn after it")
+		local after = EnemySwing.update(turned, 10.72, 0, 5, ATTACK, RULES, false)
+		assert(not after.chasing and near(after.aimX, 1), "turned without chasing")
+	end,
+	["start and update: an attack's own hold and lock time take the place of the type's"] = function()
+		local attack = table.clone(ATTACK) :: any
+		attack.holdMax, attack.lockTime = 0.1, 0.05
+		local swing = EnemySwing.start({ { 1 } }, 0, -5, 0, -1, 10, RULES, rolls(0, 0.5), { attack })
+		assert(near(swing.hold, 0.05), "wrong hold")
+		local late = EnemySwing.update(swing, 10.59, 5, 0, attack, RULES)
+		assert(not late.locked and late.aimX == 1, "locked at the type's time")
+		assert(EnemySwing.update(late, 10.6, 0, 5, attack, RULES).locked, "expected it to lock")
+	end,
 }

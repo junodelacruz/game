@@ -56,6 +56,19 @@ return {
 	["valid: no errors"] = function()
 		expectErrors({ valid() }, {})
 	end,
+	["kinds, varied combos and shared clips are checked"] = function()
+		expectBroken(function(enemy)
+			enemy.attacks[1].kind = "red"
+		end, { 'Enemy "Tester": "attacks[1].kind" must be "unblockable" or "undodgeable"' })
+		expectBroken(function(enemy)
+			enemy.variedCombos = { { 2 } }
+		end, { 'Enemy "Tester": "variedCombos[1]" names an attack it does not have' })
+		expectBroken(function(enemy)
+			local copy = table.clone(enemy.attacks[1])
+			copy.effect = 2
+			enemy.attacks[2] = copy
+		end, { 'Enemy "Tester": "attacks[2]" shares a clip but not its effect' })
+	end,
 	["combos: must be lists of attacks the type has"] = function()
 		for _, combos in { {}, { {} }, { { 1.5 } }, { 1 } } :: { any } do
 			expectBroken(function(enemy)

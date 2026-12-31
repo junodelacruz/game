@@ -65,6 +65,26 @@ return {
 		light = { color = WHITE, brightness = 1.2, range = 6, fade = 4 / 30 },
 	},
 
+	-- The warning of an enemy attack that only one answer stops (issue #154), on its sword tip until the blade arrives
+	tell = {
+		sword = "StarterSword", -- the part's name in the enemy
+		tip = Vector3.new(-0.24, 2, 0), -- on the sword
+		kinds = {
+			-- turn: degrees the cross is turned; the shape differs too, for those who cannot tell the colours apart
+			unblockable = { color = Color3.fromRGB(255, 45, 35), turn = 45 }, -- dodge it
+			undodgeable = { color = Color3.fromRGB(50, 140, 255), turn = 0 }, -- block or parry it
+		},
+		-- Kept small and dim: much bigger or brighter covers the enemy (Studio playtest of issue #154)
+		arm = { length = 0.7, width = 0.16 },
+		-- Closes from the one radius to the other as the blade comes
+		ring = { pieces = 8, from = 1.4, to = 0.3, width = 0.08 },
+		pulse = { share = 0.12, rate = 4 }, -- of the arm's length, times a second
+		look = { brightness = 1.5, glow = 0.6 }, -- of the coloured lines
+		dark = { transparency = 0.5 }, -- the black copy behind
+		darkScale = 2.4, -- how much wider it is
+		light = { brightness = 1, range = 6 },
+	},
+
 	slash = {
 		-- reveal lasts from SlashStart to the hit in every clip. The slash follows the character during it, then
 		-- stays where it is.
@@ -122,6 +142,39 @@ return {
 				stop = Vector3.new(0.3, -0.2, -10),
 				width = 1.6,
 				peak = 0.35,
+			},
+		},
+
+		-- Shapes for enemy attacks whose clips the combo's do not match, named by the attack's slash in its type's
+		-- file. Its effect still gives the sound and the hit flash, which a shape's push, if it has one, points the
+		-- way its own blade goes. Fitted to the blade tip in the exported poses.
+		named = {
+			-- Red sweep: level, from the right of the swinger to its left
+			sweepLeft = {
+				kind = "arc",
+				center = Vector3.new(0, 0.4, -0.5),
+				radius = 7,
+				from = 105,
+				to = -90,
+				pitch = 10,
+				roll = -4,
+				bank = 25,
+				width = 2.3,
+				peak = 0.6,
+				push = Vector3.new(-1, 0.1, -0.5), -- as in hit.attacks: seen from the attacker, right being positive
+			},
+			-- Delayed cut: straight down. roll 90 stands the arc up, so 90 degrees is overhead and 0 straight ahead
+			overhead = {
+				kind = "arc",
+				center = Vector3.new(0.7, 0, -0.5),
+				radius = 7,
+				from = 105,
+				to = -10,
+				pitch = 0,
+				roll = 90,
+				bank = 30,
+				width = 2.3,
+				peak = 0.6,
 			},
 		},
 
@@ -451,6 +504,7 @@ return {
 		-- Damage belongs to a swing that began at most maxDelay ago and is this close, root part to root part
 		maxDelay = 0.6,
 		maxReach = 11,
+		enemyMaxReach = 19, -- the same for a player an enemy hit; an attack that follows a roll reaches farther
 		-- The attacker holds the pose for the attack's freeze (below), then catches up with the combo's timing
 		freezeCatchUp = 0.1,
 

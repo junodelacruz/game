@@ -32,7 +32,7 @@ local Swordsman: Types.EnemyDefinition = {
 		followUp = { link = 0.05, windUp = 0.3, holdMax = 0.05, lunge = 5 },
 	},
 
-	-- The clips are the player's swings without the legs, so its run or idle moves them. The reach is short, because the server sees players slightly in the past; the
+	-- The clips move only the upper body, so its run or idle moves the legs. The first three are the player's swings. The reach is short, because the server sees players slightly in the past; the
 	-- lunge is what stops them walking away.
 	attacks = {
 		{ -- quick diagonal slash
@@ -68,11 +68,71 @@ local Swordsman: Types.EnemyDefinition = {
 			lunge = 10,
 			flinchable = false,
 		},
+		-- From here on: the variation of issue #154, used through variedCombos. Each has a clip of its own, whose hit is at
+		-- about its windUp, so it plays at normal speed.
+		{ -- fast cut
+			clip = "rbxassetid://133032732319839",
+			effect = 1,
+			hitTime = 12 / 30,
+			windUp = 0.4,
+			holdMax = 0.05,
+			recovery = 0.5,
+			damage = 10,
+			hit = { range = 7, halfAngle = 50, maxHeight = 4 },
+			lunge = 8,
+			flinchable = true,
+		},
+		{ -- delayed cut: raised long, to catch an early answer
+			clip = "rbxassetid://106778136999329",
+			effect = 1,
+			slash = "overhead",
+			hitTime = 33 / 30,
+			windUp = 1.1,
+			holdMax = 0.1,
+			recovery = 0.6,
+			damage = 20,
+			hit = { range = 7, halfAngle = 50, maxHeight = 4 },
+			lunge = 8,
+			flinchable = true,
+		},
+		{ -- red sweep: goes through a guard
+			clip = "rbxassetid://88744043349071",
+			effect = 2,
+			slash = "sweepLeft",
+			kind = "unblockable",
+			hitTime = 27 / 30,
+			windUp = 0.9,
+			holdMax = 0.1,
+			recovery = 0.7,
+			damage = 25,
+			hit = { range = 7, halfAngle = 80, maxHeight = 4 },
+			lunge = 10,
+			flinchable = false,
+		},
+		{ -- blue thrust: follows a roll
+			clip = "rbxassetid://127943393745239",
+			effect = 4,
+			kind = "undodgeable",
+			hitTime = 20 / 30,
+			windUp = 0.65,
+			holdMax = 0.05,
+			lockTime = 0.14, -- it turns after its target almost until the blade moves
+			catchRange = 18,
+			catchTime = 0.8,
+			-- It dashes after a caught roll until the damage shows: Dodge lateWait plus Guard parryLate
+			catchFollow = 0.25,
+			recovery = 0.7,
+			damage = 20,
+			hit = { range = 7, halfAngle = 30, maxHeight = 4 },
+			lunge = 12,
+			flinchable = false,
+		},
 	},
 
 	-- What it does when it attacks: one of these is picked at random, each a list of attacks in order. Listing one twice
 	-- makes it twice as likely. Single swings only: follow-ups made it feel faster than it should (issue #141).
 	combos = { { 1 }, { 2 }, { 3 } },
+	variedCombos = { { 1 }, { 2 }, { 3 }, { 4 }, { 5 }, { 6 }, { 7 } },
 
 	flinch = { duration = 0.3, immunity = 2 },
 

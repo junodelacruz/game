@@ -142,13 +142,25 @@ local function updateSwing(
 ): (State, { TargetId })
 	local attack = EnemySwing.attackOf(swing, settings.attacks, settings.swing)
 	local dx, dz = if target then target.dx else nil, if target then target.dz else nil
-	local updated = EnemySwing.update(swing, view.now, dx, dz, attack, settings.swing)
+	local chasing = target ~= nil
+		and EnemySwing.chases(
+			swing,
+			view.now,
+			target.dx,
+			target.dy,
+			target.dz,
+			target.rolledAgo,
+			attack,
+			settings.swing
+		)
+	local updated = EnemySwing.update(swing, view.now, dx, dz, attack, settings.swing, chasing)
 	local id = if target then target.id else nil
 	local hits = NOBODY
 	if updated.landed and not swing.landed then
 		hits = {}
 		for _, player in view.players do
 			local inside = EnemySwing.hits(updated, player.dx, player.dy, player.dz, attack)
+				or EnemySwing.catches(player.dx, player.dy, player.dz, player.rolledAgo, attack)
 			if inside and view.hasLineOfSight(player.id) then
 				table.insert(hits, player.id)
 			end
@@ -222,7 +234,8 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 			view.facingZ,
 			view.now,
 			settings.swing,
-			view.random
+			view.random,
+			settings.attacks
 		)
 		return make({
 			mode = "swing",

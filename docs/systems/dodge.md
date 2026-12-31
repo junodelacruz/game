@@ -23,7 +23,8 @@ Left Shift rolls out of the way of attacks in combat (issue #79).
 - The next roll can start `cooldown` after this one did. A press just before that is
   [remembered](combat-actions.md#early-presses) and rolls as soon as it can.
 - No enemy hit does damage in the first `invulnerableTime`, also from inside its arc. The rest of the roll can be hit.
-  See [late presses](#late-presses).
+  See [late presses](#late-presses). The exception is an enemy's blue (undodgeable) attack: see
+  [varied attacks](enemy.md#varied-attacks).
 - It cuts off an attack at any point: a hit that has not landed is lost, but the
   [combo](attack.md#rules) carries on. No attack starts
   during a roll; a click made in it attacks as it ends.
