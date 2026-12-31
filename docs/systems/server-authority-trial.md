@@ -1,6 +1,7 @@
 # Server Authority trial (issue #113)
 
-A trial and a recommendation. Nothing in the game changed, and the decision is not made yet. The trial code is in
+A trial and a recommendation. Decided on 2026-12-31: keep remotes for now (`docs/decisions.md`).
+Nothing in the game changed yet. The trial code is in
 `trials/server-authority/`, outside the Rojo project of the game.
 
 ## Recommendation
