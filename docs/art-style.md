@@ -49,3 +49,11 @@ These values are a starting point for that work. They are untested.
 | `GlobalShadows` | on | on | Keeps objects on the ground |
 | `DepthOfField`, `Bloom`, `SunRays` | present | off | They blur or glow over clean lines |
 | `Atmosphere` | present | review | Haze washes out distant colors |
+
+## Combat animation
+
+The movement reference is Ghost of Tsushima; the look stays the inked low-poly style above.
+
+- Big, slow wind-up; the blade crosses in 2 or 3 frames; hold the pose briefly, then flow into the next wind-up.
+- The whole body acts: crouch, step and hips, not only the sword arm.
+- Never copy, trace or upload anything from another game.
