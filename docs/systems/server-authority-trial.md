@@ -1,7 +1,8 @@
 # Server Authority trial (issue #113)
 
 A trial and a recommendation. Decided on 2026-12-31: keep remotes for now (`docs/decisions.md`).
-Nothing in the game changed yet. The trial code is in
+Both additions below are in the game since issue #124
+(see [dodge.md](dodge.md#late-presses) and [enemy.md](enemy.md#what-clients-can-use)). The trial code is in
 `trials/server-authority/`, outside the Rojo project of the game.
 
 ## Recommendation

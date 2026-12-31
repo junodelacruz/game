@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.Dodge)
 local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
@@ -20,18 +21,22 @@ local function isAlive(player: Player): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
--- The remote carries nothing, so there is no payload to check
-local function onDodge(player: Player)
-	local now = os.clock()
+-- claimed is when the client says it pressed, on the server's clock. The roll counts from then, within the cap.
+local function onDodge(player: Player, claimed: unknown)
+	local age = DodgeRules.pressAge(claimed, Workspace:GetServerTimeNow(), Config.lateWait)
+	if not age then
+		return
+	end
+	local pressedAt = os.clock() - age
 	local inCombat = player:GetAttribute(CombatModeConfig.combatAttribute) == true
 	if
 		not inCombat
 		or not isAlive(player)
-		or not DodgeRules.canStart(startedAt[player], now, Config.cooldown, Config.cooldownSlack)
+		or not DodgeRules.canStart(startedAt[player], pressedAt, Config.cooldown, Config.cooldownSlack)
 	then
 		return
 	end
-	startedAt[player] = now
+	startedAt[player] = pressedAt
 	for _, listener in listeners do
 		listener(player)
 	end
@@ -47,8 +52,9 @@ function DodgeService.isRolling(player: Player): boolean
 	return DodgeRules.isWithin(startedAt[player], os.clock(), Config.duration - Config.cooldownSlack)
 end
 
-function DodgeService.isInvulnerable(player: Player): boolean
-	return DodgeRules.isWithin(startedAt[player], os.clock(), Config.invulnerableTime)
+-- at is when the damage landed, in os.clock time. Ask Config.lateWait after it, so a late press has arrived.
+function DodgeService.isInvulnerable(player: Player, at: number): boolean
+	return DodgeRules.covers(startedAt[player], at, Config.invulnerableTime)
 end
 
 function DodgeService.start()

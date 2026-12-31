@@ -47,8 +47,8 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
 ### Enemies
 - An enemy's swing has the slash and the swing sound of the combo attack whose clip it plays. It has no glint and no
   dust.
-- Its clip holds the raised pose before `SlashStart` (see [enemy.md](enemy.md#swings)), then the slash sweeps out at
-  normal speed.
+- `EnemySwingView` plays its clip on each client from the server's clock. It holds the raised pose before `SlashStart`
+  (see [enemy.md](enemy.md#swings)), then the slash sweeps out at normal speed.
 - When the enemy is defeated or removed, its slash disappears and its sound fades out within `cutTime`. `TargetWatch`
   says when, because an enemy is a damage target until its defeat.
 - Its swings are never matched to a hit on a target, so they cause no freeze or shake there.

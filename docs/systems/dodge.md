@@ -1,7 +1,7 @@
 # Dodge roll
 
 **Owner:** junodelacruz
-**Code:** `src/client/Dodge/`, `src/server/Dodge/`, `src/shared/Dodge/`, `src/client/Vfx/RollVfx.luau`
+**Code:** `src/client/Dodge/`, `src/server/Dodge/`, `src/server/Combat/HitWait.luau`, `src/shared/Dodge/`, `src/client/Vfx/RollVfx.luau`
 **Config:** `src/shared/Config/Dodge.luau`; effects in `Dust.luau` and `AttackSound.luau`
 **Studio tags:** none
 
@@ -9,7 +9,7 @@
 Left Shift rolls out of the way of attacks in combat (issue #79).
 
 ## How it works
-- `DodgeRules` (shared, with tests): the cooldown, the damage-free window and the roll's speed.
+- `DodgeRules` (shared, with tests): the cooldown, the damage-free window, the press time and the roll's speed.
 - `DodgeService` (server): takes requests and remembers when each player last rolled.
 - `DodgeInput` (client): the key, and moving the character. `DodgeLogic` (with tests) says when and which way.
 - `DodgeAnimation` (client): plays the clip.
@@ -23,9 +23,23 @@ Left Shift rolls out of the way of attacks in combat (issue #79).
 - The next roll can start `cooldown` after this one did. A press just before that is
   [remembered](combat-actions.md#early-presses) and rolls as soon as it can.
 - No enemy hit does damage in the first `invulnerableTime`, also from inside its arc. The rest of the roll can be hit.
+  See [late presses](#late-presses).
 - It cuts off an attack at any point: a hit that has not landed is lost, but the
   [combo](attack.md#rules) carries on. No attack starts
   during a roll; a click made in it attacks as it ends.
+
+### Late presses
+A press takes time to reach the server, so a dodge made just before the blade on your screen used to count too late
+(issue #124). Now the client sends the time the roll began, on the server's clock, and the server waits before it
+judges a hit:
+
+- A hit is held for `lateWait` (0.15 s), then does damage unless a roll covered the moment the blade arrived.
+- The roll counts from the claimed time, never more than `lateWait` before the request arrived, nor after it. The
+  cooldown is measured between these times too.
+- A press made after the blade never counts, however early the client claims it, once the request arrives more than
+  `lateWait` after the hit.
+- The cost: damage shows up to 0.15 s later, and a cheater can dodge up to 0.15 s after the hit. The wait covers an
+  upload of up to 0.15 s, so about 300 ms ping.
 
 ### Animation and effects
 The clip (`Roll/Dodge`) is a shoulder roll, curled tight, with the left arm guarding the head. It is as long as
@@ -38,11 +52,12 @@ In `ReplicatedStorage.DodgeRemotes`, created by the server.
 
 | Remote | Direction | Payload | Server checks |
 | ------ | --------- | ------- | ------------- |
-| `Dodge` | client to server | none | combat mode, alive, cooldown (up to `cooldownSlack` early) |
+| `Dodge` | client to server | time of the press, `GetServerTimeNow` | finite number, clamped to the last `lateWait`; combat mode, alive, cooldown (up to `cooldownSlack` early) |
 
 ## Known limits
 - The client moves its own character, so the server cannot limit how far or fast an exploiter rolls.
 - Only the client checks that the character is on the ground.
 - Like walking with WASD, a roll can leave a ledge.
-- Damage from a new source must ask `DodgeService.isInvulnerable` itself.
+- Damage from a new source must wait `lateWait` (`server/Combat/HitWait`) and then ask `DodgeService.isInvulnerable`
+  for the moment it landed.
 - Touch and gamepad players cannot roll yet.

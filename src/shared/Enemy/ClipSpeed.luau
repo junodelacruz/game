@@ -16,6 +16,22 @@ function ClipSpeed.swing(elapsed: number, windUp: number, hold: number, strikeTi
 	return 1
 end
 
+-- Where in the attack clip that swing is, this long into it: what the speeds above add up to. A client that hears of
+-- a swing late starts there, so the blade still arrives on time.
+function ClipSpeed.position(
+	elapsed: number,
+	windUp: number,
+	hold: number,
+	strikeTime: number,
+	clipHitTime: number
+): number
+	local rise, raised = windUp - strikeTime, clipHitTime - strikeTime
+	if elapsed < rise then
+		return math.max(0, elapsed) * raised / rise
+	end
+	return raised + math.max(0, elapsed - rise - hold)
+end
+
 -- For the run, so that the feet do not slide: faster for a faster enemy, slower for longer legs (as players' runs do)
 function ClipSpeed.run(speed: number, hipHeight: number, reference: RunReference): number
 	return speed / reference.referenceSpeed * reference.referenceRate * reference.referenceHipHeight / hipHeight

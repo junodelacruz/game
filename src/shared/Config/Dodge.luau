@@ -20,6 +20,10 @@ return {
 	cooldown = 1, -- from the start of one roll to the start of the next
 	invulnerableTime = 0.35, -- from the start; the rest of the roll can be hit
 
+	-- A hit is held this long, so that a press that is still on its way can count. It counts from the time the client says
+	-- it pressed, never from longer ago than this. A cheater can dodge this late; a longer wait also delays damage.
+	lateWait = 0.15,
+
 	-- The speed at the start as a share of the average. It falls evenly to 2 minus this, so the distance stays the same.
 	startSpeed = 1.5,
 

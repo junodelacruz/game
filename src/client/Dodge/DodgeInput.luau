@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.Dodge)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
@@ -57,7 +58,8 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 	local direction = Vector3.new(x, 0, z)
 
 	startedAt = now
-	remote:FireServer()
+	-- When the roll began, on the server's clock: the server counts it from here, so the trip there does not make it late
+	remote:FireServer(Workspace:GetServerTimeNow())
 
 	AttackInput.roll(Config.duration)
 	CombatActions.startRoll(Config.duration, now)

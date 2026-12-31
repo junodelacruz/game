@@ -1,7 +1,7 @@
 # Enemies
 
 **Owner:** junodelacruz
-**Code:** `src/server/Enemy/`, `src/shared/Enemy/`
+**Code:** `src/server/Enemy/`, `src/shared/Enemy/`, `src/client/Enemy/`
 **Config:** `src/shared/Config/Enemy.luau`, one file per type in `src/shared/Config/Enemies/`
 **Studio tags:** `Enemy` on a Model in `Workspace`, with the string attribute `EnemyType`
 
@@ -10,19 +10,21 @@ Enemies notice players, chase them, lunge and swing at them, flinch when hit, gi
 after a defeat. The first type is the `Swordsman`, with three attacks (issue #111).
 
 ## How it works
-Everything is decided on the server. The rules are pure modules with tests; the last three touch the world.
+Everything is decided on the server; clients only draw the swings. The rules are pure modules with tests; the last
+four touch the world.
 
 - `EnemyState`: what one enemy is doing, its health, target and swing. The other rules come together here.
 - `Perception`: does it notice a player? `TargetChoice`: which one does it go after?
 - `EnemySwing`: which attack, when it starts, hits and ends, where it aims and how far it lunges. Its arc is the
   attack's `HitShape`.
 - `PathRules`: when a new path is needed. `Route`: following it, and distances along the ground.
-- `ClipSpeed`: how fast the run and attack clips play, including the held pose.
+- `ClipSpeed` (shared): how fast the run and attack clips play, and where in its clip a swing is at any moment.
 - `EnemyRegistry` and `EnemyValidator` (shared): the list of types, and the check that their data makes sense.
 - `EnemyMover`: walks to a goal, straight or with `PathfindingService`.
 - `EnemyBody`: the model: its sword, clips, turning and falling apart.
 - `EnemyService`: updates every enemy each `updateInterval` from one `Heartbeat` connection, and a swinging one every
   frame.
+- `EnemySwingView` (client): plays each swing's clip from the server's clock.
 
 ### Rules
 | Mode | What it does | Ends when |
@@ -52,6 +54,8 @@ The shared numbers are `swing` in the type's file, and each attack's are in `att
 3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward in the last
    `lungeTime`. The lunge stops `stopDistance` short of the target, at walls and at ledges.
 4. The clip goes on `strikeTime` before the hit. The hit reaches every player in the arc, from where they are then.
+   The damage follows `lateWait` later, unless they [dodged in time](dodge.md#late-presses). A defeat or flinch during
+   that wait does not take the hit back.
 5. It recovers for `recovery`, then waits a random `pause`.
 
 | Swordsman attack | Wind-up | Damage | Arc each side | Lunge | Can be flinched |
@@ -80,11 +84,12 @@ Without a path it stands still and tries again. The server owns its physics, so 
 ## What clients can use
 There are no remotes. All of this replicates by itself:
 
-- **The swing:** the server plays the attack's `clip` on the enemy's `Animator`, so `Animator.AnimationPlayed` and the
-  clip's markers fire on clients, as they do for other players. The clips are the player's swings without the legs, so the
-  run or idle moves them; each attack's `effect` says which of the player's attacks it looks and sounds like. The speed changes
-  replicate, so `SlashStart` fires when the held pose lets go, and `AttackVfx` draws the slash and plays the swing sound
-  from it (see [attack-vfx.md](attack-vfx.md#enemies)).
+- **The swing:** `EnemySwingStartedAt` (in `Workspace:GetServerTimeNow()` time, set only while swinging),
+  `EnemySwingAttack` and `EnemySwingHold` on the model. `EnemySwingView` plays the attack's `clip` from them: a swing it
+  hears of late starts partway in, so the blade still arrives on time. The server plays no attack clip. Because the clip
+  plays on the client's `Animator`, `Animator.AnimationPlayed` and the clip's markers fire there, and `AttackVfx` draws
+  the slash and plays the swing sound from `SlashStart` as before (see [attack-vfx.md](attack-vfx.md#enemies)). The
+  clips are the player's swings without the legs, so the run or idle moves them.
 - **`EnemySwing`:** a number on the model that goes up at the start of every swing, for anything that should not depend
   on the clip. A new body has no value until its first swing.
 - **The model:** has the tag `Enemy` for as long as it exists. Each life is a new model, so listen to the tag.

@@ -13,11 +13,12 @@ local DamageableConfig = require(ReplicatedStorage.Shared.Config.Damageable)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
+local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
+local HitWait = require(script.Parent.Parent.Combat.HitWait)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
-local ClipSpeed = require(script.Parent.ClipSpeed)
 local EnemyBody = require(script.Parent.EnemyBody)
 local EnemyState = require(script.Parent.EnemyState)
 local EnemySwing = require(script.Parent.EnemySwing)
@@ -40,6 +41,10 @@ type Enemy = {
 
 type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
 
+-- A swing that reached a player, waiting to see if they dodged it in time
+type PendingHit = { at: number, player: Player, humanoid: Humanoid, damage: number }
+
+local pendingHits: { PendingHit } = {}
 local enemies: { [Enemy]: boolean } = {}
 local bodies: { [Model]: Enemy } = {}
 local created = 0
@@ -128,6 +133,7 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	end
 	if state.mode == "defeated" then
 		DamageTargets.unregister(body.model)
+		EnemyBody.endSwing(body)
 		EnemyBody.fallApart(body)
 		return
 	end
@@ -137,13 +143,9 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 		enemy.swings += 1
 		enemy.lunged = 0
 		body.model:SetAttribute(Config.swingAttribute, enemy.swings)
-		local attack = enemy.definition.attacks[swing.attack]
-		local strikeTime = enemy.definition.swing.strikeTime
-		EnemyBody.startSwing(
-			body,
-			swing.attack,
-			ClipSpeed.swing(0, attack.windUp, swing.hold, strikeTime, attack.hitTime)
-		)
+		-- The state counts in os.clock time; clients share only the server's clock
+		local startedAt = Workspace:GetServerTimeNow() - (os.clock() - swing.startedAt)
+		EnemyBody.startSwing(body, swing.attack, swing.hold, startedAt)
 	elseif before and not swing then
 		EnemyBody.endSwing(body)
 	end
@@ -152,7 +154,7 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	end
 end
 
--- Carries the current swing on: its clip's speed, then the run-up or the lunge. Returns how far it lunged.
+-- Carries the current swing on: the run-up, then the lunge. Returns how far it lunged.
 local function swingOn(
 	enemy: Enemy,
 	body: EnemyBody.Body,
@@ -162,11 +164,6 @@ local function swingOn(
 ): number
 	local definition = enemy.definition
 	local attack = definition.attacks[swing.attack]
-	EnemyBody.setSwingSpeed(
-		body,
-		ClipSpeed.swing(now - swing.startedAt, attack.windUp, swing.hold, definition.swing.strikeTime, attack.hitTime)
-	)
-
 	local offset = if target then target.root.Position - body.root.Position else nil
 	local runUp = EnemySwing.advances(swing, now, attack, definition.swing)
 	local flat = if offset then Vector2.new(offset.X, offset.Z).Magnitude else 0
@@ -296,11 +293,16 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 	for _, id in hits do
 		local player = findPlayer(id, living)
 		local target = player and Players:GetPlayerByUserId(id)
-		if player and not (target and DodgeService.isInvulnerable(target)) then
+		if player and target then
 			-- Only a swing that was already going can land
 			local swing = previous.swing :: EnemySwing.Swing
-			local damage = enemy.definition.attacks[swing.attack].damage
-			player.humanoid.Health = math.max(0, player.humanoid.Health - damage)
+			local attack = enemy.definition.attacks[swing.attack]
+			table.insert(pendingHits, {
+				at = EnemySwing.hitAt(swing, attack),
+				player = target,
+				humanoid = player.humanoid,
+				damage = attack.damage,
+			})
 		end
 	end
 	if EnemyState.teleportsHome(previous, state, view.homeDistance, Config.home) then
@@ -308,6 +310,19 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 		return -- the view is from where it was
 	end
 	act(enemy, body, view, living, deltaTime)
+end
+
+-- Damages for the swings whose wait is over, unless the dodge covered the moment the blade arrived. The wait goes on
+-- even if the enemy is gone by then, because its blow had already landed.
+local function judgeHits(now: number)
+	local due, waiting = HitWait.split(pendingHits, now, DodgeConfig.lateWait)
+	pendingHits = waiting
+	for _, hit in due do
+		-- The humanoid from that moment, so a hit never carries over to a new life
+		if not DodgeService.isInvulnerable(hit.player, hit.at) then
+			hit.humanoid.Health = math.max(0, hit.humanoid.Health - hit.damage)
+		end
+	end
 end
 
 local function findDefinition(model: Model): EnemyTypes.EnemyDefinition?
@@ -379,6 +394,7 @@ function EnemyService.start()
 
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(deltaTime)
+		judgeHits(os.clock())
 		elapsed += deltaTime
 		local due = elapsed >= Config.updateInterval
 		if due then
