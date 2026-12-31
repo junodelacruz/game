@@ -7,7 +7,7 @@ local Swordsman: Types.EnemyDefinition = {
 	id = "Swordsman",
 	maxHealth = 100, -- a full player combo deals 95
 	speed = 17, -- a player runs at 20
-	leashDistance = 60,
+	leashDistance = 120,
 	respawnDelay = 10,
 
 	sight = {
