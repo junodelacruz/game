@@ -345,6 +345,30 @@ return {
 		expectMode(after, "flinch")
 		assert(EnemyState.action(after, look(5.2, { ahead(1, 5) }), settings) ~= "guard", "unexpected")
 	end,
+	["guard: home again after giving up, it guards and circles as new"] = function()
+		local settings = fighter()
+		-- A block has drained the meter before it gives up and walks home
+		local drained = EnemyState.struck(guarding(settings, 0.3), 20, true, 5.2, settings)
+		local returning_ = EnemyState.update(drained, look(6.5, {}, 30), settings, HOME)
+		expectMode(returning_, "return")
+		local home = EnemyState.update(returning_, look(7, {}, 0), settings, HOME)
+		expectMode(home, "idle")
+		assert(home.footwork, "no footwork")
+		assert((home.guard :: any).value == GUARD.max and (home.guard :: any).to == nil, "guard not as new")
+		local again = near5(near5(home, 20, settings), 21, settings)
+		assert(EnemyState.action(again, look(21, { ahead(1, 5) }), settings) == "circle", "expected circling")
+		local raised = EnemyState.threatened(again, 1, 0, -5, 0, -1, 21, settings, function()
+			return 0
+		end)
+		assert(raised ~= again, "expected a guard")
+	end,
+	["guard: leaving the chase takes it down"] = function()
+		local settings = fighter()
+		local state = guarding(settings, 0.3)
+		local gone = EnemyState.update(state, look(5.3, {}, 30), settings, HOME)
+		expectMode(gone, "return")
+		assert((gone.guard :: any).to == nil, "still up")
+	end,
 	["guard: not while it swings, nor in the player's turn after its swing"] = function()
 		local settings = fighter()
 		local function threaten(state: EnemyState.State, now: number): EnemyState.State
