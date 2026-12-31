@@ -47,4 +47,16 @@ return {
 	["it comes down at once when guarding is no longer possible"] = function()
 		assert(GuardLogic.shouldLower(true, 0, 0.25, false), "still up")
 	end,
+	["a block or parry clip plays while the guard is up"] = function()
+		assert(GuardLogic.keepsReaction(true, true, false), "cut")
+	end,
+	["it plays on after a tap, while the character stands free"] = function()
+		assert(GuardLogic.keepsReaction(false, false, false), "cut")
+	end,
+	["an attack, roll or stagger takes it away"] = function()
+		assert(not GuardLogic.keepsReaction(false, true, false), "kept")
+	end,
+	["moving off takes it away, so the legs do not freeze"] = function()
+		assert(not GuardLogic.keepsReaction(false, false, true), "kept")
+	end,
 }
