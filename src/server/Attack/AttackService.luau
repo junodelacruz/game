@@ -12,6 +12,7 @@ local AttackState = require(script.Parent.AttackState)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local DummyService = require(script.Parent.DummyService)
 local HitShape = require(script.Parent.HitShape)
+local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
 
 local SLACK = { early = Config.cooldownSlack, late = Config.combo.lateSlack }
@@ -44,7 +45,9 @@ local function hit(attacker: Player, root: BasePart, damage: number)
 	end
 	for _, target in DamageTargets.getTargets() do
 		local offset = target.position - root.Position
-		if HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, Config) then
+		local inside = HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, Config)
+		-- The rays come last, so only targets within reach cost any
+		if inside and LineOfSight.isClear(root.Position, target.position) then
 			DamageTargets.damage(target.model, damage, attacker)
 		end
 	end
