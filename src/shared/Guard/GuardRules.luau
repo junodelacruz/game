@@ -52,11 +52,18 @@ function GuardRules.lower(state: State, at: number, minHold: number): State
 	return with(spans, state.pressedAt)
 end
 
--- What the guard did to a hit at hitAt: nil if it was not up. A press after the blade never counts.
-function GuardRules.judge(state: State, hitAt: number, parryWindow: number): Outcome?
+-- What the guard did to a hit at hitAt: nil if it was not up. A new press up to parryLate after the blade still parries,
+-- because one made as the blade arrives on screen is stamped a few frames after it. Only a press that could parry gets
+-- that; a late one never blocks.
+function GuardRules.judge(state: State, hitAt: number, parryWindow: number, parryLate: number): Outcome?
 	for _, span in state.spans do
 		if hitAt >= span.from and (not span.to or hitAt < span.to) then
 			return if span.canParry and hitAt - span.from <= parryWindow then "parry" else "block"
+		end
+	end
+	for _, span in state.spans do
+		if span.canParry and span.from > hitAt and span.from - hitAt <= parryLate then
+			return "parry"
 		end
 	end
 	return nil
@@ -70,6 +77,40 @@ function GuardRules.covers(lookX: number, lookZ: number, toX: number, toZ: numbe
 	end
 	local dot = (lookX * toX + lookZ * toZ) / distance
 	return dot >= math.cos(math.rad(halfAngle)) - 1e-9
+end
+
+export type Blade = {
+	-- The enemy: the way it faces (one long, flat) and its attack's reach
+	lookX: number,
+	lookZ: number,
+	range: number,
+	halfAngle: number,
+	-- From the defender to the enemy, and the way the defender faces
+	toX: number,
+	toZ: number,
+	defenderX: number,
+	defenderZ: number,
+}
+
+-- Would this blade reach a guard that faces it? The server decides; this only says whether this screen may show the
+-- block or parry as the blade arrives, so it must not for a swing that visibly misses.
+function GuardRules.bladeMeets(blade: Blade, guardHalfAngle: number, margin: number): boolean
+	local distance = math.sqrt(blade.toX * blade.toX + blade.toZ * blade.toZ)
+	if distance > blade.range + margin then
+		return false
+	end
+	return GuardRules.covers(blade.lookX, blade.lookZ, -blade.toX, -blade.toZ, blade.halfAngle)
+		and GuardRules.covers(blade.defenderX, blade.defenderZ, blade.toX, blade.toZ, guardHalfAngle)
+end
+
+-- The server's answer repeats what this screen already showed
+function GuardRules.isRepeat(
+	shown: { outcome: string, at: number }?,
+	outcome: string,
+	now: number,
+	within: number
+): boolean
+	return shown ~= nil and shown.outcome == outcome and now - shown.at <= within
 end
 
 return GuardRules

@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Guard)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
+local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
@@ -26,6 +27,8 @@ local player = Players.LocalPlayer
 local held = false
 local fresh = false -- the next raise is from a new press, so it may parry
 local raisedAt: number? = nil -- while the guard is up
+-- The same record the server keeps, in the server's time, so this screen can tell what its guard did
+local record = GuardRules.new()
 
 local function canGuard(): boolean
 	local character = player.Character
@@ -52,7 +55,9 @@ local function raise(remote: RemoteEvent): ActionState.Verdict
 	end
 	local now = os.clock()
 	raisedAt = now
-	remote:FireServer(true, Workspace:GetServerTimeNow(), fresh)
+	local stamp = Workspace:GetServerTimeNow()
+	record = GuardRules.raise(record, stamp, fresh, Config.rearmTime)
+	remote:FireServer(true, stamp, fresh)
 	fresh = false
 	AttackInput.interrupt()
 	CombatActions.startGuard(now)
@@ -66,7 +71,10 @@ local function lower(remote: RemoteEvent)
 		return
 	end
 	raisedAt = nil
-	remote:FireServer(false, Workspace:GetServerTimeNow())
+	local stamp = Workspace:GetServerTimeNow()
+	-- A swing or a roll cuts the guard at once, as the server does
+	record = GuardRules.lower(record, stamp, if CombatActions.isGuarding() then Config.minHold else 0)
+	remote:FireServer(false, stamp)
 	GuardAnimation.stop()
 	CombatActions.finish(startedAt)
 end
@@ -93,6 +101,10 @@ local function step(remote: RemoteEvent)
 		fresh = false
 		CombatActions.press("guard")
 	end
+end
+
+function GuardInput.getRecord(): GuardRules.State
+	return record
 end
 
 -- Waits for the server's remote, so start it last
@@ -123,6 +135,7 @@ function GuardInput.start()
 	end)
 	player.CharacterAdded:Connect(function()
 		lower(remote)
+		record = GuardRules.new()
 	end)
 	-- After CombatActions, so a swing or a roll that has just started is seen the same frame
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value - 1, function()

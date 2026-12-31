@@ -5,13 +5,18 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Guard)
+local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
 local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
 local AttackSound = require(script.Parent.AttackSound)
 local HitView = require(script.Parent.HitView)
 
 local GuardVfx = {}
 
-local function onResult(defender: Model?, attacker: BasePart?, outcome: string)
+-- What this screen already showed for its own character, by attacker, so the server's answer does not show it twice
+local shown: { [Instance]: { outcome: string, at: number } } = setmetatable({}, { __mode = "k" }) :: any
+local REPEAT_WITHIN = 1 -- seconds; the answer is later than the blade by the server's wait and two trips
+
+local function show(defender: Model?, attacker: BasePart?, outcome: string)
 	local root = defender and defender:FindFirstChild("HumanoidRootPart")
 	local feedback = (Config.feedback :: any)[outcome]
 	if not defender or not root or not root:IsA("BasePart") or not feedback then
@@ -23,6 +28,22 @@ local function onResult(defender: Model?, attacker: BasePart?, outcome: string)
 	if feedback.shake and defender == Players.LocalPlayer.Character then
 		CameraShake.play(feedback.shake)
 	end
+end
+
+local function onResult(defender: Model?, attacker: BasePart?, outcome: string)
+	if defender and defender == Players.LocalPlayer.Character and attacker then
+		if GuardRules.isRepeat(shown[attacker], outcome, os.clock(), REPEAT_WITHIN) then
+			shown[attacker] = nil
+			return
+		end
+	end
+	show(defender, attacker, outcome)
+end
+
+-- Shows a block or parry of the local character's before the server says so; see GuardPredict
+function GuardVfx.predict(defender: Model, attacker: BasePart, outcome: string)
+	shown[attacker] = { outcome = outcome, at = os.clock() }
+	show(defender, attacker, outcome)
 end
 
 -- Waits for the server's remote, so start it last

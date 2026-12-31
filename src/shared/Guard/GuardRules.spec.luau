@@ -2,13 +2,14 @@
 local GuardRules = require("./GuardRules")
 
 local WINDOW, HOLD, REARM = 0.2, 0.25, 0.5
+local LATE = 0.1
 
 local function raised(at: number): GuardRules.State
 	return GuardRules.raise(GuardRules.new(), at, true, REARM)
 end
 
 local function expect(state: GuardRules.State, hitAt: number, outcome: GuardRules.Outcome?)
-	local actual = GuardRules.judge(state, hitAt, WINDOW)
+	local actual = GuardRules.judge(state, hitAt, WINDOW, LATE)
 	assert(actual == outcome, `hit at {hitAt}: {actual}, expected {outcome}`)
 end
 
@@ -19,8 +20,50 @@ return {
 		expect(raised(10), 10.21, "block")
 		expect(raised(10), 30, "block")
 	end,
-	["a press after the hit does nothing"] = function()
-		expect(raised(10), 9.99, nil)
+	["a press as the blade arrives still parries, a later one does nothing"] = function()
+		expect(raised(10), 9.99, "parry")
+		expect(raised(10), 9.91, "parry")
+		expect(raised(10), 9.89, nil)
+	end,
+	["a late press that could not parry does not block either"] = function()
+		local held = GuardRules.raise(GuardRules.new(), 10, false, REARM)
+		expect(held, 9.95, nil)
+		local mashed = GuardRules.lower(raised(9.7), 9.8, 0)
+		expect(GuardRules.raise(mashed, 10, true, REARM), 9.95, nil)
+	end,
+	["a blade is shown as guarded only within reach, in its arc and in front of the guard"] = function()
+		local blade = {
+			lookX = 0,
+			lookZ = 1, -- the enemy faces back at the defender
+			range = 7,
+			halfAngle = 50,
+			toX = 0,
+			toZ = -5,
+			defenderX = 0,
+			defenderZ = -1,
+		}
+		local function meets(change: { [string]: number }): boolean
+			local changed = table.clone(blade) :: any
+			for key, value in change do
+				changed[key] = value
+			end
+			return GuardRules.bladeMeets(changed, 90, 0.5)
+		end
+		assert(meets({}), "in front, in reach")
+		assert(meets({ toZ = -7.4 }), "within the margin")
+		assert(not meets({ toZ = -7.6 }), "out of reach")
+		assert(not meets({ defenderZ = 1 }), "guarding the other way")
+		assert(not meets({ lookZ = -1 }), "swinging the other way")
+	end,
+	["the server's answer to what was already shown is not shown again"] = function()
+		local shown = { outcome = "parry", at = 10 }
+		assert(GuardRules.isRepeat(shown, "parry", 10.3, 1), "the same")
+		assert(not GuardRules.isRepeat(shown, "block", 10.3, 1), "a different answer must show")
+		assert(not GuardRules.isRepeat(shown, "parry", 11.5, 1), "a later blow")
+		assert(not GuardRules.isRepeat(nil, "parry", 10, 1), "nothing was shown")
+	end,
+	["a press long after the hit does nothing"] = function()
+		expect(raised(10), 9.5, nil)
 		expect(GuardRules.new(), 10, nil)
 	end,
 	["a lowered guard covers only the time it was up"] = function()

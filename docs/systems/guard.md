@@ -12,6 +12,7 @@ the swing and leaves the enemy open (issue #86).
 ## How it works
 - `GuardRules` (shared, with tests): when the guard was up, and whether a hit is parried, blocked or goes through.
 - `GuardService` (server): takes requests, checks them and judges hits.
+- `GuardPredict` (client): shows a block or parry of your own as the blade arrives, without waiting for the server.
 - `GuardInput` (client): the key and telling the server. `GuardLogic` (with tests) says when the guard may be up.
 - `GuardAnimation` (client): the pose. `GuardVfx` (client): the flash, sound and shake of a blocked or parried hit.
 
@@ -30,8 +31,23 @@ the swing and leaves the enemy open (issue #86).
 
 ### Late presses
 Guard presses use the same wait as [dodges](dodge.md#late-presses): the client sends the time of the press, the server
-counts it from then, never more than `lateWait` before it arrived, and judges each hit `lateWait` after it lands. A
-press made after the blade does not count.
+counts it from then, never more than `lateWait` before it arrived, and judges each hit `lateWait` after it lands.
+
+### Timing
+Times from the moment the blade arrives on your screen, which is the server's hit time (`EnemySwingView` plays the clip
+from the server's clock). The attacks' contact frame is 9 of 30 fps (the thrust 11).
+
+| What | When |
+| --- | --- |
+| Parry: a new press | from `parryWindow` (0.2 s) before to `parryLate` (0.1 s) after |
+| Block: the guard up | at the blade; a press after it only counts if it can parry |
+| Your own flash, sound and shake | at the blade, or at a late press (predicted by `GuardPredict`) |
+| Server judges | `lateWait` (0.15 s) after; a blow not yet answered waits `parryLate` more (0.25 s) |
+| Damage, the enemy's stagger, others' view | when the server has judged, plus the trip back |
+
+A late press must still reach the server within that wait: on a one-way delay up to 0.15 s every press in the window
+counts. The prediction can be wrong where the server refused the guard or the enemy was not quite in reach; the damage
+then shows that it went through.
 
 ### The pose
 A draft until the clips of issue #115 are published: the third attack's clip, stopped just after its hit (`pose` in
