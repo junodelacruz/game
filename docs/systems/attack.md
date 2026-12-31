@@ -82,10 +82,13 @@ charge only while that swing has not landed.
 ### Dash swing
 The settings are `dash` in the config.
 
-- A click after running for `runTime` (2 s) lunges 8 studs forward and hits every target within `range` (11 studs)
-  all around, for `damage`. It goes the way the character faces.
-- Running means moving at `minSpeed` or faster, in any direction, rolls included. A stop shorter than `stopGrace` does
-  not end the run, and it must cover `minDistance`. Any attack, charge or dash starts the count again.
+- A click after running forwards for `runTime` (2 s) lunges 8 studs forward and hits every target within `range`
+  (11 studs) all around, for `damage`. It goes the way the character faces.
+- Running forwards means holding W alone and moving at `minSpeed` or faster within `forwardHalfAngle` (30 degrees) of
+  the facing. Sideways, backwards and diagonal running do not count, and end the run after `offGrace`. A stop shorter
+  than `stopGrace` does not end it, and it must cover `minDistance`. Any attack, charge or dash starts the count again.
+- The client also needs W down at the click. The server sees no keys: it checks the movement against the facing, with
+  `angleSlack` to spare.
 - The next one can start `cooldown` (6 s) after the last one did. Until then a click is the normal attack. Dying and
   rolling do not reset it.
 - Nothing chains from it and holding the button does not charge it. A [dodge roll](dodge.md) cuts it off like any

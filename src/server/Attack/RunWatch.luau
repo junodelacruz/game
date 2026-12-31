@@ -8,10 +8,14 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Attack)
 local DashRules = require(ReplicatedStorage.Shared.Attack.DashRules)
+local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 
 local RunWatch = {}
 
 local dash = Config.dash
+-- The same rules as the client's, a little wider on the angle. The server sees no keys, only the facing.
+local rules = table.clone(dash)
+rules.forwardHalfAngle += dash.angleSlack
 local runs: { [Player]: DashRules.Run } = {}
 
 local function sample()
@@ -21,7 +25,9 @@ local function sample()
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			local position = root.Position
-			runs[player] = DashRules.sample(runs[player], position.X, position.Z, now, dash)
+			local look = root.CFrame.LookVector
+			local x, z = AimMath.horizontal(look.X, look.Z)
+			runs[player] = DashRules.sample(runs[player], position.X, position.Z, now, rules, x or 0, z or 0)
 		else
 			runs[player] = nil
 		end

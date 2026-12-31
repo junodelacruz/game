@@ -62,6 +62,12 @@ function CombatMovement.isMoving(): boolean
 	return moveAction ~= nil and (moveAction:GetState() :: Vector2).Magnitude > 0
 end
 
+-- Whether the keys say straight forward: W, with no other direction
+function CombatMovement.isForward(): boolean
+	local input = if moveAction then moveAction:GetState() :: Vector2 else Vector2.zero
+	return input.Y > 0 and input.X == 0
+end
+
 -- World x and z the movement keys point to, also during an attack; zero with none held
 function CombatMovement.getDirection(): (number, number)
 	local input = if moveAction then moveAction:GetState() :: Vector2 else Vector2.zero

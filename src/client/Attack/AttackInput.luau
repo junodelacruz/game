@@ -141,7 +141,9 @@ end
 
 local function dashReady(): boolean
 	local dash = Config.dash
-	return dashLeft() == 0 and DashRules.hasRun(run, os.clock(), dash.runTime, dash.minDistance, dash)
+	return dashLeft() == 0
+		and CombatMovement.isForward()
+		and DashRules.hasRun(run, os.clock(), dash.runTime, dash.minDistance, dash)
 end
 
 local function dashSwing(remotes: Remotes, body: Body)
@@ -289,7 +291,18 @@ local function watchRun()
 		local body = findBody()
 		if body then
 			local position = body.root.Position
-			run = DashRules.sample(run, position.X, position.Z, os.clock(), Config.dash)
+			local look = body.root.CFrame.LookVector
+			local x, z = AimMath.horizontal(look.X, look.Z)
+			run = DashRules.sample(
+				run,
+				position.X,
+				position.Z,
+				os.clock(),
+				Config.dash,
+				x or 0,
+				z or 0,
+				CombatMovement.isForward()
+			)
 		else
 			run = nil
 		end
