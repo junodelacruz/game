@@ -9,7 +9,9 @@ local RULES = {
 	lungeTime = 0.3,
 	strikeTime = 0.1,
 	stopDistance = 4,
+	followUp = { link = 0.1, windUp = 0.4, holdMax = 0.2, lunge = 5 },
 }
+local SINGLES = { { 1 }, { 2 }, { 3 } }
 local ATTACK = {
 	windUp = 0.6,
 	recovery = 0.5,
@@ -33,7 +35,7 @@ end
 
 -- Aimed at -Z since time 10, held 0.2, so it locks at 10.6 and lands at 10.8
 local function swinging(): EnemySwing.Swing
-	return EnemySwing.start(3, 0, -5, 1, 0, 10, RULES, rolls(0, 0.5))
+	return EnemySwing.start(SINGLES, 0, -5, 1, 0, 10, RULES, rolls(0, 0.5))
 end
 
 return {
@@ -44,17 +46,17 @@ return {
 		assert(not EnemySwing.isClose(0, 4.01, 1, 4, RULES), "above what the hit reaches")
 	end,
 	["start: aims at the target, or keeps the facing on the same spot"] = function()
-		local swing = EnemySwing.start(3, 3, 4, 0, -1, 10, RULES, rolls(0, 0))
+		local swing = EnemySwing.start(SINGLES, 3, 4, 0, -1, 10, RULES, rolls(0, 0))
 		assert(near(swing.aimX, 0.6) and near(swing.aimZ, 0.8), "wrong aim")
 		assert(swing.startedAt == 10 and not swing.landed and not swing.locked, "wrong start")
-		local same = EnemySwing.start(3, 0, 0, 0, -1, 10, RULES, rolls(0, 0))
+		local same = EnemySwing.start(SINGLES, 0, 0, 0, -1, 10, RULES, rolls(0, 0))
 		assert(same.aimX == 0 and same.aimZ == -1, "wrong aim")
 	end,
 	["start: the random numbers pick the attack and the hold"] = function()
 		for roll, attack in { [0] = 1, [0.34] = 2, [0.99] = 3 } do
-			assert(EnemySwing.start(3, 0, -5, 0, -1, 0, RULES, rolls(roll, 0)).attack == attack, `roll {roll}`)
+			assert(EnemySwing.start(SINGLES, 0, -5, 0, -1, 0, RULES, rolls(roll, 0)).attack == attack, `roll {roll}`)
 		end
-		assert(near(EnemySwing.start(3, 0, -5, 0, -1, 0, RULES, rolls(0, 0.75)).hold, 0.3), "wrong hold")
+		assert(near(EnemySwing.start(SINGLES, 0, -5, 0, -1, 0, RULES, rolls(0, 0.75)).hold, 0.3), "wrong hold")
 		assert(near(EnemySwing.hitAt(swinging(), ATTACK), 10.8), "the hold must delay the hit")
 	end,
 	["update: turns after the target until the aim locks"] = function()
@@ -99,6 +101,35 @@ return {
 		assert(not EnemySwing.hits(swing, 0, 0, -7.01, ATTACK), "past the range")
 		assert(EnemySwing.hits(swing, 5 * math.sin(inside), 0, -5 * math.cos(inside), ATTACK), "at the edge")
 		assert(not EnemySwing.hits(swing, 5 * math.sin(outside), 0, -5 * math.cos(outside), ATTACK), "outside")
+	end,
+	["combo: the next swing starts link after the hit, aimed anew, faster and with less lunge"] = function()
+		local first = EnemySwing.start({ { 1, 2 } }, 0, -5, 1, 0, 10, RULES, rolls(0, 0.5))
+		assert(first.attack == 1 and first.step == 1 and EnemySwing.hasNext(first), "wrong start")
+		assert(EnemySwing.attackOf(first, { ATTACK, ATTACK }, RULES) == ATTACK, "the first swing is as it is")
+		assert(not EnemySwing.linkDue(first, 11, ATTACK, RULES), "it has not landed")
+		local landed = EnemySwing.update(first, 10.8, nil, nil, ATTACK, RULES)
+		assert(not EnemySwing.linkDue(landed, 10.89, ATTACK, RULES), "too soon")
+		assert(EnemySwing.linkDue(landed, 10.9, ATTACK, RULES), "expected the next")
+
+		local second = EnemySwing.follow(landed, 5, 0, 10.9, RULES, rolls(0.5))
+		assert(second.attack == 2 and second.step == 2 and not EnemySwing.hasNext(second), "wrong follow-up")
+		assert(second.aimX == 1 and second.aimZ == 0 and not second.landed and not second.locked, "wrong aim")
+		assert(near(second.hold, 0.1), "wrong hold")
+		local quick = EnemySwing.attackOf(second, { ATTACK, ATTACK }, RULES)
+		assert(quick.windUp == 0.4 and quick.lunge == 5 and quick.recovery == 0.5, "wrong data")
+		assert(ATTACK.windUp == 0.6 and ATTACK.lunge == 8, "the type's data changed")
+		assert(near(EnemySwing.hitAt(second, quick), 11.4), "wrong hit time")
+	end,
+	["combo: ending it leaves this swing as the last"] = function()
+		local first = EnemySwing.start({ { 1, 2, 1 } }, 0, -5, 1, 0, 10, RULES, rolls(0, 0))
+		local ended = EnemySwing.endCombo(first)
+		assert(not EnemySwing.hasNext(ended) and ended.attack == 1, "expected no more")
+		assert(EnemySwing.hasNext(first), "the swing was edited")
+	end,
+	["combo: follows only a target its lunge can reach"] = function()
+		assert(EnemySwing.canFollow(0, 0, 11, 4, RULES), "within the reach")
+		assert(not EnemySwing.canFollow(0, 0, 11.01, 4, RULES), "too far")
+		assert(not EnemySwing.canFollow(0, 4.01, 1, 4, RULES), "too high")
 	end,
 	["isOver and nextAt: after the recovery, then a random pause"] = function()
 		local swing = swinging()

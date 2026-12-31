@@ -18,7 +18,7 @@ return {
 	distance = 12, -- out of an enemy swing's reach
 	duration = 0.5,
 	cooldown = 1, -- from the start of one roll to the start of the next
-	invulnerableTime = 0.35, -- from the start; the rest of the roll can be hit
+	invulnerableTime = 0.25, -- from the start; the rest of the roll can be hit
 
 	-- A hit is held this long, so that a press that is still on its way can count. It counts from the time the client says
 	-- it pressed, never from longer ago than this. A cheater can dodge this late; a longer wait also delays damage.

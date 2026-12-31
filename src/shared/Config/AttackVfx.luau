@@ -451,16 +451,16 @@ return {
 		-- Damage belongs to a swing that began at most maxDelay ago and is this close, root part to root part
 		maxDelay = 0.6,
 		maxReach = 11,
-		-- The attacker holds the pose for time, then catches up with the combo's timing during catchUp
-		freeze = { time = 0.05, catchUp = 0.1 },
+		-- The attacker holds the pose for the attack's freeze (below), then catches up with the combo's timing
+		freezeCatchUp = 0.1,
 
-		-- One for each attack of the combo: how big the hit is, and which way it knocks things, from the attacker's
-		-- point of view (right, up, back)
+		-- One for each attack of the combo: how long the hit freezes the attacker, how big it is, and which way it knocks
+		-- things, from the attacker's point of view (right, up, back)
 		attacks = {
-			{ scale = 1, push = Vector3.new(-1, -0.4, -0.5) },
-			{ scale = 1, push = Vector3.new(1, 0.1, -0.5) },
-			{ scale = 1, push = Vector3.new(-0.7, 1, -0.5) },
-			{ scale = 1.35, push = Vector3.new(0, 0.2, -1) },
+			{ freeze = 0.07, scale = 1, push = Vector3.new(-1, -0.4, -0.5) },
+			{ freeze = 0.07, scale = 1, push = Vector3.new(1, 0.1, -0.5) },
+			{ freeze = 0.07, scale = 1, push = Vector3.new(-0.7, 1, -0.5) },
+			{ freeze = 0.1, scale = 1.35, push = Vector3.new(0, 0.2, -1) },
 		},
 		towardAttacker = 0.9, -- from the middle of the target
 		height = 0.4,

@@ -46,9 +46,10 @@ four touch the world.
 - A body that falls off the map or is destroyed counts as defeated, so it respawns.
 
 ### Swings
-The shared numbers are `swing` in the type's file, and each attack's are in `attacks`.
+The shared numbers are `swing` in the type's file, each attack's are in `attacks`, and which attacks come in a row are
+in `combos`.
 
-1. It picks one of the attacks at random.
+1. It picks one of the combos at random and makes its first attack.
 2. It raises the sword during `windUp`, then holds it for a random time up to `holdMax`. Meanwhile it runs after its
    target, down to `stopDistance`, so backing away does not get out of reach.
 3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward in the last
@@ -57,13 +58,25 @@ The shared numbers are `swing` in the type's file, and each attack's are in `att
    The damage follows `lateWait` later, unless they [dodged in time](dodge.md#late-presses) or
    [blocked or parried](guard.md). A parry ends the swing and staggers the enemy. A defeat or flinch during
    that wait does not take the hit back.
-5. It recovers for `recovery`, then waits a random `pause`.
+5. It recovers for `recovery`, then waits a random `pause`. In a combo, only the last swing does this; see below.
 
 | Swordsman attack | Wind-up | Damage | Arc each side | Lunge | Can be flinched |
 | --- | --- | --- | --- | --- | --- |
 | Quick diagonal slash | 0.5 s | 15 | 50 | 8 | yes |
 | Wide level sweep | 0.65 s | 15 | 80 | 5 | yes |
 | Heavy thrust | 0.85 s | 30 | 30 | 10 | no |
+
+### Combos
+`link` after a hit, the next attack of the combo starts, aimed anew. It winds up for `followUp.windUp` instead of its
+own time, holds up to `followUp.holdMax` and lunges at most `followUp.lunge`, so the Swordsman's hits come 0.35 to
+0.4 s apart. Each swing is dodged, blocked and parried by itself.
+
+- The combo ends early when the target is out of reach (`startDistance` plus `followUp.lunge`), behind a wall or gone.
+  The last swing then recovers in full.
+- A parry or a flinch ends it too.
+- The Swordsman's combos are slash and sweep in twos or a three; the heavy thrust only comes alone.
+- A parry needs a new press at least `rearmTime` (0.5 s) after the last, so two hits in a row cannot both be parried
+  by pressing twice. Parry the first, which ends the combo, or keep the guard held.
 
 ### Flinching
 A hit stops the enemy for `flinch.duration` and cancels a light swing whose aim has not locked. A heavy swing, a locked
@@ -86,7 +99,7 @@ Without a path it stands still and tries again. The server owns its physics, so 
 There are no remotes. All of this replicates by itself:
 
 - **The swing:** `EnemySwingStartedAt` (in `Workspace:GetServerTimeNow()` time, set only while swinging),
-  `EnemySwingAttack` and `EnemySwingHold` on the model. `EnemySwingView` plays the attack's `clip` from them: a swing it
+  `EnemySwingAttack`, `EnemySwingHold` and `EnemySwingWindUp` on the model. `EnemySwingView` plays the attack's `clip` from them: a swing it
   hears of late starts partway in, so the blade still arrives on time. The server plays no attack clip. Because the clip
   plays on the client's `Animator`, `Animator.AnimationPlayed` and the clip's markers fire there, and `AttackVfx` draws
   the slash and plays the swing sound from `SlashStart` as before (see [attack-vfx.md](attack-vfx.md#enemies)). The
@@ -114,7 +127,8 @@ tag off before destroying it.
 ### Adding a type
 1. Copy `src/shared/Config/Enemies/Swordsman.luau`. The file name and `id` are the type's name.
 2. Add it to the list in `src/shared/Enemy/EnemyRegistry.luau`. The tests check the values.
-3. Set each attack's `effect` to the combo attack whose slash and swing sound it should have.
+3. Set `combos` to lists of the attacks' numbers, and `swing.followUp`. One attack alone is `{ { 1 } }`.
+4. Set each attack's `effect` to the combo attack whose slash and swing sound it should have.
 
 There is no flinch clip yet: set `animations.flinch` once one is published.
 

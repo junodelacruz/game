@@ -17,6 +17,7 @@ return {
 	swingStartedAtAttribute = "EnemySwingStartedAt",
 	swingAttackAttribute = "EnemySwingAttack", -- which of the type's attacks
 	swingHoldAttribute = "EnemySwingHold", -- seconds the raised pose is held
+	swingWindUpAttribute = "EnemySwingWindUp", -- seconds from the start to the hit, without the hold
 
 	defeatedVisibleTime = 1, -- seconds a defeated enemy stays visible
 

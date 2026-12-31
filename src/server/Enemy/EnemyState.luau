@@ -37,6 +37,7 @@ export type Settings = {
 	sight: Perception.Sight,
 	swing: EnemySwing.Rules,
 	attacks: { EnemySwing.Attack },
+	combos: EnemySwing.Combos,
 	flinch: { duration: number, immunity: number },
 }
 
@@ -111,7 +112,7 @@ local function updateSwing(
 	view: View,
 	settings: Settings
 ): (State, { TargetId })
-	local attack = settings.attacks[swing.attack]
+	local attack = EnemySwing.attackOf(swing, settings.attacks, settings.swing)
 	local dx, dz = if target then target.dx else nil, if target then target.dz else nil
 	local updated = EnemySwing.update(swing, view.now, dx, dz, attack, settings.swing)
 	local id = if target then target.id else nil
@@ -126,7 +127,21 @@ local function updateSwing(
 		end
 	end
 
-	if EnemySwing.isOver(updated, view.now, attack) then
+	-- Only a swing that had already landed goes on to the next, so that one update never both lands and replaces it
+	if swing.landed and EnemySwing.linkDue(updated, view.now, attack, settings.swing) then
+		local reaches = target ~= nil
+			and EnemySwing.canFollow(target.dx, target.dy, target.dz, attack.hit.maxHeight, settings.swing)
+			and view.hasLineOfSight(target.id)
+		if target and reaches then
+			local following = table.clone(state)
+			following.target = id
+			following.swing = EnemySwing.follow(updated, target.dx, target.dz, view.now, settings.swing, view.random)
+			return make(following), hits
+		end
+		updated = EnemySwing.endCombo(updated)
+	end
+
+	if not EnemySwing.hasNext(updated) and EnemySwing.isOver(updated, view.now, attack) then
 		local nextAt = EnemySwing.nextAt(updated, attack, settings.swing, view.random)
 		return chaseOrReturn(state, id, nextAt, view.now), hits
 	end
@@ -175,7 +190,7 @@ function EnemyState.update(state: State, view: View, settings: Settings, home: H
 	local rested = not state.nextSwingAt or view.now >= state.nextSwingAt
 	if state.mode == "chase" and rested and canReach(target, view, settings) then
 		local swing = EnemySwing.start(
-			#settings.attacks,
+			settings.combos,
 			target.dx,
 			target.dz,
 			view.facingX,
@@ -245,7 +260,7 @@ local function flinches(state: State, now: number, settings: Settings): boolean
 	if not swing then
 		return true
 	end
-	local attack = settings.attacks[swing.attack]
+	local attack = EnemySwing.attackOf(swing, settings.attacks, settings.swing)
 	return attack.flinchable and now < EnemySwing.hitAt(swing, attack) - settings.swing.lockTime
 end
 

@@ -3,6 +3,7 @@
 local fs = require("@lune/fs")
 
 local Config = require("../Config/Enemy")
+local DodgeConfig = require("../Config/Dodge")
 local EnemyRegistry = require("./EnemyRegistry")
 local EnemyValidator = require("./EnemyValidator")
 
@@ -17,6 +18,12 @@ return {
 				definition.respawnDelay > Config.defeatedVisibleTime,
 				`{definition.id}: respawns while still visible`
 			)
+		end
+	end,
+	["registered enemies: a follow-up hits after the hit before it is judged, so a parry can cut it"] = function()
+		for _, definition in EnemyRegistry.definitions do
+			local follow = definition.swing.followUp
+			assert(follow.link + follow.windUp > DodgeConfig.lateWait, `{definition.id}: follows up too fast`)
 		end
 	end,
 	["Config/Enemies: every file is registered under its file name"] = function()
