@@ -8,5 +8,7 @@ return {
 	-- still do: the stunned one has to attack or guard to earn them
 	immunity = 2,
 	attribute = "StunnedAt", -- on the player, set by the server for a heavy hit, in Workspace:GetServerTimeNow() time
+	-- On a stunned character's or enemy's model, when its stun ends, in Workspace:GetServerTimeNow() time
+	untilAttribute = "StunnedUntil",
 	outcome = "stun", -- sent over GuardRemotes to every client, for the sound
 }

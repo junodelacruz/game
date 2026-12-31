@@ -60,9 +60,10 @@ The same idea as the visual effects (`docs/systems/attack-vfx.md`): every sound 
 - A **parry** is brighter, about twice as long and louder: a sharp bite, the other blade sliding off and a short ring.
 
 ## Stun
-A low thump, then a whoosh (issue #173), after the stun in Ghost of Tsushima. It is the one sound with real weight:
-slowed recordings with most of the thump under 250 Hz, and the whoosh opening about 0.1 s later. The variants are built
-by `assets/sounds/stun/build_stun_sounds.py`.
+A sparkle (issue #173): a few small, high bell tings and a shimmer, as long as the stun. A low thump and whoosh was
+tried first and disliked. It is the one sound with clean tones. They are still recorded: single ringing tones filtered
+out of a metal bottle and sword blades, and played at other speeds. The variants are built by
+`assets/sounds/stun/build_stun_sounds.py`.
 
 ## Making or changing a sound
 1. Use recordings with a CC0 license, and add them to `docs/assets.md`. Creator Store audio is often copied from other

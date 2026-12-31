@@ -220,6 +220,10 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 		return
 	end
 	showAwareness(body, state)
+	if state.stunUntil and state.stunUntil ~= previous.stunUntil then
+		local untilTime = Workspace:GetServerTimeNow() + state.stunUntil - os.clock()
+		body.model:SetAttribute(StunConfig.untilAttribute, untilTime)
+	end
 	if state.health ~= previous.health then
 		body.model:SetAttribute(DamageableConfig.healthAttribute, state.health)
 	end
