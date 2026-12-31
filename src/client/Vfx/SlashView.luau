@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config.AttackVfx).slash
 local BeamStrip = require(script.Parent.BeamStrip)
 local EffectLoop = require(script.Parent.EffectLoop)
 local SlashShape = require(script.Parent.SlashShape)
+local SwingTiming = require(script.Parent.SwingTiming)
 
 local SlashView = {}
 
@@ -264,11 +265,12 @@ local function frameOf(shape: Shape, root: BasePart): CFrame
 	return base * CFrame.Angles(0, 0, math.atan2(-toCamera.X, toCamera.Y))
 end
 
--- Shows the slash of one attack of the combo on a character
-function SlashView.play(root: BasePart, attack: number)
+-- Shows the slash of one attack of the combo on a character. speed is how fast the attack's clip plays until it hits.
+-- Returns the function that removes the slash at once; it does nothing when the slash is over.
+function SlashView.play(root: BasePart, attack: number, speed: number): () -> ()
 	local shape = (Config.shapes :: { any })[attack] :: Shape?
 	if not shape then
-		return
+		return function() end
 	end
 	local pool = free[shape.kind]
 	local slash = pool and table.remove(pool) or build(shape.kind)
@@ -283,14 +285,19 @@ function SlashView.play(root: BasePart, attack: number)
 	)
 	slash.anchor.CFrame = root.CFrame
 	slash.anchor.Parent = Workspace
-	EffectLoop.add(function(time)
-		if time >= slash.life then
+	local stopped = false
+	EffectLoop.add(function(sinceStart)
+		local time = SwingTiming.clipTime(sinceStart, Config.timing.reveal, speed)
+		if stopped or time >= slash.life then
 			release(slash)
 			return false
 		end
 		update(slash, time)
 		return true
 	end)
+	return function()
+		stopped = true
+	end
 end
 
 return SlashView

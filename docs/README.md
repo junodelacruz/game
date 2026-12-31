@@ -9,6 +9,7 @@
   - systems/attack.md: the sword attack, training dummies and how to add one
   - systems/attack-vfx.md: the visual effects of attacks, their layers and how to tune them
   - systems/combat-mode.md: combat and noncombat mode, combat areas and how to add one
+  - systems/enemy.md: enemies, how they notice, chase and attack, how to place one and add a type
   - systems/npc-dialogue.md: NPC definitions, dialogue states, how to add an NPC, dialogue camera and camera modes
   - systems/outlines.md: ink outlines, the `Outlined` tag, the limit and performance
   - systems/player-health.md: player max health, and healing outside combat

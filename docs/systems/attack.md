@@ -81,7 +81,7 @@ Each attack's `clip` is in `combo` in the config:
   clip's feet follow. It stops at walls and dummies.
 - A new clip must match its attack's `hitTime`, `chainAt` and `step`.
 - The hand never rotates, so the clips turn the sword in the fist: they have a pose named `StarterSword`, which moves
-  the `SwordJoint` that `SwordService` makes. A sword with another part name would not turn.
+  the `SwordJoint` that `SwordBuilder` makes. A sword with another part name would not turn.
 - The clips have the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects
   (see [attack-vfx.md](attack-vfx.md)).
 - There are no running versions. The dash swing (#52) will be a separate ability with its own clip.
@@ -96,8 +96,7 @@ To add a dummy, no code changes are needed:
 5. Put it inside a `CombatArea`, or it cannot be attacked from close by.
 
 The Humanoid's own health is not used; the server keeps the dummy's in the attributes `TargetHealth` and
-`TargetMaxHealth`. It also still sets the old `DummyHealth` and `DummyMaxHealth`, which nothing reads any more; a later
-step of issue #51 removes them.
+`TargetMaxHealth`.
 
 ## Remotes
 In `ReplicatedStorage.AttackRemotes`, created by the server.

@@ -1,0 +1,44 @@
+--!strict
+-- Values shared by every enemy type. Each type's own values are in Config/Enemies.
+
+return {
+	tag = "Enemy", -- on a Model with a PrimaryPart in Workspace; where it stands is its home
+	typeAttribute = "EnemyType", -- string on the model: the id of a type in EnemyRegistry
+
+	updateInterval = 0.1, -- seconds between an enemy's decisions
+	home = {
+		arrivalRadius = 2, -- studs from home that count as being home
+		returnTimeout = 15, -- seconds after turning back until it is teleported home
+	},
+	-- Number on the model: how many swings this body has started. It goes up at the start of each one.
+	swingAttribute = "EnemySwing",
+
+	defeatedVisibleTime = 1, -- seconds a defeated enemy stays visible
+
+	path = {
+		minInterval = 0.5, -- seconds between two path computations of one enemy
+		goalTolerance = 4, -- studs the target may move before its path is out of date
+		agent = { AgentRadius = 2, AgentHeight = 5, AgentCanJump = false }, -- for PathfindingService:CreatePath
+		waypointRadius = 2, -- flat studs that count as reaching a waypoint
+		waypointHeight = 4, -- and the most it may be above or below the feet
+	},
+
+	-- It walks straight instead of along a path when all of this is clear
+	direct = {
+		width = 2, -- studs that must be free of walls
+		height = 3, -- around the root part, so what is lower than its knees is left to the path or stepped on
+		groundAhead = 12, -- how far ahead there must be ground to walk on
+		groundSpacing = 2, -- how often that is checked
+		maxDrop = 2, -- how much lower than expected the ground may be
+	},
+
+	turnResponsiveness = 40, -- how fast it turns while standing: AlignOrientation, 5 to 200
+
+	clips = {
+		fadeTime = 0.2, -- seconds between idle and run
+		movingSpeed = 0.75, -- studs per second above which it runs
+		attackPriority = "Action2", -- an Enum.AnimationPriority name; above idle and run
+		attackFadeInTime = 0.05,
+		attackFadeOutTime = 0.12,
+	},
+}
