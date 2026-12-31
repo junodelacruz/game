@@ -53,7 +53,9 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
   not replicate. The sound is not slowed, because that would lower its pitch.
 - When the enemy is defeated or removed, its slash disappears and its sound fades out within `cutTime`. `TargetWatch`
   says when, because an enemy is a damage target until its defeat.
-- Its swings are never matched to a hit on a target, so they cause no freeze, shake or hit effect.
+- Its swings are never matched to a hit on a target, so they cause no freeze or shake there.
+- A player it hits shows the hit effect of that attack. Each client sees the player's health drop and matches it to an
+  enemy's swing, as for targets. There is no freeze, shake or hit sound.
 
 ### Dust
 - Running: there are no step markers. `DustVfx` reads the height of every player's feet each frame, so any run animation

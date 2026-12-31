@@ -59,8 +59,8 @@ There are no remotes. All of this replicates by itself:
 
 - **The swing:** the server plays the type's `animations.attack.clip` on the enemy's `Animator`, so
   `Animator.AnimationPlayed` and the clip's markers fire on clients, as they do for other players. It is the player's
-  first attack clip for now. It plays at a third of its speed (`hitTime` / `windUp`) until the hit, so the time from `SlashStart` to
-  the hit is 0.3 s, not the 0.1 s of a player's. `AttackVfx` draws the slash and plays the swing sound from it (see
+  first attack clip for now. It plays at half speed (`hitTime` / `windUp`) until the hit, so the time from `SlashStart` to
+  the hit is 0.2 s, not the 0.1 s of a player's. `AttackVfx` draws the slash and plays the swing sound from it (see
   [attack-vfx.md](attack-vfx.md#enemies)).
 - **`EnemySwing`:** a number on the model that goes up at the start of every swing, for anything that should not depend
   on the clip. The hit comes `windUp` seconds later. A new body has no value until its first swing.

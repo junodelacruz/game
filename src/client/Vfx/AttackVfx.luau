@@ -36,25 +36,41 @@ end
 type Swing = { attack: number, at: number, frozen: boolean }
 local latest: { [BasePart]: Swing } = setmetatable({}, { __mode = "k" }) :: any
 
+-- The latest swing of each enemy, to match with a player's loss of health
+local enemySwings: { [BasePart]: { attack: number, at: number } } = setmetatable({}, { __mode = "k" }) :: any
+
 local function isNear(position: Vector3): boolean
 	local camera = Workspace.CurrentCamera
 	return camera ~= nil and (camera.CFrame.Position - position).Magnitude <= Config.maxDistance
 end
 
-local function onHit(target: BasePart)
+-- The root of the swinger, among from, whose swing damaged the target; nil if none seen here did
+local function findAttacker(target: BasePart, from: { [BasePart]: any }): BasePart?
 	local roots: { BasePart } = {}
 	local swings: { HitShape.Swing } = {}
-	for root, swing in latest do
+	for root, swing in from do
 		if root:IsDescendantOf(Workspace) then
 			table.insert(roots, root)
 			table.insert(swings, { at = swing.at, distance = (root.Position - target.Position).Magnitude })
 		end
 	end
 	local index = HitShape.findSwing(swings, os.clock(), Config.hit.maxDelay, Config.hit.maxReach)
-	if not index then
+	return if index then roots[index] else nil
+end
+
+-- An enemy hit a player. Only the flash: no freeze, shake or sound.
+local function onPlayerHit(target: BasePart)
+	local root = findAttacker(target, enemySwings)
+	if root and isNear(target.Position) then
+		HitView.play(target, root, enemySwings[root].attack)
+	end
+end
+
+local function onHit(target: BasePart)
+	local root = findAttacker(target, latest)
+	if not root then
 		return -- the damage did not come from a swing seen here
 	end
-	local root = roots[index]
 	local swing = latest[root]
 
 	local character = Players.LocalPlayer.Character
@@ -123,6 +139,14 @@ local function watchCharacter(character: Model)
 	local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
 	local root = character:WaitForChild("HumanoidRootPart", math.huge) :: BasePart
 
+	local health = humanoid.Health
+	humanoid.HealthChanged:Connect(function(new: number)
+		if new < health then
+			onPlayerHit(root)
+		end
+		health = new
+	end)
+
 	watchAttacks(animator, function(attack)
 		local sword = character:FindFirstChild(Config.glint.sword)
 		if sword and sword:IsA("BasePart") and isNear(root.Position) then
@@ -155,6 +179,7 @@ local function watchEnemy(model: Instance, root: BasePart): (() -> ())?
 		local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
 		stopWatching = watchAttacks(animator, nil, {
 			[Config.startMarker] = function(attack)
+				enemySwings[root] = { attack = attack, at = os.clock() }
 				stopSlash = slash(root, attack, speed)
 			end,
 		})
@@ -166,6 +191,7 @@ local function watchEnemy(model: Instance, root: BasePart): (() -> ())?
 		else
 			task.cancel(waiting)
 		end
+		enemySwings[root] = nil
 		if stopSlash then
 			stopSlash()
 		end
