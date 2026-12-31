@@ -5,6 +5,7 @@ return {
 	remotes = {
 		folder = "AttackRemotes", -- in ReplicatedStorage, created by the server
 		attack = "Attack",
+		charge = "Charge",
 	},
 
 	-- A client's clicks can arrive a little closer together than they were made
@@ -50,6 +51,30 @@ return {
 		},
 		resetDelay = 0.4, -- after a swing ends, how long the next click still continues the combo
 		lateSlack = 0.15, -- a request to continue can reach the server this late; cooldownSlack is for early ones
+	},
+
+	-- The charged slash: keep the button down and the swing turns into a charge; letting go swings. The press still
+	-- starts the normal attack at once, so a tap is as quick as ever. See docs/systems/attack.md.
+	charge = {
+		-- Held this long after a swing started, it becomes a charge. Longer than a tap, and shorter than the first
+		-- SlashStart (6 frames) and every hitTime, with time left for the request to reach the server.
+		holdTime = 0.17,
+		fullTime = 1, -- from the press to full damage; holding longer adds nothing
+		minDamage = 25, -- let go at once
+		maxDamage = 50, -- fully charged
+		-- Placeholders until the clips of issue #122 are published: the first attack's clip, held in its wind-up, and
+		-- played on from there
+		pose = { clip = "rbxassetid://85422700110408", time = 5 / 30, fadeTime = 0.1 },
+		release = {
+			clip = "rbxassetid://85422700110408",
+			startTime = 5 / 30, -- where in the clip it starts
+			fadeTime = 0.05,
+			duration = 21 / 30, -- also how long until the next attack; nothing chains from it
+			hitTime = 4 / 30,
+			recoverAt = 12 / 30, -- from here moving may cut it short
+			step = { { time = 0, distance = 0 }, { time = 5 / 30, distance = 2 } },
+			effect = 1, -- which attack's slash, hit and sound a clip of its own gets
+		},
 	},
 
 	-- The hit shape: a flat arc in front of the attacker, measured between root parts

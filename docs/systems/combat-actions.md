@@ -26,9 +26,13 @@ Server checks are unchanged: see the remotes in [attack.md](attack.md#remotes) a
 | `windup` | a swing before its `hitTime` | no | yes | no | no |
 | `strike` | from `hitTime` until `chainAt` (the finisher: `recoverAt`) | no | yes | no | no |
 | `recovery` | the rest of the swing | yes | yes | yes | yes |
+| `charge` | holding the attack button, see [attack.md](attack.md#charged-slash) | no | yes | yes | no |
 | `roll` | the dodge roll | no | no | no | no |
 | `guard` | [guarding](guard.md) | yes | yes | no | no |
 | `stagger` | not used yet | no | no | no | no |
+
+The released slash is an attack like any other, with its own wind-up, strike and recovery. A guard key held since
+before the charge does not give it up; only a new press does.
 
 The table only says what may interrupt. The combo's timing, the roll's cooldown and conditions such as standing on
 the ground still apply.
@@ -39,7 +43,7 @@ the ground still apply.
   raises the guard whenever it can anyway).
 - Only the latest press is remembered.
 - A press is dropped when the character cannot do it at all, such as attacking with the sword sheathed.
-- A click during the finisher is not remembered.
+- A click during the finisher, a charge or a charged slash is not remembered.
 
 ## Adding a move
 1. Add its phase to `ActionState.Phase` and a row in `cancels`, and its column if it has a button.

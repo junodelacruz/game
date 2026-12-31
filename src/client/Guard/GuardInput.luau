@@ -81,6 +81,8 @@ local function step(remote: RemoteEvent)
 		held
 		and canGuard()
 		and CombatActions.allows("guard")
+		-- A key held from before does not give up a charge; only a new press does
+		and not CombatActions.isCharging()
 		and not CombatActions.isWaiting("guard")
 		and not CombatActions.isWaiting("attack")
 		and not CombatActions.isWaiting("dodge")

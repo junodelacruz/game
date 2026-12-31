@@ -40,6 +40,17 @@ return {
 		assert(not ActionState.allows(state, "guard", 10.4, cancels), "guarded in the strike")
 		assert(ActionState.allows(state, "guard", 10.6, cancels), "no guard in the recovery")
 	end,
+	["a charge lasts until it is finished, and a dodge or the guard may cut it"] = function()
+		local state = ActionState.startCharge(attacking(HIT, 10), 10.2)
+		assert(ActionState.phase(state, 100) == "charge", "the charge ended by itself")
+		assert(ActionState.isAttacking(state, 11), "free to walk")
+		assert(ActionState.allows(state, "dodge", 11, cancels), "no dodge")
+		assert(ActionState.allows(state, "guard", 11, cancels), "no guard")
+		assert(not ActionState.allows(state, "move", 11, cancels), "moved while charging")
+		assert(not ActionState.allows(state, "attack", 11, cancels), "attacked while charging")
+		assert(ActionState.press(state, "attack", 11) == state, "a click was kept")
+		assert(ActionState.finish(state, 10) == state, "the swing's cleanup ended it")
+	end,
 	["a roll is one phase until it ends"] = function()
 		local state = ActionState.startRoll(ActionState.new(), 0.5, 10)
 		assert(ActionState.phase(state, 10.4) == "roll", "expected a roll")
@@ -100,7 +111,7 @@ return {
 		assert(ActionState.phase(ActionState.finish(swinging, 10.5), 10.6) == "idle", "not finished")
 	end,
 	["config: the table covers every phase and interrupt"] = function()
-		for _, phase in { "idle", "windup", "strike", "recovery", "roll", "guard", "stagger" } do
+		for _, phase in { "idle", "windup", "strike", "recovery", "charge", "roll", "guard", "stagger" } do
 			local row = (CombatConfig.cancels :: any)[phase]
 			assert(row, `no row for {phase}`)
 			for _, interrupt in { "attack", "dodge", "move" } do

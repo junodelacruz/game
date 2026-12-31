@@ -8,7 +8,8 @@
 
 ## Purpose
 Left click swings the sword in combat mode, and training dummies show the damage they take. Clicking again in time
-chains a combo of four attacks ending in a finisher (issue #50). Visual effects are in
+chains a combo of four attacks ending in a finisher (issue #50). Holding the button charges a heavier slash (issue
+#122). Visual effects are in
 [attack-vfx.md](attack-vfx.md).
 
 ## How it works
@@ -17,6 +18,7 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 - `AimMath`: the yaw and flat direction of a facing, used by both sides.
 - `ComboRules` (shared, with tests): which attack of the combo may start, and when.
 - `AttackService`: checks each request and, the step's `hitTime` later, damages what is inside the arc.
+- `ChargeRules` (shared, with tests): when a held swing becomes a charge and how much damage it does.
 - `DamageTargets`: everything attacks can damage (see [Damage targets](#damage-targets)). Its bookkeeping is in
   `TargetRegistry`, pure and with tests.
 - `LineOfSight`: `isClear(from, to)`, the check for walls between two positions. It does not know who attacks, so any
@@ -55,6 +57,24 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 - A dummy's health is full again `refillDelay` after the last hit, or `emptyRefillDelay` after reaching 0. An empty
   dummy takes nothing more.
 
+### Charged slash
+The settings are `charge` in the config.
+
+1. The press starts the normal attack at once, so a tap is exactly as quick as before.
+2. If the button is still down `holdTime` (0.17 s) later, that swing becomes a charge: it will not hit, and the
+   character stands still with the sword held back. It follows the camera's facing.
+3. Letting go slashes: the hit comes `release.hitTime` later. Damage grows from `minDamage` to `maxDamage` with the time
+   since the press, and is full after `fullTime`, when a glint shows on the sword (only to yourself). There is no
+   limit on how long it can be held.
+4. Nothing chains from it. The next attack starts a new combo once the slash is over.
+
+A [dodge roll](dodge.md) or a new press of the [guard](guard.md) key gives the charge up, and so does sheathing, Left
+Alt, typing or leaving the ground. A charge also ends the combo it came from, given up or not. Any combo step can be
+charged.
+
+The server measures the hold time itself, between the attack request and the release, and picks the damage. It takes a
+charge only while that swing has not landed.
+
 ### Damage targets
 `AttackService` does not know what it hits. Any server system can make a model a target:
 
@@ -87,6 +107,9 @@ Each attack's `clip` is in `combo` in the config:
   the `SwordJoint` that `SwordBuilder` makes. A sword with another part name would not turn.
 - The clips have the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects
   (see [attack-vfx.md](attack-vfx.md)).
+- The charge clips are placeholders: the first attack's clip, held at `charge.pose.time` while charging and played on
+  from `charge.release.startTime`. To use published clips, set the two `clip` ids and times, and match `release`'s
+  `duration`, `hitTime`, `recoverAt` and `step` to the new clip. It needs a `SlashStart` marker for the slash.
 - There are no running versions. The dash swing (#52) will be a separate ability with its own clip.
 
 ## Studio setup
@@ -108,10 +131,17 @@ In `ReplicatedStorage.AttackRemotes`, created by the server.
 | ------ | --------- | ------- | ------------- |
 | `Attack` | client to server | combo step, 1 to 4; none means 1 | combat mode, alive, sword in hand; step order and timing (`ComboRules`), up to `cooldownSlack` early or `lateSlack` late |
 
+| `Charge` | client to server | true: the button is kept down; false: it was let go | a boolean; combat mode, alive, sword in hand, not rolling; true: the swing has not landed and is at least `holdTime` old, less `cooldownSlack`; false: it is charging |
+
 The server reads the position and facing of the character itself. Both are replicated from the client, which owns its
 character's physics.
 
 ## Known limits
+- On a slow or uneven connection the charge request can arrive after the swing has landed. The server then ignores it
+  and the release: the client shows a slash that does nothing.
+- Other players may see the charge pose and the slash from the clip's first frame, as with the
+  [guard pose](guard.md#known-limits).
+- Touch and gamepad players cannot attack or charge yet.
 - Only the line between the root parts counts: a low wall that does not reach it does not block, and a thin pillar on
   it does.
 - A wall built as an invisible solid part with a visible part that is not solid does not block. Neither does a part

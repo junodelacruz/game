@@ -49,6 +49,13 @@ function ComboRules.afterRoll(last: Last?, now: number, combo: Combo, rollDurati
 	return { step = last.step, startedAt = now + rollDuration - hit.chainAt }
 end
 
+-- What the combo remembers after a charged slash that starts now: nothing chains from it, and the next attack can
+-- start when its duration is over. Recorded as a finisher that began early enough to end then.
+function ComboRules.afterCharge(now: number, combo: Combo, duration: number): Last
+	local finisher = #combo.hits
+	return { step = finisher, startedAt = now + duration - combo.hits[finisher].duration }
+end
+
 -- May the step a client asked for start now? step can be anything a client can send.
 -- Restarting waits for the whole swing, so repeating attack 1 is never faster than chaining.
 function ComboRules.allows(last: Last?, step: unknown, now: number, combo: Combo, slack: Slack): boolean

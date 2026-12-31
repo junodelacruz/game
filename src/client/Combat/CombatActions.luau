@@ -53,6 +53,10 @@ function CombatActions.isRolling(): boolean
 	return ActionState.phase(state, os.clock()) == "roll"
 end
 
+function CombatActions.isCharging(): boolean
+	return ActionState.phase(state, os.clock()) == "charge"
+end
+
 function CombatActions.isGuarding(): boolean
 	return ActionState.phase(state, os.clock()) == "guard"
 end
@@ -68,6 +72,10 @@ end
 
 function CombatActions.startAttack(hit: ActionState.Hit, now: number)
 	state = ActionState.startAttack(state, hit, now)
+end
+
+function CombatActions.startCharge(now: number)
+	state = ActionState.startCharge(state, now)
 end
 
 function CombatActions.startRoll(duration: number, now: number)

@@ -4,7 +4,7 @@
 
 local AttackState = {}
 
--- One attack of the combo; each is its own table, so an old one cannot land
+-- One attack of the combo, or step 0 for a charged slash; each is its own table, so an old one cannot land
 export type Swing = { step: number }
 export type Last = { step: number, startedAt: number }
 -- May this step start now, after that attack? ComboRules.allows with the config filled in. The caller passes it in,
@@ -14,13 +14,15 @@ export type Allows = (last: Last?, step: unknown, now: number) -> boolean
 export type State = {
 	last: Last?, -- the latest attack that started; it limits what may start next
 	swing: Swing?, -- an attack that has not hit yet
+	chargeFrom: number?, -- while charging: when the swing that became the charge started
+	freeAt: number?, -- after a charged slash: from when it may be cut short
 }
 
 function AttackState.new(): State
 	return table.freeze({})
 end
 
--- A new character is not swinging. The last attack carries over, so dying does not reset the cooldown.
+-- A new character is not swinging or charging. The last attack carries over, so dying does not reset the cooldown.
 function AttackState.respawn(state: State): State
 	return table.freeze({ last = state.last })
 end
@@ -28,7 +30,7 @@ end
 -- What the combo remembers after a roll, ComboRules.afterRoll with the config filled in; passed in like Allows
 export type AfterRoll = (last: Last?) -> Last?
 
--- A roll drops the pending hit. The combo carries on.
+-- A roll drops the pending hit or the charge. The combo carries on.
 function AttackState.cancel(state: State, afterRoll: AfterRoll): State
 	local last = afterRoll(state.last)
 	return table.freeze({ last = if last then table.freeze(last) else nil })
@@ -49,13 +51,54 @@ function AttackState.request(state: State, ready: boolean, step: unknown, now: n
 	})
 end
 
+-- The client kept the button down: the pending swing becomes a charge and will not land. The combo is over. Too late
+-- once the swing has landed. longEnough says whether it was held that long, ChargeRules with the config filled in.
+function AttackState.charge(state: State, ready: boolean, now: number, longEnough: (held: number) -> boolean): State
+	local swing, last = state.swing, state.last
+	if not ready or not swing or swing.step == 0 or not last or not longEnough(now - last.startedAt) then
+		return state
+	end
+	return table.freeze({ chargeFrom = last.startedAt })
+end
+
+-- A charge that is given up, by raising the guard for example
+function AttackState.dropCharge(state: State): State
+	if not state.chargeFrom then
+		return state
+	end
+	return table.freeze({})
+end
+
+-- The button is let go: the charged slash starts, and the caller lands its swing like any other. after is
+-- ComboRules.afterCharge and freeFor the release's recoverAt, both with the config filled in. Also returns how long
+-- the button was held, by the server's clock, or nil if refused.
+function AttackState.release(
+	state: State,
+	ready: boolean,
+	now: number,
+	longEnough: (held: number) -> boolean,
+	after: (now: number) -> Last,
+	freeFor: number
+): (State, number?)
+	local from = state.chargeFrom
+	if not ready or not from or not longEnough(now - from) then
+		return state, nil
+	end
+	local released = table.freeze({
+		last = table.freeze(after(now)),
+		swing = table.freeze({ step = 0 }),
+		freeAt = now + freeFor,
+	})
+	return released, now - from
+end
+
 -- The hit moment. True if this swing is still the pending one and was not cancelled,
 -- by sheathing or dying for example.
 function AttackState.land(state: State, swing: Swing, ready: boolean): (State, boolean)
 	if state.swing ~= swing then
 		return state, false
 	end
-	return table.freeze({ last = state.last }), ready
+	return table.freeze({ last = state.last, freeAt = state.freeAt }), ready
 end
 
 return AttackState

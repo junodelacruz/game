@@ -19,6 +19,7 @@ the swing and leaves the enemy open (issue #86).
 - It needs combat mode, the sword in the hand, a living character on the ground and not typing.
 - The guard covers `halfAngle` each side of the way the character faces, which follows the camera.
 - A guarding character stands still. It can attack or dodge at once; a key still held raises the guard again after.
+- A new press gives up a [charge](attack.md#charged-slash); a key held from before does not.
 - It can cut a swing's recovery short, not its wind-up or strike. See the [cancel table](combat-actions.md).
 - A blocked hit does no damage, also from the heavy thrust.
 - A hit within `parryWindow` of the press is parried: no damage, and the enemy loses its swing and stands helpless for

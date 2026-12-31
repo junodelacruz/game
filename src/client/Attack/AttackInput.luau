@@ -1,6 +1,7 @@
 --!strict
 -- Left click attacks in combat: swings the way the character faces (see Movement/CombatFacing) and asks the server
--- for that step of the combo. The server decides what is hit; see docs/systems/attack.md.
+-- for that step of the combo. Kept down, the swing becomes a charge, and letting go slashes. The server decides what is
+-- hit and how hard; see docs/systems/attack.md.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,13 +9,16 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Attack)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
+local AttackVfxConfig = require(ReplicatedStorage.Shared.Config.AttackVfx)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
+local ChargeRules = require(ReplicatedStorage.Shared.Attack.ChargeRules)
 local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
 local CombatMovement = require(script.Parent.Parent.Movement.CombatMovement)
 local Typing = require(script.Parent.Parent.UI.Typing)
+local GlintView = require(script.Parent.Parent.Vfx.GlintView)
 local AttackAnimation = require(script.Parent.AttackAnimation)
 local AttackLogic = require(script.Parent.AttackLogic)
 
@@ -26,6 +30,10 @@ local player = Players.LocalPlayer
 local last: AttackLogic.Last? = nil -- the latest attack of the combo
 local endSwing: ((fadeTime: number?) -> ())? = nil
 local recovered = false -- moving cut the last swing short
+local holding = false -- the button has stayed down since it was last pressed
+
+type Remotes = { attack: RemoteEvent, charge: RemoteEvent }
+type Body = { character: Model, humanoid: Humanoid, root: BasePart }
 
 -- How much of a step fits before a wall or a dummy
 local function clearDistance(character: Model, root: BasePart, direction: Vector3, distance: number): number
@@ -52,49 +60,40 @@ local function canAttack(character: Model, humanoid: Humanoid): boolean
 	})
 end
 
--- Starts the next attack of the combo, if the character may
-local function attack(remote: RemoteEvent): ActionState.Verdict
+local function findBody(): Body?
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not character or not humanoid or not root or not root:IsA("BasePart") then
-		return "drop"
+		return nil
 	end
+	return { character = character, humanoid = humanoid, root = root }
+end
 
-	local now = os.clock()
-	local previous = last
-	local verdict, step =
-		AttackLogic.decide(canAttack(character, humanoid), previous, now, nextStep, #Config.combo.hits)
-	if not step then
-		return verdict
-	end
-	last = { step = step, startedAt = now }
-	-- The last swing is still playing when attacks chain
-	if endSwing then
-		endSwing()
-	end
-
-	local hit = Config.combo.hits[step]
-	local moved = 0
-	CombatActions.startAttack(hit, now)
-	local fadeInTime = AttackLogic.fadeInTime(
-		step,
-		-- A character that has moved off is out of the last pose, however soon the click comes
-		if recovered then math.huge elseif previous then now - previous.startedAt else 0,
-		if previous then Config.combo.hits[previous.step] else nil,
-		Config.fadeInTime,
-		Config.lateFadeInTime
-	)
-	AttackAnimation.play(character, step, fadeInTime)
-	recovered = false
-
+-- Takes the clip away and frees the action that started at startedAt
+local function ending(startedAt: number): (fadeTime: number?) -> ()
 	local function finish(fadeTime: number?)
 		endSwing = nil
 		RunService:UnbindFromRenderStep(STEP)
-		CombatActions.finish(now)
+		CombatActions.finish(startedAt)
 		AttackAnimation.stop(fadeTime)
 	end
 	endSwing = finish
+	return finish
+end
+
+-- Moves the character along a swing's step until it is over or moving cuts it short. Calls hold every frame with the
+-- time so far, and stops if it says it has taken over.
+local function follow(
+	body: Body,
+	hit: { duration: number, step: { AttackLogic.StepKey } },
+	now: number,
+	hold: ((elapsed: number) -> boolean)?
+)
+	local character, humanoid, root = body.character, body.humanoid, body.root
+	local finish = ending(now)
+	local moved = 0
+	recovered = false
 
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value, function()
 		-- Sheathing or dying cancels the attack
@@ -108,6 +107,9 @@ local function attack(remote: RemoteEvent): ActionState.Verdict
 		end
 
 		local elapsed = os.clock() - now
+		if hold and hold(elapsed) then
+			return
+		end
 		local distance = AttackLogic.stepDistance(hit.step, elapsed) - moved
 		moved += distance
 		local look = root.CFrame.LookVector
@@ -125,12 +127,99 @@ local function attack(remote: RemoteEvent): ActionState.Verdict
 			finish(Config.recoverFadeTime)
 		end
 	end)
+end
 
-	remote:FireServer(step)
+-- Lets the charged slash go
+local function release(remotes: Remotes, body: Body)
+	if endSwing then
+		endSwing()
+	end
+	local hit = Config.charge.release
+	local now = os.clock()
+	last = ComboRules.afterCharge(now, Config.combo, hit.duration)
+	CombatActions.startAttack(hit, now)
+	AttackAnimation.release(body.character)
+	follow(body, hit, now)
+	remotes.charge:FireServer(false)
+end
+
+-- Turns the swing that started at pressedAt into a charge
+local function charge(remotes: Remotes, body: Body, pressedAt: number)
+	if endSwing then
+		endSwing(Config.charge.pose.fadeTime)
+	end
+	-- The combo is over, also if the charge is given up
+	last = nil
+	recovered = false
+	local now = os.clock()
+	CombatActions.startCharge(now)
+	AttackAnimation.charge(body.character)
+	remotes.charge:FireServer(true)
+
+	local finish = ending(now)
+	local full = false
+	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value, function()
+		if not body.root:IsDescendantOf(workspace) or not canAttack(body.character, body.humanoid) then
+			CombatActions.forget()
+			finish()
+		elseif not holding then
+			release(remotes, body)
+		elseif not full and os.clock() - pressedAt >= Config.charge.fullTime then
+			-- A glint says that holding longer adds nothing
+			full = true
+			local sword = body.character:FindFirstChild(AttackVfxConfig.glint.sword)
+			if sword and sword:IsA("BasePart") then
+				GlintView.play(sword, #Config.combo.hits)
+			end
+		end
+	end)
+end
+
+-- Starts the next attack of the combo, if the character may
+local function attack(remotes: Remotes): ActionState.Verdict
+	local body = findBody()
+	if not body then
+		return "drop"
+	end
+
+	local now = os.clock()
+	local previous = last
+	local verdict, step =
+		AttackLogic.decide(canAttack(body.character, body.humanoid), previous, now, nextStep, #Config.combo.hits)
+	if not step then
+		return verdict
+	end
+	last = { step = step, startedAt = now }
+	-- The last swing is still playing when attacks chain
+	if endSwing then
+		endSwing()
+	end
+
+	local hit = Config.combo.hits[step]
+	CombatActions.startAttack(hit, now)
+	local fadeInTime = AttackLogic.fadeInTime(
+		step,
+		-- A character that has moved off is out of the last pose, however soon the click comes
+		if recovered then math.huge elseif previous then now - previous.startedAt else 0,
+		if previous then Config.combo.hits[previous.step] else nil,
+		Config.fadeInTime,
+		Config.lateFadeInTime
+	)
+	AttackAnimation.play(body.character, step, fadeInTime)
+
+	follow(body, hit, now, function(elapsed)
+		if not ChargeRules.shouldCharge(holding, elapsed, Config.charge.holdTime, hit.hitTime) then
+			return false
+		end
+		charge(remotes, body, now)
+		return true
+	end)
+
+	remotes.attack:FireServer(step)
 	return "start"
 end
 
--- Stops the swing under way for a roll. The combo carries on; see ComboRules.afterRoll.
+-- Stops the swing or charge under way for a roll. The combo carries on; see ComboRules.afterRoll.
 function AttackInput.roll(duration: number)
 	if endSwing then
 		endSwing()
@@ -140,7 +229,7 @@ function AttackInput.roll(duration: number)
 	recovered = true
 end
 
--- Stops the swing's return to the idle for a guard. The combo carries on.
+-- Stops the swing's return to the idle, or a charge, for a guard. A swing's combo carries on.
 function AttackInput.interrupt()
 	if endSwing then
 		endSwing()
@@ -152,7 +241,10 @@ end
 function AttackInput.start()
 	AttackAnimation.start()
 	local folder = ReplicatedStorage:WaitForChild(Config.remotes.folder)
-	local remote = folder:WaitForChild(Config.remotes.attack) :: RemoteEvent
+	local remotes = {
+		attack = folder:WaitForChild(Config.remotes.attack) :: RemoteEvent,
+		charge = folder:WaitForChild(Config.remotes.charge) :: RemoteEvent,
+	}
 
 	local context = Instance.new("InputContext")
 	context.Name = "AttackInput"
@@ -165,10 +257,15 @@ function AttackInput.start()
 	context.Parent = ReplicatedStorage
 
 	CombatActions.register("attack", function()
-		return attack(remote)
+		return attack(remotes)
 	end)
 	action.Pressed:Connect(function()
+		-- Before the press, which may start the swing at once
+		holding = true
 		CombatActions.press("attack")
+	end)
+	action.Released:Connect(function()
+		holding = false
 	end)
 end
 

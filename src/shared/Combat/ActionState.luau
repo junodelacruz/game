@@ -7,7 +7,7 @@ local ActionState = {}
 
 export type Action = "attack" | "dodge" | "guard" -- what a button asks for
 export type Interrupt = Action | "move"
-export type Phase = "idle" | "windup" | "strike" | "recovery" | "roll" | "guard" | "stagger"
+export type Phase = "idle" | "windup" | "strike" | "recovery" | "charge" | "roll" | "guard" | "stagger"
 -- What became of a press the caller tried: it started, it may still later, or it never will
 export type Verdict = "start" | "wait" | "drop"
 
@@ -16,7 +16,7 @@ export type Buffer = { [Action]: number } -- seconds a press is remembered
 export type Hit = { duration: number, hitTime: number, chainAt: number?, recoverAt: number? }
 
 export type Current = {
-	kind: "attack" | "roll" | "guard" | "stagger",
+	kind: "attack" | "charge" | "roll" | "guard" | "stagger",
 	startedAt: number,
 	endsAt: number,
 	-- Attacks only
@@ -57,7 +57,7 @@ end
 
 function ActionState.isAttacking(state: State, now: number): boolean
 	local phase = ActionState.phase(state, now)
-	return phase == "windup" or phase == "strike" or phase == "recovery"
+	return phase == "windup" or phase == "strike" or phase == "recovery" or phase == "charge"
 end
 
 function ActionState.allows(state: State, interrupt: Interrupt, now: number, cancels: Cancels): boolean
@@ -73,6 +73,11 @@ function ActionState.startAttack(state: State, hit: Hit, now: number): State
 		endsAt = now + hit.duration,
 		chains = hit.chainAt ~= nil,
 	}, state.press)
+end
+
+-- Charging has no end of its own; letting go starts the slash. A click during it is not kept.
+function ActionState.startCharge(state: State, now: number): State
+	return with({ kind = "charge", startedAt = now, endsAt = math.huge, chains = false }, state.press)
 end
 
 function ActionState.startRoll(state: State, duration: number, now: number): State

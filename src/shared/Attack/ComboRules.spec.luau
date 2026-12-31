@@ -47,6 +47,12 @@ return {
 		assert(allowsAfter(1, 1.3, 2), "within the late slack")
 		assert(not allowsAfter(1, 1.4, 2), "too late")
 	end,
+	["after a charged slash the combo restarts once it is over"] = function()
+		local last = ComboRules.afterCharge(10, COMBO, 0.7)
+		assert(ComboRules.next(last, 10.6, COMBO) == nil, "too soon")
+		assert(ComboRules.next(last, 10.75, COMBO) == 1, "expected step 1")
+		assert(not ComboRules.allows(last, 4, 10.75, COMBO, SLACK), "nothing chains from it")
+	end,
 	["restarting waits for the whole swing"] = function()
 		assert(not allowsAfter(1, 0.55, 1), "step 1 again must not use the chain's timing")
 		assert(allowsAfter(1, 0.75, 1), "within the early slack")
