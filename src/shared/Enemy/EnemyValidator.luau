@@ -65,7 +65,84 @@ local KIND: Rule = {
 }
 local OPTIONAL_POSITIVE: Rule = { check = POSITIVE.check, expected = POSITIVE.expected, optional = true }
 
+-- An optional table of these numbers, each 0 or more, and of these pairs, such as { min, max }, the first not larger
+local function numbers(names: { string }, pairs_: { [string]: { string } }): Rule
+	local expected = table.clone(names)
+	for name in pairs_ do
+		table.insert(expected, name)
+	end
+	table.sort(expected)
+	return {
+		check = function(value)
+			if type(value) ~= "table" then
+				return false
+			end
+			local fields = value :: { [string]: any }
+			for _, name in names do
+				if not NOT_NEGATIVE.check(fields[name]) then
+					return false
+				end
+			end
+			for name, ends in pairs_ do
+				local range = fields[name]
+				if type(range) ~= "table" then
+					return false
+				end
+				local low, high = range[ends[1]], range[ends[2]]
+				if not NOT_NEGATIVE.check(low) or not NOT_NEGATIVE.check(high) or low > high then
+					return false
+				end
+			end
+			for key in fields do
+				if not table.find(expected, key) then
+					return false
+				end
+			end
+			return true
+		end,
+		expected = `numbers, 0 or more: {table.concat(expected, ", ")}`,
+		optional = true,
+	}
+end
+
+local FOOTWORK = numbers({
+	"engageRange",
+	"radius",
+	"band",
+	"retreatRadius",
+	"retreatTime",
+	"speed",
+	"acceleration",
+	"heldGuard",
+}, {
+	switch = { "min", "max" },
+	patience = { "min", "max" },
+	whiff = { "from", "to" },
+	afterRoll = { "from", "to" },
+})
+
+local GUARD = numbers({
+	"parryChance",
+	"blockChance",
+	"reaction",
+	"holdTime",
+	"cooldown",
+	"parryWindow",
+	"halfAngle",
+	"range",
+	"restAfterSwing",
+	"max",
+	"blockCost",
+	"regen",
+	"regenDelay",
+	"breakStagger",
+	"breakCooldown",
+}, {})
+
+local OPTIONAL_BOOLEAN: Rule = { check = BOOLEAN.check, expected = BOOLEAN.expected, optional = true }
+
 local ATTACK: Shape = {
+	breaksGuard = OPTIONAL_BOOLEAN,
 	kind = KIND,
 	slash = OPTIONAL_TEXT,
 	holdMax = OPTIONAL_NOT_NEGATIVE,
@@ -106,7 +183,27 @@ local COMBOS: Rule = {
 
 local OPTIONAL_COMBOS: Rule = { check = COMBOS.check, expected = COMBOS.expected, optional = true }
 
+local COUNTER: Rule = {
+	check = function(value)
+		if type(value) ~= "table" then
+			return false
+		end
+		local counter = value :: { [string]: unknown }
+		local attack = counter.attack
+		return isNumber(attack)
+			and (attack :: number) >= 1
+			and (attack :: number) % 1 == 0
+			and POSITIVE.check(counter.windUp)
+			and POSITIVE.check(counter.window)
+	end,
+	expected = "{ attack, windUp, window }",
+	optional = true,
+}
+
 local DEFINITION: Shape = {
+	footwork = FOOTWORK,
+	guard = GUARD,
+	guardPunish = OPTIONAL_COMBOS,
 	variedCombos = OPTIONAL_COMBOS,
 	id = TEXT,
 	maxHealth = POSITIVE,
@@ -123,6 +220,8 @@ local DEFINITION: Shape = {
 		strikeTime = POSITIVE,
 		stopDistance = NOT_NEGATIVE,
 		lead = OPTIONAL_NOT_NEGATIVE,
+		lungeSettle = OPTIONAL_NOT_NEGATIVE,
+		counter = COUNTER,
 		followUp = { link = NOT_NEGATIVE, windUp = POSITIVE, holdMax = NOT_NEGATIVE, lunge = NOT_NEGATIVE },
 	},
 	attacks = { list = ATTACK },
@@ -139,6 +238,8 @@ local LIMITS = {
 	{ "swing.strikeTime", "swing.lockTime" }, -- or it would still turn while the blade moves
 	{ "swing.lockTime", "swing.lungeTime" },
 	{ "swing.lungeTime", "swing.followUp.windUp" },
+	{ "swing.lungeSettle", "swing.lungeTime" },
+	{ "swing.lungeTime", "swing.counter.windUp" },
 }
 
 -- The same, between a shared value and each attack's
@@ -228,17 +329,30 @@ local function checkLimits(definition: { [any]: any }, where: string, errors: { 
 	if type(definition.attacks) ~= "table" then
 		return
 	end
-	for _, field in { "combos", "variedCombos" } do
+	for _, field in { "combos", "variedCombos", "guardPunish" } do
 		local combos = definition[field]
 		if COMBOS.check(combos) and #definition.attacks > 0 then
 			for index, combo in combos do
-				for _, attack in combo do
+				for step, attack in combo do
+					local data = definition.attacks[attack]
 					if attack > #definition.attacks then
 						table.insert(errors, `{where}: "{field}[{index}]" names an attack it does not have`)
+						break
+					elseif step > 1 and type(data) == "table" and data.kind ~= nil and KIND.check(data.kind) then
+						table.insert(errors, `{where}: "{field}[{index}]" follows up with a special attack`)
 						break
 					end
 				end
 			end
+		end
+	end
+	local counter = if type(definition.swing) == "table" then definition.swing.counter else nil
+	if counter and COUNTER.check(counter) then
+		local data = definition.attacks[counter.attack]
+		if not data then
+			table.insert(errors, `{where}: "swing.counter.attack" names an attack it does not have`)
+		elseif type(data) == "table" and data.kind ~= nil then
+			table.insert(errors, `{where}: "swing.counter.attack" is a special attack`)
 		end
 	end
 	-- Clients find a swing's effect and slash by its clip, so one clip cannot have two of either

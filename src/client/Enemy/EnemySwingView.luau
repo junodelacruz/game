@@ -101,8 +101,10 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 			current:Play(Config.clips.attackFadeInTime, 1, speed)
 			step = RunService.PreAnimation:Connect(sync)
 			sync()
-			if attack.kind then
-				stopTell = TellView.play(model, attack.kind, startedAt, startedAt + windUp + hold)
+			local tell: string? = attack.kind
+				or (if attack.breaksGuard and Config.guardBreaks then "breaksGuard" else nil)
+			if tell then
+				stopTell = TellView.play(model, tell, startedAt, startedAt + windUp + hold)
 			end
 		end
 

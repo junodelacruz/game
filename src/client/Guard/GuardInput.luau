@@ -126,6 +126,25 @@ function GuardInput.getRecord(): GuardRules.State
 	return record
 end
 
+-- Helpless for duration from the server time in the player's attribute, whenever it is set
+local function staggerOn(attribute: string, duration: number)
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		local at = player:GetAttribute(attribute)
+		if type(at) ~= "number" then
+			return
+		end
+		local left = at + duration - Workspace:GetServerTimeNow()
+		if left > 0 then
+			-- First stop what is under way, or it would carry on and take the stagger's place
+			CombatActions.forget()
+			DodgeInput.stop()
+			AttackInput.stagger()
+			CombatActions.startStagger(left)
+			GuardAnimation.playBroken(math.max(0, duration - left))
+		end
+	end)
+end
+
 -- Waits for the server's remote, so start it last
 function GuardInput.start()
 	GuardAnimation.start()
@@ -162,20 +181,8 @@ function GuardInput.start()
 		lower(remote)
 		record = GuardRules.new()
 	end)
-	player:GetAttributeChangedSignal(Config.meter.brokenAtAttribute):Connect(function()
-		local brokenAt = player:GetAttribute(Config.meter.brokenAtAttribute)
-		if type(brokenAt) == "number" then
-			local left = brokenAt + Config.meter.breakStagger - Workspace:GetServerTimeNow()
-			if left > 0 then
-				-- First stop what is under way, or it would carry on and take the stagger's place
-				CombatActions.forget()
-				DodgeInput.stop()
-				AttackInput.stagger()
-				CombatActions.startStagger(left)
-				GuardAnimation.playBroken(math.max(0, Config.meter.breakStagger - left))
-			end
-		end
-	end)
+	staggerOn(Config.meter.brokenAtAttribute, Config.meter.breakStagger)
+	staggerOn(Config.enemyParry.attribute, Config.enemyParry.stagger)
 	-- After CombatActions, so a swing or a roll that has just started is seen the same frame
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value - 1, function()
 		step(remote)

@@ -86,8 +86,73 @@ local function swinging(): EnemyState.State
 	return (update(chasing(), 10, { ahead(1, 5) }))
 end
 
+-- One update with player 1 five studs ahead
+local function near5(state: EnemyState.State, now: number, settings: any): (EnemyState.State, { number })
+	return EnemyState.update(state, look(now, { ahead(1, 5) }), settings, HOME)
+end
+
+-- Its first swing, begun at 10, just after it landed
+local function landedSwing(settings: any): EnemyState.State
+	local state = near5(near5(EnemyState.new(settings), 0, settings), 10, settings)
+	return (near5(state, 10.6, settings))
+end
+
+local function countering(): any
+	local settings = table.clone(SETTINGS) :: any
+	settings.combos = { { 1 } }
+	settings.swing = table.clone(SETTINGS.swing)
+	settings.swing.counter = { attack = 1, windUp = 0.4, window = 1.5 }
+	return settings
+end
+
 local function returning(): EnemyState.State
 	return (update(chasing(), 1, {}, 30))
+end
+
+local GUARD = {
+	parryChance = 0.2,
+	blockChance = 0.3,
+	reaction = 0.1,
+	holdTime = 0.9,
+	cooldown = 1,
+	parryWindow = 0.2,
+	halfAngle = 70,
+	range = 11,
+	restAfterSwing = 0.4,
+	max = 100,
+	blockCost = 1.5,
+	regen = 20,
+	regenDelay = 2,
+	breakStagger = 1.5,
+	breakCooldown = 5,
+}
+local FOOTWORK = {
+	engageRange = 14,
+	radius = 8,
+	band = 2,
+	retreatRadius = 11,
+	retreatTime = 0.7,
+	speed = 0.5,
+	acceleration = 5,
+	switch = { min = 1, max = 2 },
+	patience = { min = 1, max = 1 },
+	whiff = { from = 0.3, to = 0.9 },
+	afterRoll = { from = 0.3, to = 1 },
+	heldGuard = 0.6,
+}
+
+local function fighter(): any
+	local settings = countering()
+	settings.guard, settings.footwork = GUARD, FOOTWORK
+	return settings
+end
+
+-- Chasing player 1, with its guard rising against their swing at time 5: up from 5.1 to 6. roll 0 parries.
+local function guarding(settings: any, roll: number): EnemyState.State
+	local state = near5(EnemyState.new(settings), 0, settings)
+	return EnemyState.threatened(state, 1, 0, -5, 0, -1, 5, settings, function()
+		return roll
+	end)
 end
 
 local function expectMode(state: EnemyState.State, mode: string)
@@ -177,6 +242,88 @@ return {
 		assert(state.swing == nil, "expected no swing")
 		assert(update(state, 12.09, near) == state, "still in the pause")
 		expectMode(update(state, 12.11, near), "swing")
+	end,
+	["footwork: it circles and waits, then attacks"] = function()
+		local settings = fighter()
+		local state = near5(EnemyState.new(settings), 0, settings)
+		state = near5(state, 1, settings)
+		expectMode(state, "chase")
+		assert(EnemyState.action(state, look(1, { ahead(1, 5) }), settings) == "circle", "unexpected")
+		assert(EnemyState.action(state, look(1, { ahead(1, 20) }), settings) == "chase", "too far to circle")
+		expectMode(near5(state, 1.9, settings), "chase")
+		expectMode(near5(state, 2, settings), "swing")
+	end,
+	["footwork: it punishes a whiffed swing without waiting"] = function()
+		local settings = fighter()
+		local state = near5(EnemyState.new(settings), 0, settings)
+		local whiffed = { id = 1, dx = 0, dy = 0, dz = -5, attackedAgo = 0.5 }
+		expectMode(EnemyState.update(state, look(1, { whiffed :: any }), settings, HOME), "swing")
+	end,
+	["footwork: a guard held too long is answered with the punishing attack"] = function()
+		local settings = fighter()
+		settings.guardPunish = { { 2 } }
+		local state = near5(EnemyState.new(settings), 0, settings)
+		local turtle = { id = 1, dx = 0, dy = 0, dz = -5, guardedFor = 1 }
+		local after = EnemyState.update(state, look(1, { turtle :: any }), settings, HOME)
+		assert((after.swing :: any).attack == 2, "expected the guard breaker")
+	end,
+	["guard: a block stops the damage, and it answers once the guard is down"] = function()
+		local settings = fighter()
+		local state = guarding(settings, 0.3)
+		assert(EnemyState.action(state, look(5.2, { ahead(1, 5) }), settings) == "guard", "unexpected")
+		expectMode(near5(state, 5.2, settings), "chase")
+		local after, outcome = EnemyState.struck(state, 20, true, 5.2, settings)
+		assert(outcome == "block" and after.health == 100, "unexpected")
+		expectMode(near5(after, 5.5, settings), "chase")
+		expectMode(near5(after, 6, settings), "swing")
+	end,
+	["guard: a parry stops the damage and brings the counter"] = function()
+		local settings = fighter()
+		local after, outcome = EnemyState.struck(guarding(settings, 0), 20, true, 5.2, settings)
+		assert(outcome == "parry" and after.health == 100 and after.punished, "unexpected")
+		local swinging_ = near5(after, 6, settings)
+		assert((swinging_.swing :: any).counter, "unexpected")
+	end,
+	["guard: enough pressure breaks it and leaves it open"] = function()
+		local settings = fighter()
+		local state = guarding(settings, 0.3)
+		local outcome: string? = nil
+		for index = 1, 3 do
+			state, outcome = EnemyState.struck(state, 25, true, 5.1 + index * 0.1, settings)
+		end
+		assert(outcome == "break", "unexpected")
+		expectMode(state, "flinch")
+		assert(math.abs((state.flinchUntil :: number) - (5.4 + GUARD.breakStagger)) < 1e-9, "wrong stagger")
+		local hurt = EnemyState.struck(state, 20, true, 6, settings)
+		assert(hurt.health == 80, "open while broken")
+	end,
+	["guard: a blow from behind goes through and takes the guard down"] = function()
+		local settings = fighter()
+		local after, outcome = EnemyState.struck(guarding(settings, 0.3), 20, false, 5.2, settings)
+		assert(outcome == nil and after.health == 80, "unexpected")
+		expectMode(after, "flinch")
+		assert(EnemyState.action(after, look(5.2, { ahead(1, 5) }), settings) ~= "guard", "unexpected")
+	end,
+	["guard: not while it swings, nor in the player's turn after its swing"] = function()
+		local settings = fighter()
+		local function threaten(state: EnemyState.State, now: number): EnemyState.State
+			return EnemyState.threatened(state, 1, 0, -5, 0, -1, now, settings, function()
+				return 0
+			end)
+		end
+		local state = near5(EnemyState.new(settings), 0, settings)
+		local swing = near5(near5(state, 1, settings), 2, settings)
+		expectMode(swing, "swing")
+		assert(threaten(swing, 2.1) == swing, "unexpected")
+		local over = near5(near5(swing, 2.6, settings), 3.1, settings)
+		expectMode(over, "chase")
+		assert(threaten(over, 3.2) == over, "the player's turn")
+		assert(threaten(over, 3.6) ~= over, "unexpected")
+		assert(threaten(state, 5) ~= state, "unexpected")
+		local other = EnemyState.threatened(state, 2, 0, -5, 0, -1, 5, settings, function()
+			return 0
+		end)
+		assert(other == state, "only against its target")
 	end,
 	["swing: a late update still lands it before it ends"] = function()
 		local state, hits = update(swinging(), 15, { ahead(1, 5) })
@@ -428,6 +575,44 @@ return {
 		assert(parried.swing == nil, "still swinging")
 		local after, hits = EnemyState.update(parried, look(10.97, players), settings, HOME)
 		assert(after == parried and #hits == 0, "expected no second hit")
+	end,
+	["counter: hit in its recovery, it answers as soon as the swing is over, unflinched"] = function()
+		local settings = countering()
+		local state = landedSwing(settings)
+		state = EnemyState.damage(state, 10, 10.9, settings)
+		assert(state.punished and state.mode == "swing", "expected it to remember")
+		state = near5(state, 11.1, settings)
+		assert(state.mode == "chase" and state.nextSwingAt == 11.1, "expected no pause")
+		state = near5(state, 11.2, settings)
+		local swing = assert(state.swing, "expected the counter")
+		assert(swing.counter and swing.startedAt == 11.2 and not state.punished, "wrong swing")
+		local hit = EnemyState.damage(state, 10, 11.25, settings)
+		assert(hit.mode == "swing", "a counter cannot be flinched")
+		local _, hits = near5(hit, 11.6, settings)
+		assert(#hits == 1, "expected it to land")
+	end,
+	["counter: hit soon after its swing, it answers at once; later, it flinches"] = function()
+		local settings = countering()
+		local over = near5(landedSwing(settings), 11.1, settings)
+		assert(over.nextSwingAt == 12.1 and not over.punished, "the usual pause")
+		local soon = EnemyState.damage(over, 10, 11.5, settings)
+		assert(soon.mode == "chase" and soon.punished and soon.nextSwingAt == 11.5, "expected a counter")
+		local late = EnemyState.damage(over, 10, 12.7, settings)
+		assert(late.mode == "flinch" and not late.punished, "the window is over")
+	end,
+	["counter: a parry earns its whole stagger"] = function()
+		local settings = countering()
+		local state = EnemyState.damage(landedSwing(settings), 10, 10.9, settings)
+		state = EnemyState.parried(state, 10.95, 1.2)
+		assert(not state.punished and not state.openUntil, "no counter after a parry")
+	end,
+	["combo: a follow-up cannot be flinched"] = function()
+		local settings = table.clone(SETTINGS)
+		settings.combos = { { 1, 1 } }
+		local state = landedSwing(settings)
+		state = near5(state, 10.66, settings)
+		assert((state.swing :: any).step == 2, "expected the follow-up")
+		assert(EnemyState.damage(state, 10, 10.7, settings).mode == "swing", "flinched out of its combo")
 	end,
 	["two enemies on one player do not affect each other"] = function()
 		local players = { ahead(1, 5) }

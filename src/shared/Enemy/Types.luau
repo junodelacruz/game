@@ -22,6 +22,7 @@ export type EnemyAttack = {
 	catchTime: number?,
 	-- For this long after the blade it still dashes after a player it caught, until their damage shows
 	catchFollow: number?,
+	breaksGuard: boolean?, -- a block of it breaks the player's guard
 }
 
 export type EnemyDefinition = {
@@ -48,6 +49,9 @@ export type EnemyDefinition = {
 		strikeTime: number, -- before the hit the held clip goes on
 		stopDistance: number, -- the lunge stops this far from its target
 		lead: number?, -- a swing starts this long after it is decided, so clients hear of it in time
+		lungeSettle: number?, -- the lunge is over this long before the hit
+		-- The quick swing that answers a hit taken up to window after one of its own, which does not flinch it then
+		counter: { attack: number, windUp: number, window: number }?,
 		-- A swing that follows another in a combo
 		followUp: {
 			link: number, -- from the last hit until it starts
@@ -59,6 +63,41 @@ export type EnemyDefinition = {
 	attacks: { EnemyAttack },
 	combos: { { number } }, -- one is picked at random; each is the attacks to swing in order
 	variedCombos: { { number } }?, -- in place of combos while Config/Enemy.variedAttacks is on
+
+	-- How it circles and picks its moment; see server/Enemy/Footwork. Without it, it attacks as soon as it can
+	footwork: {
+		engageRange: number,
+		radius: number,
+		band: number,
+		retreatRadius: number,
+		retreatTime: number,
+		speed: number,
+		acceleration: number,
+		switch: { min: number, max: number },
+		patience: { min: number, max: number },
+		whiff: { from: number, to: number },
+		afterRoll: { from: number, to: number },
+		heldGuard: number,
+	}?,
+	-- Its own guard; see server/Enemy/EnemyGuard. Without it, it never guards
+	guard: {
+		parryChance: number,
+		blockChance: number,
+		reaction: number,
+		holdTime: number,
+		cooldown: number,
+		parryWindow: number,
+		halfAngle: number,
+		range: number,
+		restAfterSwing: number,
+		max: number,
+		blockCost: number,
+		regen: number,
+		regenDelay: number,
+		breakStagger: number,
+		breakCooldown: number,
+	}?,
+	guardPunish: { { number } }?, -- in place of combos against a guard held too long
 
 	flinch: {
 		duration: number, -- how long a hit stops it

@@ -12,13 +12,17 @@ return {
 
 	parryWindow = 0.2, -- a hit this soon after the press is parried, later ones are only blocked
 	-- A new press up to this long after the blade arrives still parries. A blow is judged this much later for it.
-	parryLate = 0.1,
+	parryLate = 0.06,
 	-- A blade is only shown as blocked by your own screen if you are this much further than its reach at most
 	predictMargin = 0.5,
 	minHold = 0.25, -- a tap keeps the guard up this long, so that it can still parry
 	rearmTime = 0.5, -- a press sooner than this after the last one cannot parry, so mashing the key does not work
 	halfAngle = 90, -- each side of the facing; a hit from farther round goes through
 	parryStagger = 1.2, -- a parried enemy stands helpless this long
+
+	-- A player whose blow an enemy parries is helpless this long; the attribute, on the player, is when it began, in
+	-- Workspace:GetServerTimeNow() time
+	enemyParry = { stagger = 0.8, attribute = "ParriedAt" },
 
 	-- The guard meter, so that a guard cannot be held forever; see GuardMeter
 	meter = {

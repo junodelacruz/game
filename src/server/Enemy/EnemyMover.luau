@@ -171,12 +171,8 @@ function EnemyMover.goTo(mover: Mover, goal: Vector3, now: number)
 	end
 end
 
--- Moves it by a short flat offset at once, for a lunge. It stays where it is at a wall or past a ledge, and follows
--- the ground up and down.
-function EnemyMover.slide(mover: Mover, offset: Vector3)
-	if offset.Magnitude < 0.01 then
-		return
-	end
+-- Where it would stand after a short flat offset: the change in height, or nil at a wall or past a ledge
+local function riseAfter(mover: Mover, offset: Vector3): number?
 	local from = mover.root.Position
 	local direct = Config.direct
 	local params = RaycastParams.new()
@@ -190,15 +186,39 @@ function EnemyMover.slide(mover: Mover, offset: Vector3)
 		Workspace:Raycast(from, reach, params)
 		or Workspace:Blockcast(CFrame.lookAt(from, from + offset), size, offset, params)
 	then
-		return
+		return nil
 	end
 	local height = standingHeight(mover)
 	local ground = Workspace:Raycast(from + offset, Vector3.new(0, -(height + direct.maxDrop), 0), params)
-	if not ground then
+	return if ground then ground.Position.Y + height - (from.Y + offset.Y) else nil
+end
+
+-- Moves it by a short flat offset at once, for a lunge. It stays where it is at a wall or past a ledge, and follows
+-- the ground up and down.
+function EnemyMover.slide(mover: Mover, offset: Vector3)
+	if offset.Magnitude < 0.01 then
 		return
 	end
-	local rise = ground.Position.Y + height - (from.Y + offset.Y)
-	mover.root.CFrame += offset + Vector3.new(0, rise, 0)
+	local rise = riseAfter(mover, offset)
+	if rise then
+		mover.root.CFrame += offset + Vector3.new(0, rise, 0)
+	end
+end
+
+-- Walks a flat way, at most one long, for circling: a short step ahead, over and over. False, standing still, at a wall
+-- or a ledge.
+function EnemyMover.step(mover: Mover, way: Vector3, ahead: number): boolean
+	dropPath(mover)
+	if way.Magnitude < 0.05 then
+		halt(mover)
+		return true
+	end
+	if not riseAfter(mover, way.Unit * ahead) then
+		halt(mover)
+		return false
+	end
+	walkTo(mover, mover.root.Position + way * ahead)
+	return true
 end
 
 function EnemyMover.stop(mover: Mover)

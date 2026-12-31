@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Damageable)
+local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
 local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
 local TargetHealthLogic = require(script.Parent.TargetHealthLogic)
 local TargetWatch = require(script.Parent.TargetWatch)
@@ -61,6 +62,28 @@ local function showNumber(root: BasePart, amount: number)
 	end)
 end
 
+-- A thin bar under an enemy's health for what is left of its guard, while it is not full
+local function addGuardBar(model: Instance, root: BasePart): () -> ()
+	local size = UDim2.fromOffset(DISPLAY.barSize.width, DISPLAY.guardBarHeight)
+	local gui = billboard(root, size, DISPLAY.height - DISPLAY.guardBarDrop)
+	local bar = frame(frame(gui, DISPLAY.backColor), DISPLAY.guardColor)
+
+	local function draw()
+		local share = model:GetAttribute(EnemyConfig.guardMeterAttribute)
+		gui.Enabled = type(share) == "number" and share < 1
+		if type(share) == "number" then
+			bar.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
+		end
+	end
+	draw()
+	local changed = model:GetAttributeChangedSignal(EnemyConfig.guardMeterAttribute):Connect(draw)
+
+	return function()
+		changed:Disconnect()
+		gui:Destroy()
+	end
+end
+
 local function addBar(model: Instance, root: BasePart): TargetWatch.Watcher
 	local size = UDim2.fromOffset(DISPLAY.barSize.width, DISPLAY.barSize.height)
 	local gui = billboard(root, size, DISPLAY.height)
@@ -72,6 +95,7 @@ local function addBar(model: Instance, root: BasePart): TargetWatch.Watcher
 		bar.Size = UDim2.fromScale(TargetHealthLogic.fill(health, max), 1)
 	end
 	draw()
+	local removeGuardBar = addGuardBar(model, root)
 
 	return {
 		healthChanged = function(damage)
@@ -82,6 +106,7 @@ local function addBar(model: Instance, root: BasePart): TargetWatch.Watcher
 		end,
 		gone = function()
 			gui:Destroy()
+			removeGuardBar()
 		end,
 	}
 end

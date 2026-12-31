@@ -8,7 +8,9 @@
 -- With a detection meter (see Detection) noticing takes time: idle -> suspicious -> investigate -> chase, and an enemy
 -- that loses its target goes to search before it returns.
 local Detection = require("./Detection")
+local EnemyGuard = require("./EnemyGuard")
 local EnemySwing = require("./EnemySwing")
+local Footwork = require("./Footwork")
 local Perception = require("./Perception")
 local TargetChoice = require("./TargetChoice")
 
@@ -35,6 +37,8 @@ export type State = {
 	nextSwingAt: number?, -- no swing starts before this
 	flinchUntil: number?, -- set exactly while flinching
 	flinchImmuneUntil: number?, -- no flinch starts before this
+	openUntil: number?, -- until then a hit brings a counter; set as a swing ends, only with swing.counter
+	punished: boolean?, -- it was hit while open, so its next swing is the counter
 	returningSince: number?, -- set exactly while returning
 	defeatedAt: number?, -- set exactly while defeated
 	-- Only with a detection meter:
@@ -43,12 +47,16 @@ export type State = {
 	lookUntil: number?, -- it has got to lastSeen and looks around until then
 	giveUpAt: number?, -- when it stops investigating or searching, even if it never got there
 	wary: boolean?, -- walking home from a look around, so it still notices players and can be hurt
+	-- Only for a type with these rules:
+	guard: EnemyGuard.State?,
+	guardFrom: number?, -- no guard before this: the player's turn after its swing
+	footwork: Footwork.State?,
 }
 
 -- What the body does: stand at home, go to the target, stand and face the target, face the swing's aim, go home.
 -- A flinching body faces its target too. With a detection meter it also turns to what it noticed (watch), goes there
--- (goSee) and looks around (look).
-export type Action = "stand" | "chase" | "face" | "swing" | "home" | "watch" | "goSee" | "look"
+-- (goSee) and looks around (look). Fighting, it can also stand behind its guard and circle its target.
+export type Action = "stand" | "chase" | "face" | "swing" | "home" | "watch" | "goSee" | "look" | "guard" | "circle"
 
 -- An enemy type; see shared/Enemy/Types
 export type Settings = {
@@ -60,6 +68,9 @@ export type Settings = {
 	attacks: { EnemySwing.Attack },
 	combos: EnemySwing.Combos,
 	flinch: { duration: number, immunity: number },
+	guard: EnemyGuard.Rules?, -- without them it never guards
+	footwork: Footwork.Rules?, -- without them it attacks as soon as it can
+	guardPunish: EnemySwing.Combos?, -- in place of combos against a guard held too long
 }
 
 export type Home = {
@@ -90,7 +101,12 @@ local function make(state: State): State
 end
 
 function EnemyState.new(settings: Settings): State
-	return make({ mode = "idle", health = settings.maxHealth })
+	return make({
+		mode = "idle",
+		health = settings.maxHealth,
+		guard = if settings.guard then EnemyGuard.new(settings.guard) else nil,
+		footwork = if settings.footwork then Footwork.new() else nil,
+	})
 end
 
 local function chooseTarget(state: State, view: View, settings: Settings): TargetChoice.Candidate?
@@ -130,7 +146,32 @@ local function chaseOrReturn(state: State, target: TargetId?, nextSwingAt: numbe
 		returningSince = if target then nil else now,
 		meter = if target then state.meter else nil,
 		lastSeen = if target then state.lastSeen else nil,
+		guard = state.guard,
+		guardFrom = state.guardFrom,
+		footwork = state.footwork,
 	})
+end
+
+-- What follows a swing: it backs off and lowers nothing but its own attack. The player has a moment in which it does not
+-- guard, and with a counter a longer one in which a hit is answered.
+local function swingOver(state: State, target: TargetId?, nextSwingAt: number, now: number, settings: Settings): State
+	local after = table.clone(chaseOrReturn(state, target, nextSwingAt, now))
+	if settings.guard then
+		after.guardFrom = now + settings.guard.restAfterSwing
+	end
+	if settings.footwork and after.footwork then
+		after.footwork = Footwork.afterSwing(after.footwork, now, settings.footwork)
+	end
+	local counter = settings.swing.counter
+	if counter and target then
+		-- The player's turn: hits do not stop it, and the first one is answered
+		after.openUntil = now + counter.window
+		after.flinchImmuneUntil = math.max(after.openUntil :: number, after.flinchImmuneUntil or 0)
+		if state.punished then
+			after.punished, after.nextSwingAt = true, now
+		end
+	end
+	return make(after)
 end
 
 local function updateSwing(
@@ -183,7 +224,7 @@ local function updateSwing(
 
 	if not EnemySwing.hasNext(updated) and EnemySwing.isOver(updated, view.now, attack) then
 		local nextAt = EnemySwing.nextAt(updated, attack, settings.swing, view.random)
-		return chaseOrReturn(state, id, nextAt, view.now), hits
+		return swingOver(state, id, nextAt, view.now, settings), hits
 	end
 	if updated == swing and id == state.target then
 		return state, hits
@@ -225,18 +266,39 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 	end
 
 	local rested = not state.nextSwingAt or view.now >= state.nextSwingAt
-	if state.mode == "chase" and rested and canReach(target, view, settings) then
-		local swing = EnemySwing.start(
-			settings.combos,
-			target.dx,
-			target.dz,
-			view.facingX,
-			view.facingZ,
-			view.now,
-			settings.swing,
-			view.random,
-			settings.attacks
-		)
+	local guarding = state.guard ~= nil and EnemyGuard.isBusy(state.guard, view.now)
+	local commit = true
+	local opening: Footwork.Opening? = nil
+	if settings.footwork and state.footwork and state.mode == "chase" and id == state.target then
+		opening = Footwork.openingOf(target, settings.footwork)
+		local footwork = Footwork.step(state.footwork, view.now, {
+			distance = math.sqrt(target.dx * target.dx + target.dz * target.dz),
+			rested = rested,
+			opening = opening,
+			urgent = state.punished,
+		}, settings.footwork, view.random)
+		commit = footwork.committed
+		if footwork ~= state.footwork then
+			local moved = table.clone(state)
+			moved.footwork = footwork
+			state = make(moved)
+		end
+	end
+	if state.mode == "chase" and rested and commit and not guarding and canReach(target, view, settings) then
+		local combos = if opening == "guard" and settings.guardPunish then settings.guardPunish else settings.combos
+		local swing = if state.punished and settings.swing.counter
+			then EnemySwing.counter(target.dx, target.dz, view.facingX, view.facingZ, view.now, settings.swing)
+			else EnemySwing.start(
+				combos,
+				target.dx,
+				target.dz,
+				view.facingX,
+				view.facingZ,
+				view.now,
+				settings.swing,
+				view.random,
+				settings.attacks
+			)
 		return make({
 			mode = "swing",
 			health = state.health,
@@ -245,6 +307,8 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 			flinchImmuneUntil = state.flinchImmuneUntil,
 			meter = state.meter,
 			lastSeen = state.lastSeen,
+			guard = state.guard,
+			footwork = state.footwork,
 		}),
 			NOBODY
 	end
@@ -315,6 +379,8 @@ local function calmDown(state: State, now: number): State
 		flinchImmuneUntil = state.flinchImmuneUntil,
 		returningSince = now,
 		wary = true,
+		guard = state.guard,
+		footwork = state.footwork,
 	})
 end
 
@@ -368,6 +434,8 @@ local function updateUnalerted(state: State, view: View, settings: Settings, hom
 			flinchImmuneUntil = state.flinchImmuneUntil,
 			meter = 1,
 			lastSeen = pointOf(view, seen),
+			guard = state.guard,
+			footwork = state.footwork,
 		})
 	end
 
@@ -483,6 +551,20 @@ function EnemyState.action(state: State, view: View, settings: Settings): Action
 		return if state.lookUntil then "look" else "goSee"
 	elseif state.mode == "chase" then
 		local target = TargetChoice.find(state.target, view.players)
+		if state.guard and EnemyGuard.isUp(state.guard, view.now) then
+			return "guard"
+		end
+		local footwork, rules = state.footwork, settings.footwork
+		if
+			target
+			and footwork
+			and rules
+			and not footwork.committed
+			and math.sqrt(target.dx * target.dx + target.dz * target.dz) <= rules.engageRange
+			and view.hasLineOfSight(target.id)
+		then
+			return "circle"
+		end
 		return if target and canReach(target, view, settings) then "face" else "chase"
 	end
 	return "stand"
@@ -502,7 +584,8 @@ function EnemyState.defeat(state: State, now: number): State
 	return make({ mode = "defeated", health = 0, defeatedAt = now })
 end
 
--- A hit stops it unless it has just flinched, or its swing cannot be stopped: a heavy attack, or one that has locked
+-- A hit stops it unless it has just flinched, or its swing cannot be stopped: a heavy attack, one that has locked, a
+-- counter, or a follow-up in a combo
 local function flinches(state: State, now: number, settings: Settings): boolean
 	if state.flinchImmuneUntil and now < state.flinchImmuneUntil then
 		return false
@@ -510,6 +593,8 @@ local function flinches(state: State, now: number, settings: Settings): boolean
 	local swing = state.swing
 	if not swing then
 		return true
+	elseif swing.counter or swing.step > 1 then
+		return false
 	end
 	local attack = EnemySwing.attackOf(swing, settings.attacks, settings.swing)
 	return attack.flinchable and now < EnemySwing.hitAt(swing, attack) - settings.swing.lockTime
@@ -526,12 +611,25 @@ function EnemyState.damage(state: State, amount: number, now: number, settings: 
 	end
 	local damaged = table.clone(state)
 	damaged.health = health
+	-- Hit just after its own attack, in its recovery or soon after: it answers with a counter
+	local swing = state.swing
+	if settings.swing.counter then
+		if swing and swing.landed and not EnemySwing.hasNext(swing) then
+			damaged.punished = true
+		elseif state.mode == "chase" and state.openUntil and now < state.openUntil then
+			damaged.punished = true
+			damaged.nextSwingAt = math.min(state.nextSwingAt or now, now)
+		end
+	end
 	if flinches(state, now, settings) then
 		damaged.mode = "flinch"
 		damaged.swing = nil
 		damaged.flinchUntil = now + settings.flinch.duration
 		damaged.flinchImmuneUntil = now + settings.flinch.duration + settings.flinch.immunity
 		damaged.returningSince, damaged.wary = nil, nil
+		if settings.guard and state.guard then
+			damaged.guard = EnemyGuard.lower(state.guard, now, settings.guard)
+		end
 	end
 	return make(damaged)
 end
@@ -545,9 +643,101 @@ function EnemyState.parried(state: State, now: number, duration: number): State
 	local staggered = table.clone(state)
 	staggered.mode = "flinch"
 	staggered.swing = nil
+	staggered.openUntil, staggered.punished = nil, nil
+	-- Left open: no guard until the stagger is over
+	staggered.guardFrom = now + duration
 	staggered.flinchUntil = now + duration
 	staggered.flinchImmuneUntil = math.max(now + duration, state.flinchImmuneUntil or 0)
 	return make(staggered)
+end
+
+-- Its target, id, swings at it from dx, dz away: perhaps it raises its guard. Not while it swings, not during the
+-- player's turn after its own attack, and not once it has been hit and owes a counter.
+function EnemyState.threatened(
+	state: State,
+	id: TargetId,
+	dx: number,
+	dz: number,
+	facingX: number,
+	facingZ: number,
+	now: number,
+	settings: Settings,
+	random: EnemySwing.Random
+): State
+	local rules, guard = settings.guard, state.guard
+	if not rules or not guard or state.target ~= id or state.punished then
+		return state
+	end
+	local freeAt = now
+	if state.mode == "flinch" then
+		freeAt = state.flinchUntil or now
+		if freeAt > now + rules.reaction then
+			return state
+		end
+	elseif state.mode ~= "chase" then
+		return state
+	end
+	if
+		(state.guardFrom and now < state.guardFrom)
+		or math.sqrt(dx * dx + dz * dz) > rules.range
+		or not EnemyGuard.covers(facingX, facingZ, dx, dz, rules)
+	then
+		return state
+	end
+	local raised = EnemyGuard.react(guard, now, freeAt, rules, random)
+	if raised == guard then
+		return state
+	end
+	local after = table.clone(state)
+	after.guard = raised
+	return make(after)
+end
+
+-- A blow of amount reaches it. covered is whether it comes from in front. Returns what its guard did, nil if the blow
+-- went through. After a block or a parry it answers as soon as its guard is down; a broken guard leaves it open.
+function EnemyState.struck(
+	state: State,
+	amount: number,
+	covered: boolean,
+	now: number,
+	settings: Settings
+): (State, EnemyGuard.Outcome?)
+	local rules, guard = settings.guard, state.guard
+	if not rules or not guard or not covered or state.mode ~= "chase" or not (amount > 0) then
+		return EnemyState.damage(state, amount, now, settings), nil
+	end
+	local met, outcome = EnemyGuard.meet(guard, now, amount, rules)
+	if not outcome then
+		return EnemyState.damage(state, amount, now, settings), nil
+	end
+	local after = table.clone(state)
+	after.guard = met
+	if outcome == "break" then
+		after.mode = "flinch"
+		after.flinchUntil = now + rules.breakStagger
+		after.flinchImmuneUntil = math.max(now + rules.breakStagger, state.flinchImmuneUntil or 0)
+		after.guardFrom = after.flinchUntil
+		after.openUntil, after.punished = nil, nil
+	else
+		after.nextSwingAt = math.min(state.nextSwingAt or now, now)
+		if after.footwork then
+			after.footwork = Footwork.commit(after.footwork)
+		end
+		if outcome == "parry" and settings.swing.counter then
+			after.punished = true -- the quick swing, while the attacker reels
+		end
+	end
+	return make(after), outcome
+end
+
+-- Something is in the way of its circling
+function EnemyState.blockedWay(state: State, now: number, settings: Settings, random: EnemySwing.Random): State
+	if not state.footwork or not settings.footwork then
+		return state
+	end
+	local after = table.clone(state)
+	after.footwork = Footwork.flip(state.footwork, now, settings.footwork, random)
+	return make(after)
 end
 
 -- A defeated enemy stays visible for a moment, then is gone until it respawns

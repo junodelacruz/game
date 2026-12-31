@@ -30,15 +30,81 @@ function AttackKinds.judge(kind: string?, invulnerable: boolean, guard: Outcome?
 	return if mayStillParry then "wait" else "hit"
 end
 
--- The definition to run: with varied on and a type that has variedCombos, those take the place of its combos
-function AttackKinds.definitionFor<T>(definition: T, varied: boolean): T
-	local fields = definition :: any
-	if not varied or not fields.variedCombos then
-		return definition
+-- A switch left out is on
+export type Switches = {
+	variedAttacks: boolean,
+	comboAttacks: boolean,
+	counterAttacks: boolean,
+	footwork: boolean?,
+	enemyGuard: boolean?,
+	guardBreaks: boolean?,
+}
+
+-- The combos of one attack without those that use a special one
+local function ordinaryOnly(combos: any, attacks: any): any
+	local kept = {}
+	for _, combo in combos do
+		if not attacks[combo[1]].kind then
+			table.insert(kept, combo)
+		end
 	end
+	return if #kept > 0 then table.freeze(kept) else nil
+end
+
+-- The definition to run, as the switches in Config/Enemy say: variedCombos take the place of combos, combos of more
+-- than one attack are left out, and the counter, footwork, guard and guard breaking are taken away. The same table
+-- when nothing changes.
+function AttackKinds.definitionFor<T>(definition: T, switches: Switches): T
+	local fields = definition :: any
+	local combos = if switches.variedAttacks and fields.variedCombos then fields.variedCombos else fields.combos
+	if not switches.comboAttacks then
+		local singles = {}
+		for _, combo in combos do
+			if #combo == 1 then
+				table.insert(singles, combo)
+			end
+		end
+		if #singles < #combos then
+			combos = table.freeze(singles)
+		end
+	end
+
 	local copy = table.clone(fields)
-	copy.combos = fields.variedCombos
-	return (table.freeze(copy) :: any) :: T
+	copy.combos = combos
+	if not switches.counterAttacks and fields.swing and fields.swing.counter then
+		copy.swing = table.clone(fields.swing)
+		copy.swing.counter = nil
+		table.freeze(copy.swing)
+	end
+	if switches.footwork == false then
+		copy.footwork = nil
+	end
+	if switches.enemyGuard == false then
+		copy.guard = nil
+	end
+	if not switches.variedAttacks and fields.guardPunish then
+		copy.guardPunish = ordinaryOnly(fields.guardPunish, fields.attacks)
+	end
+	if switches.guardBreaks == false and fields.attacks then
+		local attacks = {}
+		for index, attack in fields.attacks do
+			if attack.breaksGuard then
+				attack = table.clone(attack)
+				attack.breaksGuard = nil
+				table.freeze(attack)
+			end
+			attacks[index] = attack
+		end
+		copy.attacks = table.freeze(attacks)
+	end
+
+	local same = true
+	for _, key in { "combos", "swing", "footwork", "guard", "guardPunish", "attacks" } do
+		if copy[key] ~= fields[key] then
+			same = false
+		end
+	end
+	return if same then definition else (table.freeze(copy) :: any) :: T
 end
 
 return AttackKinds

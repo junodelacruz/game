@@ -22,8 +22,8 @@ Left Shift rolls out of the way of attacks in combat (issue #79).
   Humanoid moves the character, so walls, enemies and slopes work as when running.
 - The next roll can start `cooldown` after this one did. A press just before that is
   [remembered](combat-actions.md#early-presses) and rolls as soon as it can.
-- No enemy hit does damage in the first `invulnerableTime`, also from inside its arc. The rest of the roll can be hit.
-  See [late presses](#late-presses). The exception is an enemy's blue (undodgeable) attack: see
+- No enemy hit does damage in the first `invulnerableTime`, also from inside its arc. It is the whole roll (issue
+  #163): 0.25 s of it read as being hit while rolling. See [late presses](#late-presses). The exception is an enemy's blue (undodgeable) attack: see
   [varied attacks](enemy.md#varied-attacks).
 - It cuts off an attack at any point: a hit that has not landed is lost, but the
   [combo](attack.md#rules) carries on. No attack starts
@@ -34,13 +34,16 @@ A press takes time to reach the server, so a dodge made just before the blade on
 (issue #124). Now the client sends the time the roll began, on the server's clock, and the server waits before it
 judges a hit:
 
-- A hit is held for `lateWait` (0.15 s), then does damage unless a roll covered the moment the blade arrived.
+- A hit is held for the player's ping plus `lateMargin` (0.06 s), at most `lateWait` (0.15 s; `HitWait.forPing`), then
+  does damage unless a roll covered the moment the blade arrived. A normal hit also waits `parryLate` (0.06 s) for a
+  parry, so on a good connection damage shows about 0.12 s after the blade, and at worst 0.21 s (it was 0.25 s for
+  everybody, issue #163).
 - The roll counts from the claimed time, never more than `lateWait` before the request arrived, nor after it. The
   cooldown is measured between these times too.
-- A press made after the blade never counts, however early the client claims it, once the request arrives more than
-  `lateWait` after the hit.
-- The cost: damage shows up to 0.15 s later, and a cheater can dodge up to 0.15 s after the hit. The wait covers an
-  upload of up to 0.15 s, so about 300 ms ping.
+- A press made after the blade never counts, however early the client claims it, once the request arrives after the
+  hit was judged.
+- The cost: damage cannot show with the blade exactly, a cheater can dodge up to 0.15 s after it (by faking a high
+  ping), and a press held up by a lag spike longer than the margin is lost.
 
 ### Animation and effects
 The clip (`Roll/Dodge`) is a shoulder roll, curled tight, with the left arm guarding the head. It is as long as
@@ -59,6 +62,6 @@ In `ReplicatedStorage.DodgeRemotes`, created by the server.
 - The client moves its own character, so the server cannot limit how far or fast an exploiter rolls.
 - Only the client checks that the character is on the ground.
 - Like walking with WASD, a roll can leave a ledge.
-- Damage from a new source must wait `lateWait` (`server/Combat/HitWait`) and then ask `DodgeService.isInvulnerable`
+- Damage from a new source must wait as `server/Combat/HitWait` says and then ask `DodgeService.isInvulnerable`
   for the moment it landed.
 - Touch and gamepad players cannot roll yet.
