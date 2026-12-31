@@ -11,19 +11,21 @@ local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
+local AutoRotate = require(script.Parent.AutoRotate)
 local FacingLogic = require(script.Parent.FacingLogic)
 
 local CombatFacing = {}
 
 local MIN_CHANGE = 0.1 -- degrees; smaller differences are not worth moving the character for
 
--- The humanoid whose AutoRotate is off because of this, and what it was before
+local HOLD = "combatFacing"
+
+-- The humanoid this is keeping from turning by itself
 local held: Humanoid? = nil
-local autoRotate = true
 
 local function release()
 	if held then
-		held.AutoRotate = autoRotate
+		AutoRotate.release(held, HOLD)
 		held = nil
 	end
 end
@@ -51,8 +53,7 @@ local function update(deltaTime: number)
 	if held ~= humanoid then
 		release()
 		held = humanoid
-		autoRotate = humanoid.AutoRotate
-		humanoid.AutoRotate = false
+		AutoRotate.hold(humanoid, HOLD)
 	end
 
 	local look = root.CFrame.LookVector
