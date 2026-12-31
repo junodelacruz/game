@@ -2,7 +2,7 @@
 -- What one enemy is doing: its mode, health, target and swing. Plain values only, so it can be tested without Roblox.
 -- A state is never edited. A change makes a new one, and no change returns the same table.
 --
--- idle -> chase <-> swing, then return -> idle once it gives up. Damage can make it defeated from any of them.
+-- idle -> chase <-> swing, then return -> idle once it gives up. Damage can defeat it in any of them except return.
 local EnemySwing = require("./EnemySwing")
 local Perception = require("./Perception")
 local TargetChoice = require("./TargetChoice")
@@ -18,8 +18,12 @@ export type State = {
 	target: TargetId?, -- the one player it keeps in combat; can be nil during a swing, if the target died
 	swing: EnemySwing.Swing?, -- set exactly while swinging
 	nextSwingAt: number?, -- no swing starts before this
+	returningSince: number?, -- set exactly while returning
 	defeatedAt: number?, -- set exactly while defeated
 }
+
+-- What the body does: stand at home, go to the target, stand and face the target, face the swing's aim, go home
+export type Action = "stand" | "chase" | "face" | "swing" | "home"
 
 -- An enemy type; see shared/Enemy/Types
 export type Settings = {
@@ -28,6 +32,11 @@ export type Settings = {
 	respawnDelay: number,
 	sight: Perception.Sight,
 	attack: EnemySwing.Attack,
+}
+
+export type Home = {
+	arrivalRadius: number, -- how near its home counts as there
+	returnTimeout: number, -- from turning back until it is put there
 }
 
 -- What the enemy can tell about the world right now
@@ -69,13 +78,19 @@ local function chooseTarget(state: State, view: View, settings: Settings): Targe
 	end)
 end
 
+-- Near enough to swing at, with no wall in between. Standing still any sooner would leave it stuck behind the wall.
+local function canReach(target: TargetChoice.Candidate, view: View, settings: Settings): boolean
+	return EnemySwing.isClose(target.dx, target.dy, target.dz, settings.attack) and view.hasLineOfSight(target.id)
+end
+
 -- With a target it goes after them, without one it goes home
-local function chaseOrReturn(state: State, target: TargetId?, nextSwingAt: number?): State
+local function chaseOrReturn(state: State, target: TargetId?, nextSwingAt: number?, now: number): State
 	return make({
 		mode = if target then "chase" else "return",
 		health = state.health,
 		target = target,
 		nextSwingAt = nextSwingAt,
+		returningSince = if target then nil else now,
 	})
 end
 
@@ -92,14 +107,15 @@ local function updateSwing(
 	if updated ~= swing then
 		hits = {}
 		for _, player in view.players do
-			if EnemySwing.hits(updated, player.dx, player.dy, player.dz, attack) then
+			local inside = EnemySwing.hits(updated, player.dx, player.dy, player.dz, attack)
+			if inside and view.hasLineOfSight(player.id) then
 				table.insert(hits, player.id)
 			end
 		end
 	end
 
 	if EnemySwing.isOver(updated, view.now, attack) then
-		return chaseOrReturn(state, target, EnemySwing.nextAt(updated, attack)), hits
+		return chaseOrReturn(state, target, EnemySwing.nextAt(updated, attack), view.now), hits
 	end
 	if updated == swing and target == state.target then
 		return state, hits
@@ -108,16 +124,15 @@ local function updateSwing(
 end
 
 -- Brings the enemy up to date. Also returns the players its swing hits now, each to be damaged once.
--- arrivalRadius is how near its home counts as there.
-function EnemyState.update(state: State, view: View, settings: Settings, arrivalRadius: number): (State, { TargetId })
+function EnemyState.update(state: State, view: View, settings: Settings, home: Home): (State, { TargetId })
 	if state.defeatedAt then
 		if view.now >= state.defeatedAt + settings.respawnDelay then
 			return EnemyState.new(settings), NOBODY
 		end
 		return state, NOBODY
 	end
-	if state.mode == "return" then
-		if view.homeDistance <= arrivalRadius then
+	if state.returningSince then
+		if view.homeDistance <= home.arrivalRadius or view.now >= state.returningSince + home.returnTimeout then
 			return make({ mode = "idle", health = settings.maxHealth, nextSwingAt = state.nextSwingAt }), NOBODY
 		end
 		return state, NOBODY
@@ -129,28 +144,55 @@ function EnemyState.update(state: State, view: View, settings: Settings, arrival
 		return updateSwing(state, state.swing, id, view, settings)
 	end
 	if not target then
-		return if state.mode == "idle" then state else chaseOrReturn(state, nil, state.nextSwingAt), NOBODY
+		return if state.mode == "idle" then state else chaseOrReturn(state, nil, state.nextSwingAt, view.now), NOBODY
 	end
 
 	local rested = not state.nextSwingAt or view.now >= state.nextSwingAt
-	if state.mode == "chase" and rested and EnemySwing.isClose(target.dx, target.dy, target.dz, settings.attack) then
+	if state.mode == "chase" and rested and canReach(target, view, settings) then
 		local swing = EnemySwing.start(target.dx, target.dz, view.facingX, view.facingZ, view.now)
 		return make({ mode = "swing", health = state.health, target = id, swing = swing }), NOBODY
 	end
 	if state.mode == "chase" and id == state.target then
 		return state, NOBODY
 	end
-	return chaseOrReturn(state, id, state.nextSwingAt), NOBODY
+	return chaseOrReturn(state, id, state.nextSwingAt, view.now), NOBODY
 end
 
--- At 0 health it is defeated: it loses its target and its swing, so that never lands, and takes nothing more
+-- What the body has to do now. view is the one the state was updated with.
+function EnemyState.action(state: State, view: View, settings: Settings): Action
+	if state.mode == "swing" then
+		return "swing"
+	elseif state.mode == "return" then
+		return "home"
+	elseif state.mode == "chase" then
+		local target = TargetChoice.find(state.target, view.players)
+		return if target and canReach(target, view, settings) then "face" else "chase"
+	end
+	return "stand"
+end
+
+-- Did it get home by running out of time, so that it has to be put there?
+function EnemyState.teleportsHome(before: State, after: State, homeDistance: number, home: Home): boolean
+	return before.mode == "return" and after.mode == "idle" and homeDistance > home.arrivalRadius
+end
+
+-- It loses its target and its swing, so that never lands. Also for a body that is lost, such as one that fell off the
+-- map, which nothing protects from.
+function EnemyState.defeat(state: State, now: number): State
+	if state.mode == "defeated" then
+		return state
+	end
+	return make({ mode = "defeated", health = 0, defeatedAt = now })
+end
+
+-- At 0 health it is defeated. Nothing hurts it once it is, nor on its way home, where it does not fight back.
 function EnemyState.damage(state: State, amount: number, now: number): State
-	if state.mode == "defeated" or not (amount > 0) then
+	if state.mode == "defeated" or state.mode == "return" or not (amount > 0) then
 		return state
 	end
 	local health = math.max(0, state.health - amount)
 	if health == 0 then
-		return make({ mode = "defeated", health = 0, defeatedAt = now })
+		return EnemyState.defeat(state, now)
 	end
 	local damaged = table.clone(state)
 	damaged.health = health

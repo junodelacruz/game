@@ -50,9 +50,4 @@ return {
 		assert(not EnemySwing.isOver(swing, 11.09, ATTACK) and EnemySwing.isOver(swing, 11.1, ATTACK), "wrong end")
 		assert(near(EnemySwing.nextAt(swing, ATTACK), 12.1), "wrong next swing")
 	end,
-	["windUpSpeed: the clip hits when the wind-up ends"] = function()
-		assert(near(EnemySwing.windUpSpeed(9 / 30, 0.6), 0.5), "expected half speed")
-		assert(near(EnemySwing.windUpSpeed(0.3, 0.3), 1), "expected normal speed")
-		assert(near(EnemySwing.windUpSpeed(0.3, 0.7) * 0.7, 0.3), "expected the clip to be at its hit")
-	end,
 }

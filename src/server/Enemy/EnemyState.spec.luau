@@ -14,7 +14,7 @@ local SETTINGS = {
 		pause = 1,
 	},
 }
-local ARRIVAL = 2
+local HOME = { arrivalRadius = 2, returnTimeout = 15 }
 
 type Player = { id: number, dx: number, dy: number, dz: number }
 
@@ -23,14 +23,8 @@ local function ahead(id: number, distance: number): Player
 	return { id = id, dx = 0, dy = 0, dz = -distance }
 end
 
-local function update(
-	state: EnemyState.State,
-	now: number,
-	players: { Player },
-	homeDistance: number?,
-	hidden: boolean?
-): (EnemyState.State, { number })
-	return EnemyState.update(state, {
+local function look(now: number, players: { Player }, homeDistance: number?, hidden: boolean?): EnemyState.View
+	return {
 		now = now,
 		homeDistance = homeDistance or 0,
 		facingX = 0,
@@ -39,7 +33,18 @@ local function update(
 		hasLineOfSight = function()
 			return not hidden
 		end,
-	}, SETTINGS, ARRIVAL)
+	}
+end
+
+-- hidden puts a wall between the enemy and every player
+local function update(
+	state: EnemyState.State,
+	now: number,
+	players: { Player },
+	homeDistance: number?,
+	hidden: boolean?
+): (EnemyState.State, { number })
+	return EnemyState.update(state, look(now, players, homeDistance, hidden), SETTINGS, HOME)
 end
 
 -- Chasing player 1 since time 0
@@ -119,6 +124,13 @@ return {
 		local _, hits = update(swinging(), 10.6, { ahead(1, 5), ahead(2, 7), ahead(3, 8) })
 		assert(table.concat(hits, " ") == "1 2", `hit {table.concat(hits, " ")}`)
 	end,
+	["swing: a wall stops it from starting, and from hitting"] = function()
+		local state = chasing()
+		assert(update(state, 10, { ahead(1, 5) }, 0, true) == state, "expected no swing at a wall")
+		local landed, hits = update(swinging(), 10.6, { ahead(1, 5) }, 0, true)
+		assert(#hits == 0, "expected the wall to stop the hit")
+		assert((landed.swing :: any).landed, "expected the swing to be spent")
+	end,
 	["swing: the next one waits for the end and the pause"] = function()
 		local near = { ahead(1, 5) }
 		local state = update(swinging(), 10.6, near)
@@ -138,8 +150,9 @@ return {
 		local state = update(swinging(), 10.3, {})
 		expectMode(state, "swing")
 		assert(state.target == nil, "expected no target")
-		local landed, hits = update(state, 10.6, { ahead(2, 7) }, 0, true)
+		local landed, hits = update(state, 10.6, { ahead(2, 7) })
 		assert(#hits == 1 and hits[1] == 2, "expected to hit who is there now")
+		landed = update(landed, 10.7, {})
 		expectMode(update(landed, 11.1, {}), "return")
 	end,
 	["swing: a target dying in the wind-up makes way for another noticed player"] = function()
@@ -149,7 +162,8 @@ return {
 		assert((state.swing :: any).startedAt == 10, "expected the same swing")
 	end,
 	["return: ignores players until it is home, then is idle at full health"] = function()
-		local state = EnemyState.damage(returning(), 40, 2)
+		local state = update(EnemyState.damage(chasing(), 40, 1), 1, {}, 30)
+		assert(state.health == 60, "expected to still be hurt")
 		assert(update(state, 3, { ahead(1, 3) }, 2.01) == state, "expected to walk on")
 		local home = update(state, 4, { ahead(1, 3) }, 2)
 		expectMode(home, "idle")
@@ -176,11 +190,47 @@ return {
 			assert(EnemyState.damage(state, amount, 1) == state, `damaged by {amount}`)
 		end
 	end,
-	["damage: while returning home it can be hurt and defeated"] = function()
-		local state = EnemyState.damage(returning(), 40, 2)
-		expectMode(state, "return")
-		assert(state.health == 60, "expected damage")
-		expectMode(EnemyState.damage(state, 60, 2), "defeated")
+	["return: after the time limit it is put at home"] = function()
+		local state = returning() -- since 1
+		local waiting = update(state, 15.99, {}, 30)
+		assert(waiting == state, "too soon")
+		local home = update(state, 16, {}, 30)
+		expectMode(home, "idle")
+		assert(home.health == 100, "expected full health")
+		assert(EnemyState.teleportsHome(state, home, 30, HOME), "expected a teleport")
+	end,
+	["teleportsHome: not when it walked there, nor for a respawn"] = function()
+		local state = returning()
+		assert(not EnemyState.teleportsHome(state, update(state, 5, {}, 2), 2, HOME), "it walked")
+		local defeated = EnemyState.damage(chasing(), 100, 1)
+		assert(not EnemyState.teleportsHome(defeated, update(defeated, 11, {}, 30), 30, HOME), "it respawned")
+	end,
+	["damage: none on the way home"] = function()
+		local state = returning()
+		assert(EnemyState.damage(state, 1000, 2) == state, "expected no damage")
+		assert(EnemyState.damage(update(state, 3, {}, 0), 40, 4).health == 60, "expected damage once home")
+	end,
+	["defeat: takes a lost body from any mode, once"] = function()
+		for _, state in { EnemyState.new(SETTINGS), chasing(), swinging(), returning() } do
+			local defeated = EnemyState.defeat(state, 20)
+			expectMode(defeated, "defeated")
+			assert(defeated.target == nil and defeated.swing == nil and defeated.health == 0, "expected nothing left")
+			assert(EnemyState.defeat(defeated, 25) == defeated, "must not put off the respawn")
+			expectMode(update(defeated, 30, {}), "idle")
+		end
+	end,
+	["action: what the body does in each mode"] = function()
+		local function expectAction(state: EnemyState.State, view: EnemyState.View, action: string)
+			local actual = EnemyState.action(state, view, SETTINGS)
+			assert(actual == action, `expected {action}, got {actual}`)
+		end
+		expectAction(EnemyState.new(SETTINGS), look(0, {}), "stand")
+		expectAction(swinging(), look(10, { ahead(1, 20) }), "swing")
+		expectAction(returning(), look(1, { ahead(1, 5) }), "home")
+		expectAction(EnemyState.defeat(chasing(), 1), look(1, {}), "stand")
+		expectAction(chasing(), look(1, { ahead(1, 6.01) }), "chase")
+		expectAction(chasing(), look(1, { ahead(1, 6) }), "face")
+		expectAction(chasing(), look(1, { ahead(1, 6) }, 0, true), "chase")
 	end,
 	["defeat: at 0 health, and only once"] = function()
 		local state = EnemyState.damage(chasing(), 99, 5)

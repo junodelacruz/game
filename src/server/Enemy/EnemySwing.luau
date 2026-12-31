@@ -56,9 +56,4 @@ function EnemySwing.nextAt(swing: Swing, attack: Attack): number
 	return swing.startedAt + attack.duration + attack.pause
 end
 
--- How fast the clip plays until it hits, so that it hits when the wind-up ends. After that it plays at 1.
-function EnemySwing.windUpSpeed(clipHitTime: number, windUp: number): number
-	return clipHitTime / windUp
-end
-
 return EnemySwing
