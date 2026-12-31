@@ -43,7 +43,7 @@ the ground still apply.
   raises the guard whenever it can anyway).
 - Only the latest press is remembered.
 - A press is dropped when the character cannot do it at all, such as attacking with the sword sheathed.
-- A click during the finisher, a charge or a charged slash is not remembered.
+- A click during the finisher, a charge, a charged slash or a dash swing is not remembered.
 
 ## Adding a move
 1. Add its phase to `ActionState.Phase` and a row in `cancels`, and its column if it has a button.

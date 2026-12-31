@@ -4,7 +4,7 @@
 
 local AttackState = {}
 
--- One attack of the combo, or step 0 for a charged slash; each is its own table, so an old one cannot land
+-- One attack of the combo, or step 0 for a charged slash or a dash swing; each is its own table, so an old one cannot land
 export type Swing = { step: number }
 export type Last = { step: number, startedAt: number }
 -- May this step start now, after that attack? ComboRules.allows with the config filled in. The caller passes it in,
@@ -15,7 +15,7 @@ export type State = {
 	last: Last?, -- the latest attack that started; it limits what may start next
 	swing: Swing?, -- an attack that has not hit yet
 	chargeFrom: number?, -- while charging: when the swing that became the charge started
-	freeAt: number?, -- after a charged slash: from when it may be cut short
+	freeAt: number?, -- after a charged slash or a dash swing: from when it may be cut short
 }
 
 function AttackState.new(): State
@@ -90,6 +90,27 @@ function AttackState.release(
 		freeAt = now + freeFor,
 	})
 	return released, now - from
+end
+
+-- A dash swing: like the charged slash, a swing of its own that nothing chains from. ready is the caller's every
+-- condition, the run and the cooldown included. after and freeFor are as in release. Refused while the last swing is
+-- still going.
+function AttackState.dash(
+	state: State,
+	ready: boolean,
+	now: number,
+	allows: Allows,
+	after: (now: number) -> Last,
+	freeFor: number
+): State
+	if not ready or not allows(state.last, 1, now) then
+		return state
+	end
+	return table.freeze({
+		last = table.freeze(after(now)),
+		swing = table.freeze({ step = 0 }),
+		freeAt = now + freeFor,
+	})
 end
 
 -- The hit moment. True if this swing is still the pending one and was not cancelled,

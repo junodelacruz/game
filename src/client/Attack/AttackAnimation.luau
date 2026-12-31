@@ -1,5 +1,5 @@
 --!strict
--- The local character's attack clips, one for each step of the combo, and the charged slash's. Roblox shows it to other players, so there is no remote.
+-- The local character's attack clips, one for each step of the combo, the charged slash's and the dash swing's. Roblox shows it to other players, so there is no remote.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +11,7 @@ local AttackAnimation = {}
 local tracks: { AnimationTrack } = {} -- by combo step
 local pose: AnimationTrack? = nil -- held while charging
 local releaseTrack: AnimationTrack? = nil -- the charged slash
+local dashTrack: AnimationTrack? = nil
 local playing: AnimationTrack? = nil
 local owner: Model? = nil -- the character the tracks belong to
 local freezes = 0 -- counts freezes and attacks, so an old freeze cannot change a newer attack
@@ -44,6 +45,7 @@ local function watchCharacter(character: Model)
 	local release = Config.charge.release
 	pose = load(Config.charge.pose.clip)
 	releaseTrack = byClip[release.clip] or load(release.clip)
+	dashTrack = byClip[Config.dash.clip] or load(Config.dash.clip)
 	tracks, playing, owner = loaded, nil, character
 end
 
@@ -85,6 +87,17 @@ function AttackAnimation.release(character: Model)
 	freezes += 1
 	track:Play(Config.charge.release.fadeTime, 1, 1)
 	track.TimePosition = Config.charge.release.startTime
+end
+
+function AttackAnimation.dash(character: Model)
+	local track = dashTrack
+	if character ~= owner or not track then
+		return
+	end
+	playing = track
+	freezes += 1
+	track:Play(Config.dash.fadeTime, 1, 1)
+	track.TimePosition = 0
 end
 
 -- Stops the attack in its pose for a moment. It then plays faster for catchUpTime, so that it is back in step with the

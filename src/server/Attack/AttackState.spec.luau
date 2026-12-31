@@ -126,6 +126,30 @@ return {
 		local after, held = release(state, 12)
 		assert(after == state and held == nil, "released a swing that never charged")
 	end,
+	["a dash swing lands once, and nothing chains from it"] = function()
+		local function after(now: number): AttackState.Last
+			return ComboRules.afterCharge(now, COMBO, 0.9)
+		end
+		local state = AttackState.dash(AttackState.new(), true, 10, allows, after, 0.6)
+		local swing = assert(state.swing, "expected a swing")
+		assert(swing.step == 0 and state.freeAt == 10.6, "wrong swing")
+		local landedState, landed = AttackState.land(state, swing, true)
+		assert(landed, "the dash must land")
+		local _, again = AttackState.land(landedState, swing, true)
+		assert(not again, "landed twice")
+		assert(attack(state, 10.5, 2) == state, "chained from a dash")
+		assert(swingStep(attack(state, 11, 1)) == 1, "expected a new combo")
+		assert(AttackState.charge(state, true, 10.2, longEnough) == state, "a dash was charged")
+	end,
+	["a dash swing is refused when not ready or in another swing"] = function()
+		local function after(now: number): AttackState.Last
+			return ComboRules.afterCharge(now, COMBO, 0.9)
+		end
+		local fresh = AttackState.new()
+		assert(AttackState.dash(fresh, false, 10, allows, after, 0.6) == fresh, "dashed while not ready")
+		local swinging = attack(fresh, 10, 1)
+		assert(AttackState.dash(swinging, true, 10.2, allows, after, 0.6) == swinging, "dashed mid swing")
+	end,
 	["a roll or the guard drops the charge"] = function()
 		local charging = AttackState.charge(attack(AttackState.new(), 10, 1), true, 10.2, longEnough)
 		local rolled = AttackState.cancel(charging, function(last)
