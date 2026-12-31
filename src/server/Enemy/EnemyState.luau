@@ -109,6 +109,13 @@ function EnemyState.new(settings: Settings): State
 	})
 end
 
+-- Home again after giving up: as new, its guard full, but for the pause between swings
+local function backHome(state: State, settings: Settings): State
+	local home = table.clone(EnemyState.new(settings))
+	home.nextSwingAt = state.nextSwingAt
+	return make(home)
+end
+
 local function chooseTarget(state: State, view: View, settings: Settings): TargetChoice.Candidate?
 	if view.homeDistance > settings.leashDistance then
 		return nil
@@ -239,7 +246,7 @@ end
 local function updateInstant(state: State, view: View, settings: Settings, home: Home): (State, { TargetId })
 	if state.returningSince then
 		if view.homeDistance <= home.arrivalRadius or view.now >= state.returningSince + home.returnTimeout then
-			return make({ mode = "idle", health = settings.maxHealth, nextSwingAt = state.nextSwingAt }), NOBODY
+			return backHome(state, settings), NOBODY
 		end
 		return state, NOBODY
 	end
@@ -407,7 +414,7 @@ local function updateUnalerted(state: State, view: View, settings: Settings, hom
 	local leashed = view.homeDistance > settings.leashDistance
 	if state.returningSince then
 		if atHome or view.now >= state.returningSince + home.returnTimeout then
-			return make({ mode = "idle", health = settings.maxHealth, nextSwingAt = state.nextSwingAt })
+			return backHome(state, settings)
 		end
 		if not state.wary then
 			return state
@@ -504,6 +511,22 @@ local function updateUnalerted(state: State, view: View, settings: Settings, hom
 	return make(after)
 end
 
+-- Its guard only stops blows while it chases, or comes up as a flinch ends; once it leaves the fight, to search or
+-- go home, the guard comes down
+local function guardOnlyInAFight(state: State, now: number, settings: Settings): State
+	local rules, guard = settings.guard, state.guard
+	if not rules or not guard or state.mode == "chase" or state.mode == "flinch" then
+		return state
+	end
+	local lowered = EnemyGuard.lower(guard, now, rules)
+	if lowered == guard then
+		return state
+	end
+	local after = table.clone(state)
+	after.guard = lowered
+	return make(after)
+end
+
 -- Brings a living enemy up to date. Also returns the players its swing hits now, each to be damaged once. Without
 -- detection rules, or with their instant switch on, it notices players at once.
 function EnemyState.update(
@@ -516,14 +539,17 @@ function EnemyState.update(
 	if state.mode == "defeated" then
 		return state, NOBODY
 	end
-	if not detection or detection.instant then
-		return updateInstant(state, view, settings, home)
-	end
+	local after: State
+	local hits = NOBODY
 	local mode = state.mode
-	if mode == "swing" or (state.target and (mode == "chase" or mode == "flinch")) then
-		return updateAlerted(state, view, settings, home, detection)
+	if not detection or detection.instant then
+		after, hits = updateInstant(state, view, settings, home)
+	elseif mode == "swing" or (state.target and (mode == "chase" or mode == "flinch")) then
+		after, hits = updateAlerted(state, view, settings, home, detection)
+	else
+		after = updateUnalerted(state, view, settings, home, detection)
 	end
-	return updateUnalerted(state, view, settings, home, detection), NOBODY
+	return guardOnlyInAFight(after, view.now, settings), hits
 end
 
 -- It now knows where this player is, as when they hit it. Does nothing without a detection meter.
