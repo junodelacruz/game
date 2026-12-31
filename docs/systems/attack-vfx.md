@@ -48,7 +48,8 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
 - An enemy's swing has the slash and the swing sound of the combo attack named by its `effect`. It has no glint and no
   dust.
 - An attack whose clip moves differently names its own slash shape (`slash`, from `slash.named` in the config): the red
-  sweep `sweepLeft` (level, right to left) and the delayed cut `overhead`. The sound and hit flash stay the effect's.
+  sweep `sweepLeft` (level, right to left) and the delayed cut `overhead`. The sound and hit flash stay the effect's,
+  but `sweepLeft` has a `push` of its own, so the flash goes right to left like the blade.
 - `EnemySwingView` plays its clip on each client from the server's clock. It holds the raised pose before `SlashStart`
   (see [enemy.md](enemy.md#swings)), then the slash sweeps out at normal speed.
 - When the enemy is defeated or removed, its slash disappears and its sound fades out within `cutTime`. `TargetWatch`

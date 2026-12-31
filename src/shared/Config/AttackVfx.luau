@@ -146,7 +146,8 @@ return {
 		},
 
 		-- Shapes for enemy attacks whose clips the combo's do not match, named by the attack's slash in its type's
-		-- file. Its effect still gives the sound and the hit flash. Fitted to the blade tip in the exported poses.
+		-- file. Its effect still gives the sound and the hit flash, which a shape's push, if it has one, points the
+		-- way its own blade goes. Fitted to the blade tip in the exported poses.
 		named = {
 			-- Red sweep: level, from the right of the swinger to its left
 			sweepLeft = {
@@ -160,6 +161,7 @@ return {
 				bank = 25,
 				width = 2.3,
 				peak = 0.6,
+				push = Vector3.new(-1, 0.1, -0.5), -- as in hit.attacks: seen from the attacker, right being positive
 			},
 			-- Delayed cut: straight down. roll 90 stands the arc up, so 90 degrees is overhead and 0 straight ahead
 			overhead = {

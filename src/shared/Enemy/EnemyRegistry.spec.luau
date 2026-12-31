@@ -82,6 +82,14 @@ return {
 			end
 		end
 	end,
+	["the red sweep's hit flash is pushed the way its slash goes (issue #154)"] = function()
+		local config = fs.readFile("src/shared/Config/AttackVfx.luau")
+		local sweep = assert(string.match(config, "sweepLeft = (%b{})"), "no sweepLeft shape")
+		local from = assert(tonumber(string.match(sweep, "from = (%-?[%d.]+)")), "no from")
+		local to = assert(tonumber(string.match(sweep, "to = (%-?[%d.]+)")), "no to")
+		local x = assert(tonumber(string.match(sweep, "push = Vector3%.new%((%-?[%d.]+)")), "no push")
+		assert(from > to and x < 0, "the slash goes right to left, so the push must too")
+	end,
 	["registered enemies: the switch leaves only normal attacks (issue #154)"] = function()
 		for _, definition in EnemyRegistry.definitions do
 			for _, combo in definition.combos do

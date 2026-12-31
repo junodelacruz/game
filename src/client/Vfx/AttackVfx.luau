@@ -50,7 +50,7 @@ type Swing = { attack: number, at: number, frozen: boolean }
 local latest: { [BasePart]: Swing } = setmetatable({}, { __mode = "k" }) :: any
 
 -- The latest swing of each enemy, to match with a player's loss of health
-local enemySwings: { [BasePart]: { attack: number, at: number } } = setmetatable({}, { __mode = "k" }) :: any
+local enemySwings: { [BasePart]: { attack: number, at: number, shape: string? } } = setmetatable({}, { __mode = "k" }) :: any
 
 local function isNear(position: Vector3): boolean
 	local camera = Workspace.CurrentCamera
@@ -75,7 +75,9 @@ end
 local function onPlayerHit(target: BasePart)
 	local root = findAttacker(target, enemySwings, Config.hit.enemyMaxReach)
 	if root and isNear(target.Position) then
-		HitView.play(target, root, enemySwings[root].attack)
+		local swing = enemySwings[root]
+		local shape = if swing.shape then (Config.slash.named :: any)[swing.shape] else nil
+		HitView.play(target, root, swing.attack, shape and shape.push)
 	end
 end
 
@@ -188,7 +190,7 @@ local function watchEnemy(model: Instance, root: BasePart): () -> ()
 		local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
 		stopWatching = watchAttacks(animator, nil, {
 			[Config.startMarker] = function(attack, clip)
-				enemySwings[root] = { attack = attack, at = os.clock() }
+				enemySwings[root] = { attack = attack, at = os.clock(), shape = slashOf[clip] }
 				stopSlash = slash(root, attack, slashOf[clip])
 			end,
 		})
