@@ -11,6 +11,12 @@ return {
 	comboAttacks = true,
 	-- false turns off the quick counter after a swing, and the time it cannot be flinched with it (issue #161)
 	counterAttacks = true,
+	-- false turns off strafing, backing off and waiting for openings (issue #164): it walks in and attacks as before
+	footwork = true,
+	-- false leaves enemies without a guard of their own (issue #165)
+	enemyGuard = true,
+	-- false makes the guard breaking attacks ordinary ones (issue #165)
+	guardBreaks = true,
 
 	updateInterval = 0.1, -- seconds between an enemy's decisions
 	home = {
@@ -55,6 +61,10 @@ return {
 	-- Numbers and text on the model, for clients to draw the meter
 	detectionAttribute = "EnemyDetection",
 	awarenessAttribute = "EnemyAwareness",
+
+	-- Number on the model, 0 to 1: what is left of its guard meter
+	guardMeterAttribute = "EnemyGuardMeter",
+	circleStep = 3, -- studs ahead it walks to while circling, and looks for walls and ledges
 
 	defeatedVisibleTime = 1, -- seconds a defeated enemy stays visible
 

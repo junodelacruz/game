@@ -66,7 +66,8 @@ local function setMeter(player: Player, meter: GuardMeter.State)
 end
 
 local function mayRaise(player: Player): boolean
-	return player:GetAttribute(CombatModeConfig.combatAttribute) == true
+	return not Stagger.isStaggered(player)
+		and player:GetAttribute(CombatModeConfig.combatAttribute) == true
 		and isAlive(player)
 		and SwordService.isReady(player)
 		and not DodgeService.isRolling(player)
@@ -144,15 +145,46 @@ function GuardService.judge(
 	return GuardRules.judge(state, at, Config.parryWindow, Config.parryLate)
 end
 
+-- Seconds the player's guard has been up, nil while it is down
+function GuardService.heldFor(player: Player, now: number): number?
+	local state = states[player]
+	local span = state and state.spans[#state.spans]
+	return if span and not span.to then now - span.from else nil
+end
+
+-- An enemy has parried the player: nothing under way lands, and they are helpless for duration
+function GuardService.stagger(player: Player, duration: number)
+	local now = os.clock()
+	lower(player, now, 0)
+	waiting[player] = nil
+	Stagger.set(player, now + duration)
+	AttackService.stagger(player)
+	player:SetAttribute(Config.enemyParry.attribute, Workspace:GetServerTimeNow())
+end
+
+-- Every client draws the flash and plays the sound of a blow met by the guard of a character, player or enemy
+function GuardService.show(defender: Model, attacker: BasePart?, outcome: string)
+	if resultRemote then
+		resultRemote:FireAllClients(defender, attacker, outcome)
+	end
+end
+
 -- Every client draws the flash and plays the sound. damage is what the blow would have done, which the meter pays for
--- a block.
-function GuardService.report(defender: Player, attacker: BasePart?, outcome: GuardRules.Outcome, damage: number)
+-- a block. breaks is a blow that no held guard survives: blocked, it breaks the guard.
+function GuardService.report(
+	defender: Player,
+	attacker: BasePart?,
+	outcome: GuardRules.Outcome,
+	damage: number,
+	breaks: boolean?
+)
 	fire(defender, attacker, outcome)
 	local now = os.clock()
 	if outcome == "parry" then
 		setMeter(defender, GuardMeter.parried(meterOf(defender), now, METER))
 	else
-		setMeter(defender, GuardMeter.blocked(meterOf(defender), damage, now, METER))
+		local cost = if breaks then METER.max / METER.blockCost else damage
+		setMeter(defender, GuardMeter.blocked(meterOf(defender), cost, now, METER))
 	end
 end
 
@@ -191,6 +223,7 @@ function GuardService.start()
 			Stagger.set(player, nil)
 			player:SetAttribute(METER.valueAttribute, METER.max)
 			player:SetAttribute(METER.brokenAtAttribute, nil)
+			player:SetAttribute(Config.enemyParry.attribute, nil)
 		end)
 	end
 	Players.PlayerAdded:Connect(watch)

@@ -38,6 +38,45 @@ local Swordsman: Types.EnemyDefinition = {
 		counter = { attack = 1, windUp = 0.4, window = 1.5 },
 	},
 
+	-- How it moves while it fights (issue #164): it circles just outside its reach and waits for an opening, and after
+	-- patience it attacks anyway
+	footwork = {
+		engageRange = 14,
+		radius = 8,
+		band = 2,
+		retreatRadius = 11,
+		retreatTime = 0.7,
+		speed = 0.5, -- 8.5 studs per second; a player strafes at 17
+		acceleration = 5,
+		switch = { min = 1, max = 2.5 },
+		patience = { min = 0.4, max = 1.8 },
+		whiff = { from = 0.3, to = 0.9 },
+		afterRoll = { from = 0.3, to = 1 },
+		heldGuard = 0.6,
+	},
+
+	-- Its guard (issue #165): against a swing it sees coming it parries or blocks now and then
+	guard = {
+		parryChance = 0.12,
+		blockChance = 0.38,
+		reaction = 0.12, -- the player's blade arrives 0.3 s after the click
+		holdTime = 0.9, -- long enough for the next hit of a combo
+		cooldown = 1.2,
+		parryWindow = 0.2,
+		halfAngle = 70,
+		range = 11,
+		restAfterSwing = 0.4,
+		max = 100,
+		blockCost = 1.5, -- a combo hit costs 30, the finisher 52, so the fourth blocked hit breaks it
+		regen = 20,
+		regenDelay = 2,
+		breakStagger = 1.5,
+		breakCooldown = 5,
+	},
+
+	-- What it answers a guard held too long with: the heavy thrust, which breaks it, or the red sweep
+	guardPunish = { { 3 }, { 6 } },
+
 	-- The clips move only the upper body, so its run or idle moves the legs. The first three are the player's swings. The reach is short, because the server sees players slightly in the past; the
 	-- lunge is what stops them walking away.
 	attacks = {
@@ -73,6 +112,7 @@ local Swordsman: Types.EnemyDefinition = {
 			hit = { range = 7, halfAngle = 30, maxHeight = 4 },
 			lunge = 10,
 			flinchable = false,
+			breaksGuard = true, -- blocked, it breaks the guard; a parry or a roll still answers it
 		},
 		-- From here on: the variation of issue #154, used through variedCombos. Each has a clip of its own, whose hit is at
 		-- about its windUp, so it plays at normal speed.

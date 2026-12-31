@@ -20,6 +20,10 @@ return {
 	halfAngle = 90, -- each side of the facing; a hit from farther round goes through
 	parryStagger = 1.2, -- a parried enemy stands helpless this long
 
+	-- A player whose blow an enemy parries is helpless this long; the attribute, on the player, is when it began, in
+	-- Workspace:GetServerTimeNow() time
+	enemyParry = { stagger = 0.8, attribute = "ParriedAt" },
+
 	-- The guard meter, so that a guard cannot be held forever; see GuardMeter
 	meter = {
 		max = 100,

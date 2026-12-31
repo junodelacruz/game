@@ -53,4 +53,27 @@ return {
 		expect(without.swing.counter, nil)
 		expect(definition.swing.counter.attack, 1)
 	end,
+	["definitionFor: footwork, guard and guard breaking have their switches (issues #164 and #165)"] = function()
+		local definition = {
+			combos = { { 1 } },
+			attacks = { { breaksGuard = true }, { kind = "unblockable" } },
+			footwork = {},
+			guard = {},
+			guardPunish = { { 1 }, { 2 } },
+		}
+		expect(AttackKinds.definitionFor(definition, switches(true, true, true)).guardPunish[2][1], 2)
+		local off: any = AttackKinds.definitionFor(definition, {
+			variedAttacks = false,
+			comboAttacks = true,
+			counterAttacks = true,
+			footwork = false,
+			enemyGuard = false,
+			guardBreaks = false,
+		})
+		expect(off.footwork, nil)
+		expect(off.guard, nil)
+		expect(#off.guardPunish, 1)
+		expect(off.attacks[1].breaksGuard, nil)
+		expect(definition.attacks[1].breaksGuard, true)
+	end,
 }

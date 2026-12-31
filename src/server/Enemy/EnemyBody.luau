@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimationConfig = require(ReplicatedStorage.Shared.Config.Animation)
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
+local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
 local ClipSpeed = require(ReplicatedStorage.Shared.Enemy.ClipSpeed)
@@ -27,6 +28,9 @@ export type Body = {
 	run: AnimationTrack,
 	flinch: AnimationTrack?,
 	runSpeed: number,
+	speed: number, -- its full walking speed
+	guard: { [string]: AnimationTrack }, -- the guard clips, by their name in Config/Guard
+	guarding: boolean, -- the guard is shown up
 }
 
 local function findHand(model: Model): SwordBuilder.Grip?
@@ -119,12 +123,23 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 		run = load(animator, clips.run, Enum.AnimationPriority.Movement, true),
 		flinch = if clips.flinch then load(animator, clips.flinch, attackPriority, false) else nil,
 		runSpeed = ClipSpeed.run(definition.speed, humanoid.HipHeight, AnimationConfig.swordMove),
+		speed = definition.speed,
+		guard = {},
+		guarding = false,
 	}
+	-- The player's clips: the rig is the same
+	local guardClips = GuardConfig.clips
+	for _, name in { "raise", "hold", "parry", "block", "broken" } do
+		local priority = if name == "hold" then guardClips.holdPriority else guardClips.overPriority
+		local id = (guardClips :: any)[name]
+		body.guard[name] = load(animator, id, (Enum.AnimationPriority :: any)[priority], name == "hold")
+	end
 	body.idle:Play(0)
 	return body
 end
 
 function EnemyBody.walkTo(body: Body, goal: Vector3, now: number)
+	body.humanoid.WalkSpeed = body.speed
 	body.turn.Enabled = false
 	body.humanoid.AutoRotate = true
 	EnemyMover.goTo(body.mover, goal, now)
@@ -140,10 +155,49 @@ end
 
 -- Walks to a goal while facing a flat direction, one long: the run-up of a swing
 function EnemyBody.advance(body: Body, goal: Vector3, x: number, z: number, now: number)
+	body.humanoid.WalkSpeed = body.speed
 	EnemyMover.goTo(body.mover, goal, now)
 	body.humanoid.AutoRotate = false
 	body.turn.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(x, 0, z))
 	body.turn.Enabled = true
+end
+
+-- Strafes a flat way, at most one long, at a share of its speed while it faces x, z. False if something is in the way.
+function EnemyBody.circle(body: Body, way: Vector3, share: number, x: number, z: number): boolean
+	body.humanoid.WalkSpeed = body.speed * share
+	body.humanoid.AutoRotate = false
+	body.turn.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(x, 0, z))
+	body.turn.Enabled = true
+	return EnemyMover.step(body.mover, way, Config.circleStep)
+end
+
+-- Shows the guard going up or down
+function EnemyBody.setGuard(body: Body, up: boolean)
+	if body.guarding == up then
+		return
+	end
+	body.guarding = up
+	local clips = GuardConfig.clips
+	if up then
+		-- The loop is under the raise from the start, so there is no gap when the raise runs out
+		body.guard.hold:Play(clips.fadeInTime)
+		body.guard.raise:Play(clips.fadeInTime)
+	else
+		body.guard.raise:Stop(clips.fadeOutTime)
+		body.guard.hold:Stop(clips.fadeOutTime)
+	end
+end
+
+-- The clip of a blocked or parried blow, or of the guard breaking, stretched over breakStagger
+function EnemyBody.playGuard(body: Body, outcome: string, breakStagger: number)
+	local fade = GuardConfig.clips.fadeInTime
+	body.guard.raise:Stop(fade)
+	if outcome == "break" then
+		EnemyBody.setGuard(body, false)
+		body.guard.broken:Play(fade, 1, GuardConfig.meter.breakStagger / breakStagger)
+	else
+		body.guard[outcome]:Play(fade)
+	end
 end
 
 -- Runs or idles by how fast it really moves, so it does not run on the spot. lungeSpeed is for a lunge, which moves

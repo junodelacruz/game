@@ -19,6 +19,8 @@ four touch the world.
 - `EnemySwing`: which attack, when it starts, hits and ends, where it aims and how far it lunges. Its arc is the
   attack's `HitShape`.
 - `PathRules`: when a new path is needed. `Route`: following it, and distances along the ground.
+- `Footwork`: how it circles, backs off and picks its moment. `EnemyGuard`: its guard and the guard meter.
+- `EnemyMoveView` (client): plays the movement clips by the way each enemy moves.
 - `ClipSpeed` (shared): how fast the run and attack clips play, and where in its clip a swing is at any moment.
 - `EnemyRegistry` and `EnemyValidator` (shared): the list of types, and the check that their data makes sense.
 - `EnemyMover`: walks to a goal, straight or with `PathfindingService`.
@@ -172,6 +174,49 @@ A hit stops the enemy for `flinch.duration` and cancels a light swing whose aim 
 one and its recovery, a follow-up, a counter and the time after its swing ([the opening](#the-opening-after-an-attack))
 cannot be flinched. After a flinch ends, no other starts for `flinch.immunity`, so a combo cannot
 hold it still. Damage always applies.
+
+### Footwork
+While it fights, an enemy with `footwork` in its type's file does not walk straight in (issue #164). **Set `footwork`
+in `Config/Enemy` to false for the old behaviour.** The rules are in `Footwork`.
+
+- Within `engageRange` (14 studs) and with a clear view it circles its target at `radius` (8), facing them, at half its
+  speed. It changes direction every 1 to 2.5 s, and at once at a wall or a ledge. The way it moves turns gradually
+  (`acceleration`). Farther away it runs after them as before.
+- After its own swing it backs off to `retreatRadius` (11) for 0.7 s.
+- Once its pause is over it waits for an opening, at most `patience` (0.4 to 1.8 s), then goes in anyway, so a fight
+  cannot stall. Openings, from what the server sees:
+
+| Opening | When |
+| --- | --- |
+| Recovery | the target swung 0.3 to 0.9 s ago |
+| Roll | the target's roll began 0.3 to 1 s ago: it is ending, and the next is not ready |
+| Held guard | up for `heldGuard` (0.6 s) or longer; it answers with `guardPunish` (heavy thrust or red sweep) |
+| Stagger | the target is staggered |
+
+- A counter, and the answer to its own block or parry, do not wait.
+- Every client plays the enemy's run with the sword movement graph (forward, back, strafes; issue #78), from the way
+  the body moves against the way it faces. Nothing is sent for it.
+
+### Its guard
+An enemy with `guard` in its type's file blocks and parries (issue #165). **Set `enemyGuard` in `Config/Enemy` to false
+for none.** The rules are in `EnemyGuard`; only the server decides.
+
+- When its target begins a swing within 11 studs, in front of it, it parries 12% and blocks 38% of the time. The guard
+  is up 0.12 s later for 0.9 s, then cannot go up for 1.2 s. It stands still behind it.
+- It cannot guard while it swings, for 0.4 s after its swing's recovery (the player's turn), when it owes a counter, or
+  from behind: a blow from more than 70 degrees off its facing goes through.
+- A block takes no health and costs the meter 1.5 per point of damage. Its answer comes as soon as the guard is down.
+- A parry (only the first blow, within 0.2 s of the guard going up) staggers the player for 0.8 s
+  ([guard.md](guard.md#parried-by-an-enemy)) and the counter swing follows, which lands while they reel.
+- Meter 100, refilling 20 per second from 2 s after a block. Emptied (the fourth blocked combo hit, or a block and a
+  charged slash), the guard breaks: that blow is still stopped, it stands helpless 1.5 s and cannot guard for 5 s.
+- Clients show the player's guard clips on it, and the flash and sound of a blocked or parried blow. A thin bar under
+  its health bar shows the meter while it is not full (`EnemyGuardMeter` on the model, 0 to 1).
+
+### Breaking the player's guard
+The heavy thrust has `breaksGuard`: **blocked, it empties the player's [guard meter](guard.md#guard-break)**. A parry or
+a roll answers it. An amber cross on the sword tip warns of it. `guardPunish` also lists the red sweep, which goes
+through any guard. **Set `guardBreaks` in `Config/Enemy` to false** to make the thrust an ordinary attack.
 
 ### Health
 The state holds the health. The body shows it as a [damage target](attack.md#damage-targets), and its Humanoid stays at

@@ -73,6 +73,8 @@ return {
 			-- turn: degrees the cross is turned; the shape differs too, for those who cannot tell the colours apart
 			unblockable = { color = Color3.fromRGB(255, 45, 35), turn = 45 }, -- dodge it
 			undodgeable = { color = Color3.fromRGB(50, 140, 255), turn = 0 }, -- block or parry it
+			-- Not a kind: an attack that breaks a held guard (issue #165). Parry it or roll
+			breaksGuard = { color = Color3.fromRGB(255, 180, 30), turn = 22.5 },
 		},
 		-- Kept small and dim: much bigger or brighter covers the enemy (Studio playtest of issue #154)
 		arm = { length = 0.7, width = 0.16 },

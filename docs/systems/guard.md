@@ -51,6 +51,14 @@ Empty, the guard breaks: the blow that emptied it is still blocked, then the cha
 and the combo starts over. The character cannot guard until `breakCooldown` (3 s) after the break. A bar above the
 dash label shows the meter while it is not full, red while broken.
 
+Blocking an enemy's guard breaking attack (the heavy thrust, amber warning) breaks it at once, whatever the meter
+holds; see [enemy.md](enemy.md#breaking-the-players-guard).
+
+### Parried by an enemy
+An enemy can [parry](enemy.md#its-guard) the player. Their swing under way does not land, their guard comes down and they
+are staggered for `enemyParry.stagger` (0.8 s), with the guard break's clip and rules. The server sets the player
+attribute `ParriedAt`. The guard meter is not touched.
+
 ### Late presses
 Guard presses use the same wait as [dodges](dodge.md#late-presses): the client sends the time of the press, the server
 counts it from then, never more than `lateWait` before it arrived, and judges each hit after the player's ping plus
@@ -94,7 +102,7 @@ In `ReplicatedStorage.GuardRemotes`, created by the server.
 | Remote | Direction | Payload | Server checks |
 | ------ | --------- | ------- | ------------- |
 | `Guard` | client to server | raised (boolean), time of the press or release, whether it is a new press | finite time, clamped to the last `lateWait`; to raise: combat mode, alive, sword in hand, not rolling; mid-swing it waits |
-| `GuardResult` | server to all | defender, attacker's root part, `"block"`, `"parry"` or `"broken"` (no attacker) | none |
+| `GuardResult` | server to all | defender (a player's or an enemy's character), attacker's root part, `"block"`, `"parry"` or `"broken"` (no attacker) | none |
 
 The meter reaches its owner as the player attributes `GuardMeter` and `GuardBrokenAt` (server clock).
 

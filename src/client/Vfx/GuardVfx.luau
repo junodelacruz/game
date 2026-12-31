@@ -27,7 +27,10 @@ local function show(defender: Model?, attacker: BasePart?, outcome: string)
 	AttackSound.hit(root, feedback.sound)
 	-- The attacker may not have streamed in; the flash needs a side to come from
 	HitView.play(root, attacker or root, feedback.effect)
-	if feedback.shake and defender == Players.LocalPlayer.Character then
+	-- The local player's camera, when their guard met a blow, and when an enemy's guard parried or broke under theirs
+	local character = Players.LocalPlayer.Character
+	local mine = defender == character or (outcome ~= "block" and attacker ~= nil and attacker.Parent == character)
+	if feedback.shake and mine then
 		CameraShake.play(feedback.shake)
 	end
 	if defended and defender == Players.LocalPlayer.Character then

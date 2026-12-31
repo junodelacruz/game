@@ -65,7 +65,84 @@ local KIND: Rule = {
 }
 local OPTIONAL_POSITIVE: Rule = { check = POSITIVE.check, expected = POSITIVE.expected, optional = true }
 
+-- An optional table of these numbers, each 0 or more, and of these pairs, such as { min, max }, the first not larger
+local function numbers(names: { string }, pairs_: { [string]: { string } }): Rule
+	local expected = table.clone(names)
+	for name in pairs_ do
+		table.insert(expected, name)
+	end
+	table.sort(expected)
+	return {
+		check = function(value)
+			if type(value) ~= "table" then
+				return false
+			end
+			local fields = value :: { [string]: any }
+			for _, name in names do
+				if not NOT_NEGATIVE.check(fields[name]) then
+					return false
+				end
+			end
+			for name, ends in pairs_ do
+				local range = fields[name]
+				if type(range) ~= "table" then
+					return false
+				end
+				local low, high = range[ends[1]], range[ends[2]]
+				if not NOT_NEGATIVE.check(low) or not NOT_NEGATIVE.check(high) or low > high then
+					return false
+				end
+			end
+			for key in fields do
+				if not table.find(expected, key) then
+					return false
+				end
+			end
+			return true
+		end,
+		expected = `numbers, 0 or more: {table.concat(expected, ", ")}`,
+		optional = true,
+	}
+end
+
+local FOOTWORK = numbers({
+	"engageRange",
+	"radius",
+	"band",
+	"retreatRadius",
+	"retreatTime",
+	"speed",
+	"acceleration",
+	"heldGuard",
+}, {
+	switch = { "min", "max" },
+	patience = { "min", "max" },
+	whiff = { "from", "to" },
+	afterRoll = { "from", "to" },
+})
+
+local GUARD = numbers({
+	"parryChance",
+	"blockChance",
+	"reaction",
+	"holdTime",
+	"cooldown",
+	"parryWindow",
+	"halfAngle",
+	"range",
+	"restAfterSwing",
+	"max",
+	"blockCost",
+	"regen",
+	"regenDelay",
+	"breakStagger",
+	"breakCooldown",
+}, {})
+
+local OPTIONAL_BOOLEAN: Rule = { check = BOOLEAN.check, expected = BOOLEAN.expected, optional = true }
+
 local ATTACK: Shape = {
+	breaksGuard = OPTIONAL_BOOLEAN,
 	kind = KIND,
 	slash = OPTIONAL_TEXT,
 	holdMax = OPTIONAL_NOT_NEGATIVE,
@@ -124,6 +201,9 @@ local COUNTER: Rule = {
 }
 
 local DEFINITION: Shape = {
+	footwork = FOOTWORK,
+	guard = GUARD,
+	guardPunish = OPTIONAL_COMBOS,
 	variedCombos = OPTIONAL_COMBOS,
 	id = TEXT,
 	maxHealth = POSITIVE,
@@ -249,7 +329,7 @@ local function checkLimits(definition: { [any]: any }, where: string, errors: { 
 	if type(definition.attacks) ~= "table" then
 		return
 	end
-	for _, field in { "combos", "variedCombos" } do
+	for _, field in { "combos", "variedCombos", "guardPunish" } do
 		local combos = definition[field]
 		if COMBOS.check(combos) and #definition.attacks > 0 then
 			for index, combo in combos do
