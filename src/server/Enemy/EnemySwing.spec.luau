@@ -72,6 +72,11 @@ return {
 		assert(landed.landed and not swing.landed, "expected a new, landed swing")
 		assert(EnemySwing.update(landed, 10.9, nil, nil, ATTACK, RULES) == landed, "landed twice")
 	end,
+	["advances: runs after the target until the lunge begins, the hold included"] = function()
+		local swing = swinging()
+		assert(EnemySwing.advances(swing, 10.49, ATTACK, RULES), "expected to run")
+		assert(not EnemySwing.advances(swing, 10.51, ATTACK, RULES), "expected to lunge")
+	end,
 	["lungeShare: from none to all over the lunge time before the hit"] = function()
 		local swing = swinging()
 		assert(near(EnemySwing.lungeShare(swing, 10.5, ATTACK, RULES), 0), "too early")

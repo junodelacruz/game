@@ -95,6 +95,11 @@ function EnemySwing.update(swing: Swing, now: number, dx: number?, dz: number?, 
 	return table.freeze(updated)
 end
 
+-- Until its lunge begins it runs after its target, so that backing away does not get out of reach
+function EnemySwing.advances(swing: Swing, now: number, attack: Attack, rules: Rules): boolean
+	return now < EnemySwing.hitAt(swing, attack) - rules.lungeTime
+end
+
 -- How much of the lunge is done, 0 to 1, eased
 function EnemySwing.lungeShare(swing: Swing, now: number, attack: Attack, rules: Rules): number
 	local from = EnemySwing.hitAt(swing, attack) - rules.lungeTime

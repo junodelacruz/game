@@ -148,10 +148,20 @@ function EnemyBody.standFacing(body: Body, x: number, z: number)
 	body.turn.Enabled = true
 end
 
--- Runs or idles by how fast it really moves, so it does not run on the spot
-function EnemyBody.updateRun(body: Body)
+-- Walks to a goal while facing a flat direction, one long: the run-up of a swing
+function EnemyBody.advance(body: Body, goal: Vector3, x: number, z: number, now: number)
+	EnemyMover.goTo(body.mover, goal, now)
+	body.humanoid.AutoRotate = false
+	body.turn.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(x, 0, z))
+	body.turn.Enabled = true
+end
+
+-- Runs or idles by how fast it really moves, so it does not run on the spot. lungeSpeed is for a lunge, which moves
+-- the body without giving it a velocity.
+function EnemyBody.updateRun(body: Body, lungeSpeed: number?)
 	local velocity = body.root.AssemblyLinearVelocity
-	local moving = Vector2.new(velocity.X, velocity.Z).Magnitude > Config.clips.movingSpeed
+	local speed = math.max(Vector2.new(velocity.X, velocity.Z).Magnitude, lungeSpeed or 0)
+	local moving = speed > Config.clips.movingSpeed
 	if moving and not body.run.IsPlaying then
 		body.run:Play(Config.clips.fadeTime, 1, body.runSpeed)
 	elseif not moving and body.run.IsPlaying then

@@ -152,8 +152,14 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	end
 end
 
--- Carries the current swing on: its clip's speed, and the lunge
-local function swingOn(enemy: Enemy, body: EnemyBody.Body, swing: EnemySwing.Swing, target: LivingPlayer?, now: number)
+-- Carries the current swing on: its clip's speed, then the run-up or the lunge. Returns how far it lunged.
+local function swingOn(
+	enemy: Enemy,
+	body: EnemyBody.Body,
+	swing: EnemySwing.Swing,
+	target: LivingPlayer?,
+	now: number
+): number
 	local definition = enemy.definition
 	local attack = definition.attacks[swing.attack]
 	EnemyBody.setSwingSpeed(
@@ -161,14 +167,23 @@ local function swingOn(enemy: Enemy, body: EnemyBody.Body, swing: EnemySwing.Swi
 		ClipSpeed.swing(now - swing.startedAt, attack.windUp, swing.hold, definition.swing.strikeTime, attack.hitTime)
 	)
 
+	local offset = if target then target.root.Position - body.root.Position else nil
+	local runUp = EnemySwing.advances(swing, now, attack, definition.swing)
+	local flat = if offset then Vector2.new(offset.X, offset.Z).Magnitude else 0
+	if runUp and target and flat > definition.swing.stopDistance then
+		EnemyBody.advance(body, target.root.Position, swing.aimX, swing.aimZ, now)
+	else
+		EnemyBody.standFacing(body, swing.aimX, swing.aimZ)
+	end
+
 	local share = EnemySwing.lungeShare(swing, now, attack, definition.swing)
 	local step = attack.lunge * (share - enemy.lunged)
 	enemy.lunged = share
-	if target then
-		local offset = target.root.Position - body.root.Position
+	if offset then
 		step = EnemySwing.lungeStep(swing, step, offset.X, offset.Z, definition.swing)
 	end
 	EnemyBody.slide(body, Vector3.new(swing.aimX, 0, swing.aimZ) * step)
+	return step
 end
 
 local function hideBody(enemy: Enemy)
@@ -234,7 +249,14 @@ local function updateDefeated(enemy: Enemy, now: number)
 	spawnBody(enemy)
 end
 
-local function act(enemy: Enemy, body: EnemyBody.Body, view: EnemyState.View, living: { LivingPlayer })
+local function act(
+	enemy: Enemy,
+	body: EnemyBody.Body,
+	view: EnemyState.View,
+	living: { LivingPlayer },
+	deltaTime: number
+)
+	local lungeSpeed: number? = nil
 	local state = enemy.state
 	local action = EnemyState.action(state, view, enemy.definition)
 	local target = findPlayer(state.target, living)
@@ -243,8 +265,7 @@ local function act(enemy: Enemy, body: EnemyBody.Body, view: EnemyState.View, li
 	elseif action == "home" then
 		EnemyBody.walkTo(body, enemy.homeRoot, view.now)
 	elseif action == "swing" and state.swing then
-		EnemyBody.standFacing(body, state.swing.aimX, state.swing.aimZ)
-		swingOn(enemy, body, state.swing, target, view.now)
+		lungeSpeed = swingOn(enemy, body, state.swing, target, view.now) / deltaTime
 	elseif action == "face" and target then
 		local offset = target.root.Position - body.root.Position
 		local x, z = AimMath.horizontal(offset.X, offset.Z)
@@ -253,10 +274,10 @@ local function act(enemy: Enemy, body: EnemyBody.Body, view: EnemyState.View, li
 		local x, z = AimMath.horizontal(enemy.home.LookVector.X, enemy.home.LookVector.Z)
 		EnemyBody.standFacing(body, x or view.facingX, z or view.facingZ)
 	end
-	EnemyBody.updateRun(body)
+	EnemyBody.updateRun(body, lungeSpeed)
 end
 
-local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number)
+local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, deltaTime: number)
 	if enemy.state.mode == "defeated" then
 		updateDefeated(enemy, now)
 		return
@@ -286,7 +307,7 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number)
 		EnemyBody.teleport(body, enemy.home)
 		return -- the view is from where it was
 	end
-	act(enemy, body, view, living)
+	act(enemy, body, view, living, deltaTime)
 end
 
 local function findDefinition(model: Model): EnemyTypes.EnemyDefinition?
@@ -368,7 +389,7 @@ function EnemyService.start()
 			-- A swing turns, lunges and hits every frame; the rest can wait
 			if due or enemy.state.swing then
 				living = living or findLivingPlayers()
-				updateEnemy(enemy, living :: { LivingPlayer }, os.clock())
+				updateEnemy(enemy, living :: { LivingPlayer }, os.clock(), deltaTime)
 			end
 		end
 	end)

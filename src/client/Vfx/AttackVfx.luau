@@ -18,15 +18,21 @@ local TargetWatch = require(script.Parent.Parent.Attack.TargetWatch)
 local AttackSound = require(script.Parent.AttackSound)
 local DustVfx = require(script.Parent.DustVfx)
 local GlintView = require(script.Parent.GlintView)
+local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local HitShape = require(script.Parent.HitShape)
 local HitView = require(script.Parent.HitView)
 local SlashView = require(script.Parent.SlashView)
 
 local AttackVfx = {}
 
-local attackOf: { [string]: number } = {} -- the combo step of each clip
+local attackOf: { [string]: number } = {} -- the combo step of each clip, enemies' own clips included
 for attack, hit in AttackConfig.combo.hits do
 	attackOf[hit.clip] = attack
+end
+for _, definition in EnemyRegistry.definitions do
+	for _, attack in definition.attacks do
+		attackOf[attack.clip] = attack.effect
+	end
 end
 
 -- The latest swing of each player's character. A hit is matched to one of them, because the server does not say who made

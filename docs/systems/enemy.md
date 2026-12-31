@@ -29,7 +29,7 @@ Everything is decided on the server. The rules are pure modules with tests; the 
 | ---- | ------------ | --------- |
 | `idle` | Stands at home | It notices a player: `chase` |
 | `chase` | Goes to its target and faces it within `startDistance` | Close enough, rested and no wall between: `swing`. No target: `return` |
-| `swing` | Turns after its target, then lunges (see [Swings](#swings)) | After the attack's `recovery`: `chase` or `return` |
+| `swing` | Runs after its target and turns to it, then lunges (see [Swings](#swings)) | After the attack's `recovery`: `chase` or `return` |
 | `flinch` | Stands, facing its target | After `flinch.duration`: `chase`, `return` or, if unaware at home, `idle` |
 | `return` | Walks home, ignores players and takes no damage | At home, or after `returnTimeout`, when it teleports there: `idle` at full health |
 | `defeated` | Falls apart, and disappears after `defeatedVisibleTime` | After `respawnDelay`: a new body at home, `idle` |
@@ -47,7 +47,8 @@ Everything is decided on the server. The rules are pure modules with tests; the 
 The shared numbers are `swing` in the type's file, and each attack's are in `attacks`.
 
 1. It picks one of the attacks at random.
-2. It raises the sword during `windUp`, then holds it for a random time up to `holdMax`.
+2. It raises the sword during `windUp`, then holds it for a random time up to `holdMax`. Meanwhile it runs after its
+   target, down to `stopDistance`, so backing away does not get out of reach.
 3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward in the last
    `lungeTime`. The lunge stops `stopDistance` short of the target, at walls and at ledges.
 4. The clip goes on `strikeTime` before the hit. The hit reaches every player in the arc, from where they are then.

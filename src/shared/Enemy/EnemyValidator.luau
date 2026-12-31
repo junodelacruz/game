@@ -55,6 +55,7 @@ local OPTIONAL_ASSET: Rule = { check = ASSET.check, expected = ASSET.expected, o
 
 local ATTACK: Shape = {
 	clip = ASSET,
+	effect = POSITIVE,
 	hitTime = POSITIVE,
 	windUp = POSITIVE,
 	recovery = NOT_NEGATIVE,

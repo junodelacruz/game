@@ -22,6 +22,7 @@ local function valid(): { [string]: any }
 		attacks = {
 			{
 				clip = "rbxassetid://3",
+				effect = 1,
 				hitTime = 0.3,
 				windUp = 0.6,
 				recovery = 0.5,
