@@ -1,6 +1,7 @@
 --!strict
--- The sounds of the sword attacks, one swing and one hit for each attack of the combo. Distances in studs, times in
--- seconds. Style: docs/sound-style.md. The files are built by assets/sounds/attack/build_attack_sounds.py.
+-- The sounds of the sword attacks, one swing and one hit for each attack of the combo, and of the dodge roll. Distances in studs, times in
+-- seconds. Style: docs/sound-style.md. The files are built by assets/sounds/attack/build_attack_sounds.py, and
+-- the roll's by assets/sounds/dodge/build_dodge_sounds.py.
 
 return {
 	-- An empty id is silent
@@ -21,6 +22,12 @@ return {
 			"rbxassetid://126938301783271",
 		},
 		volume = 0.8,
+	},
+
+	-- One sound for the whole roll, timed to its clip
+	rolls = {
+		assets = { "" },
+		volume = 0.4,
 	},
 
 	fullVolumeDistance = 15, -- from the camera; it follows the character from about this far

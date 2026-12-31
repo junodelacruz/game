@@ -38,6 +38,7 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
   [combat-mode.md](combat-mode.md#facing-with-the-sword-drawn)). WASD is ignored during a swing,
   but moving cuts short the return to the idle: from `chainAt`, or the finisher's `recoverAt`. The combo goes on as
   before.
+- A [dodge roll](dodge.md) cuts off an attack at any point, and the combo starts again.
 - The combo's timing, damage and steps forward are in `combo` in the config. The next attack can start at `chainAt`.
   A click before that is kept, one at most. The chain restarts `resetDelay` after a swing ends. The finisher cannot
   be cut short, and clicks during it are ignored.
