@@ -14,6 +14,7 @@ local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClien
 local CombatFacing = require(script.Parent.Parent.Movement.CombatFacing)
 local CombatMovement = require(script.Parent.Parent.Movement.CombatMovement)
 local Typing = require(script.Parent.Parent.UI.Typing)
+local DodgeAnimation = require(script.Parent.DodgeAnimation)
 local DodgeLogic = require(script.Parent.DodgeLogic)
 
 local DodgeInput = {}
@@ -60,6 +61,7 @@ local function roll(remote: RemoteEvent)
 	AttackInput.setBlocked(true)
 	CombatFacing.setSuspended(true)
 	CombatMovement.setRoll(direction)
+	DodgeAnimation.play(humanoid.Parent :: Model)
 	root.CFrame = CFrame.lookAlong(root.Position, direction)
 	-- The Humanoid moves it, so walls, enemies and slopes work as they do when running
 	local walkSpeed = humanoid.WalkSpeed
@@ -67,6 +69,10 @@ local function roll(remote: RemoteEvent)
 	local function finish()
 		RunService:UnbindFromRenderStep(STEP)
 		rolling = false
+		-- The clip ends by itself; only a roll cut off early needs stopping
+		if os.clock() - now < Config.duration then
+			DodgeAnimation.stop()
+		end
 		humanoid.WalkSpeed = walkSpeed
 		CombatMovement.setRoll(nil)
 		CombatFacing.setSuspended(false)
@@ -85,6 +91,7 @@ end
 
 -- Waits for the server's remote, so start it last
 function DodgeInput.start()
+	DodgeAnimation.start()
 	local folder = ReplicatedStorage:WaitForChild(Config.remotes.folder)
 	local remote = folder:WaitForChild(Config.remotes.dodge) :: RemoteEvent
 
