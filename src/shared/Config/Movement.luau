@@ -33,6 +33,7 @@ return {
 	},
 
 	rayLength = 1000, -- how far a click reaches from the camera
+	maxSlope = 60, -- degrees from flat; a click on anything steeper, such as a wall, is ignored
 
 	-- Pathfinding agent. Used when there is no clear straight line.
 	agentRadius = 2,
