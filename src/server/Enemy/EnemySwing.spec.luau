@@ -39,6 +39,13 @@ local function swinging(): EnemySwing.Swing
 end
 
 return {
+	["start: with a lead the swing, and so its hit, starts later"] = function()
+		local rules = table.clone(RULES) :: any
+		rules.lead = 0.1
+		local swing = EnemySwing.start(SINGLES, 0, -5, 1, 0, 10, rules, rolls(0, 0))
+		assert(near(swing.startedAt, 10.1), "not announced ahead")
+		assert(near(EnemySwing.hitAt(swing, ATTACK), 10.7), "the wind-up must stay whole")
+	end,
 	["isClose: up to and including the start distance, measured flat"] = function()
 		assert(EnemySwing.isClose(0, 0, 6, 4, RULES), "at the distance")
 		assert(not EnemySwing.isClose(0, 0, 6.01, 4, RULES), "past the distance")

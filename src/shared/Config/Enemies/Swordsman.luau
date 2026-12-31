@@ -25,6 +25,9 @@ local Swordsman: Types.EnemyDefinition = {
 		-- One frame more than from the clips' SlashStart to their hit, so the held pose stays short of the marker
 		strikeTime = 4 / 30,
 		stopDistance = 4,
+		-- A swing is announced this long before it starts, so that a client hearing of it late still shows all of its
+		-- wind-up, not a compressed one
+		lead = 0.1,
 		-- A swing that follows another in a combo: it starts link after the last hit, so hits come 0.35 to 0.4 s apart
 		followUp = { link = 0.05, windUp = 0.3, holdMax = 0.05, lunge = 5 },
 	},
@@ -68,8 +71,8 @@ local Swordsman: Types.EnemyDefinition = {
 	},
 
 	-- What it does when it attacks: one of these is picked at random, each a list of attacks in order. Listing one twice
-	-- makes it twice as likely. The heavy thrust only comes alone, so its long wind-up stays its warning.
-	combos = { { 1 }, { 2 }, { 3 }, { 3 }, { 1, 2 }, { 2, 1 }, { 1, 2, 1 } },
+	-- makes it twice as likely. Single swings only: follow-ups made it feel faster than it should (issue #141).
+	combos = { { 1 }, { 2 }, { 3 } },
 
 	flinch = { duration = 0.3, immunity = 2 },
 

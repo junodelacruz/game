@@ -94,6 +94,14 @@ return {
 			"nothing follows the finisher"
 		)
 	end,
+	-- The #114 retune shortened these and the game felt wrong; change them only on purpose (issue #141)
+	["config: the combo keeps its timing"] = function()
+		local hits = AttackConfig.combo.hits
+		for step, frame in { 16, 16, 17 } do
+			assert(math.abs((hits[step].chainAt :: number) - frame / 30) < 1e-9, `attack {step} chains at another time`)
+		end
+		assert(math.abs((hits[4] :: any).recoverAt - 21 / 30) < 1e-9, "the finisher recovers at another time")
+	end,
 	["config: every attack lands before the next can start"] = function()
 		local hits = AttackConfig.combo.hits
 		for step, hit in hits do
