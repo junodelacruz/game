@@ -10,6 +10,7 @@ local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
 local AttackState = require(script.Parent.AttackState)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
+local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local DummyService = require(script.Parent.DummyService)
 local HitShape = require(script.Parent.HitShape)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
@@ -59,7 +60,10 @@ local function onAttack(player: Player, step: unknown)
 		return
 	end
 	local inCombat = player:GetAttribute(CombatModeConfig.combatAttribute) == true
-	local ready = inCombat and findRoot(player) ~= nil and SwordService.isReady(player)
+	local ready = inCombat
+		and findRoot(player) ~= nil
+		and SwordService.isReady(player)
+		and not DodgeService.isRolling(player)
 	local state = AttackState.request(previous, ready, step, os.clock(), allows)
 	if state == previous then
 		return
@@ -81,6 +85,13 @@ local function onAttack(player: Player, step: unknown)
 			hit(player, root, attack.damage)
 		end
 	end)
+end
+
+local function cancel(player: Player)
+	local state = states[player]
+	if state then
+		states[player] = AttackState.cancel(state)
+	end
 end
 
 local function onPlayerAdded(player: Player)
@@ -108,6 +119,7 @@ end
 function AttackService.start()
 	DummyService.start()
 	createRemotes()
+	DodgeService.onDodge(cancel)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil

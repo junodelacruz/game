@@ -24,6 +24,9 @@ local player = Players.LocalPlayer
 local combo: AttackLogic.State = { buffered = false }
 local endSwing: ((fadeTime: number?) -> ())? = nil
 local recovered = false -- moving cut the last swing short
+local blocked = false -- by a roll
+local queued = false -- a click made while blocked
+local attackRemote: RemoteEvent? = nil
 
 -- How much of a step fits before a wall or a dummy
 local function clearDistance(character: Model, root: BasePart, direction: Vector3, distance: number): number
@@ -134,6 +137,24 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 	remote:FireServer(step)
 end
 
+-- Stops the swing under way, and the combo starts again
+function AttackInput.cancel()
+	if endSwing then
+		endSwing()
+	end
+	combo = { buffered = false }
+	recovered = false
+end
+
+-- No attack starts while blocked. One click is kept and attacks when that ends.
+function AttackInput.setBlocked(value: boolean)
+	blocked = value
+	if not value and queued and attackRemote then
+		queued = false
+		attack(attackRemote, true)
+	end
+end
+
 -- Waits for the server's remote, so start it last
 function AttackInput.start()
 	AttackAnimation.start()
@@ -150,8 +171,13 @@ function AttackInput.start()
 	binding.Parent = action
 	context.Parent = ReplicatedStorage
 
+	attackRemote = remote
 	action.Pressed:Connect(function()
-		attack(remote, true)
+		if blocked then
+			queued = true
+		else
+			attack(remote, true)
+		end
 	end)
 end
 

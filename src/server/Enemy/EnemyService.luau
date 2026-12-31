@@ -13,6 +13,7 @@ local DamageableConfig = require(ReplicatedStorage.Shared.Config.Damageable)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
+local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
@@ -244,7 +245,8 @@ function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number)
 	apply(enemy, state)
 	for _, id in hits do
 		local player = findPlayer(id, living)
-		if player then
+		local target = player and Players:GetPlayerByUserId(id)
+		if player and not (target and DodgeService.isInvulnerable(target)) then
 			player.humanoid.Health = math.max(0, player.humanoid.Health - enemy.definition.attack.damage)
 		end
 	end
