@@ -1,6 +1,6 @@
 --!strict
 -- The start and stop of a clicked run: plays their clips and slows the character during them. Only outside combat
--- with the sword sheathed. TransitionLogic decides. Roblox shows the clips to other players, so there is no remote.
+-- but with the sword sheathed or drawn, which have their own clips. TransitionLogic decides. Roblox shows the clips to other players, so there is no remote.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,15 +30,21 @@ local function watchCharacter(character: Model)
 		character.AncestryChanged:Wait()
 	end
 
-	local function load(id: string): AnimationTrack
+	local function load(id: string, priority: string): AnimationTrack
 		local animation = Instance.new("Animation")
 		animation.AnimationId = id
 		local loaded = animator:LoadAnimation(animation)
-		loaded.Priority = (Enum.AnimationPriority :: any)[CLIPS.priority]
+		loaded.Priority = (Enum.AnimationPriority :: any)[priority]
 		loaded.Looped = false
 		return loaded
 	end
-	local start, stop = load(CLIPS.start), load(CLIPS.stop)
+	local sheathedClips = { start = load(CLIPS.start, CLIPS.priority), stop = load(CLIPS.stop, CLIPS.priority) }
+	local drawnClips = {
+		start = load(CLIPS.startDrawn, CLIPS.drawnPriority),
+		stop = load(CLIPS.stopDrawn, CLIPS.drawnPriority),
+	}
+	local clips = sheathedClips
+	local wasDrawn = false
 
 	local state = TransitionLogic.initial
 	local normalSpeed: number? = nil -- the WalkSpeed to go back to, while this has lowered it
@@ -63,9 +69,12 @@ local function watchCharacter(character: Model)
 	local function step()
 		local remaining, held = ClickToMove.getWalk()
 		local velocity = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+		local drawn = character:GetAttribute(SwordConfig.drawnAttribute) == true
+		local swapped = drawn ~= wasDrawn
+		wasDrawn = drawn
 		local nextState, share, event = TransitionLogic.step(state, {
 			allowed = not CombatModeClient.isInCombat()
-				and character:GetAttribute(SwordConfig.drawnAttribute) ~= true
+				and not swapped -- drawing or sheathing ends a transition, whose clips are the other set's
 				and humanoid.Health > 0
 				and not humanoid.Sit
 				and humanoid.FloorMaterial ~= Enum.Material.Air,
@@ -78,20 +87,23 @@ local function watchCharacter(character: Model)
 		setSpeed(share)
 
 		if event == "start" then
-			end_(stop)
-			start:Play(CLIPS.fadeTime)
+			end_(clips.stop)
+			clips = if drawn then drawnClips else sheathedClips
+			end_(clips.stop)
+			clips.start:Play(CLIPS.fadeTime)
 		elseif event == "run" then
 			-- The clip ends with the left foot planted, which is where the run begins
 			for _, track in AnimateRuns(animator) do
 				track.TimePosition = 0
 			end
-			end_(start)
+			end_(clips.start)
 		elseif event == "stop" then
-			end_(start)
-			stop:Play(CLIPS.fadeTime)
+			end_(clips.start)
+			clips = if drawn then drawnClips else sheathedClips
+			clips.stop:Play(CLIPS.fadeTime)
 		elseif event == "cancel" then
-			end_(start)
-			end_(stop)
+			end_(clips.start)
+			end_(clips.stop)
 		end
 	end
 

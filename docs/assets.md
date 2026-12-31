@@ -27,6 +27,8 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Sword movement animation graph (`97314082294157`) | Original, `assets/animation/SwordMovementGraph.luau` | Published from Studio under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Run start animation (`123784559401484`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Run stop animation (`117199390174125`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Sword run start animation (`131929114208138`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Sword run stop animation (`92777421797526`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Animation rig (`rig_working.blend` in the `blender-animation` skill) | Official Roblox rig, imported into Blender | Downloaded from Roblox | Publicly shared by Roblox | junodelacruz | 2026-12-26 |
 | Starter sword model (`StarterSword.fbx` and its palette) | Original, made in Blender from concept art | `assets/sword/build_sword.py` | Original | junodelacruz | 2026-12-26 |
 | Recordings `starninjas-sword-*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: 20 Sword Sound Effects by StarNinjas | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 | junodelacruz | 2026-12-30 |
