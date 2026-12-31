@@ -113,8 +113,8 @@ Sparks fly from the place on the defender's blade nearest the attacker (issue #1
 | Tail | Each spark breaks in two and thins to nothing | The same |
 | Light | Weak, warm | Brighter and wider |
 
-The sounds are three variants each, built from CC0 steel recordings by `assets/sounds/guard/build_guard_sounds.py`.
-They are **drafts, not uploaded**. Once approved, upload them and put the ids in `blocks` and `parries` in
+The sounds are `block2` and `parry3`, built from CC0 steel recordings by
+`assets/sounds/guard/build_guard_sounds.py` and approved by ear, but **not uploaded yet**. Upload them and put the ids in `blocks` and `parries` in
 `src/shared/Config/AttackSound.luau`; while those are empty, an attack's hit sound plays instead.
 
 ## Known limits

@@ -1,8 +1,9 @@
-"""Builds the guard sounds (block1-3, parry1-3) by layering the CC0 recordings in ../attack/sources and
+"""Builds the guard sounds (block2, parry3) by layering the CC0 recordings in ../attack/sources and
 ../dodge/sources. Their sources and licences are in docs/assets.md.
 
 Style: docs/sound-style.md. Uses the helpers of build_attack_sounds.py, and needs numpy, which Blender's own Python has:
   "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" assets/sounds/guard/build_guard_sounds.py
+Three of each were drafted and these two approved by ear; the numbers still seed their noise.
 A block is a short, heavy clack of steel that stops the blade. A parry is brighter and longer: a sharper bite, the
 other blade sliding off and more ring.
 """
@@ -35,7 +36,5 @@ def parry(i,bite,slide,ring,s):
         (shape(air(r,.85,900,3000,.6),.03,.04,.09),.04,-14),                              # debris: air of the flick
         ],-12,r)
 if __name__=="__main__":
-    blocks=((SN+"3",SN+"7","thwack-02",1.35),(SN+"7",SN+"8","thwack-04",1.5),(SN+"8",SN+"3","thwack-08",1.25))
-    parries=((SN+"10",SN+"9",1.5),(SN+"3",SN+"5",1.65),(SN+"7",SN+"10",1.4))
-    for i,a in enumerate(blocks,1):base.save(f"block{i}",block(i,*a))
-    for i,(b,sl,s) in enumerate(parries,1):base.save(f"parry{i}",parry(i,b,sl,(1.3,1.45,1.2)[i-1],s))
+    base.save("block2",block(2,SN+"7",SN+"8","thwack-04",1.5))
+    base.save("parry3",parry(3,SN+"7",SN+"10",1.2,1.4))

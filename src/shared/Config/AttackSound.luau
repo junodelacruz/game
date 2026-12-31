@@ -30,14 +30,14 @@ return {
 		volume = 0.4,
 	},
 
-	-- A blocked and a parried hit, one of the variants at random. Empty until the drafts in assets/sounds/guard are
-	-- approved and uploaded (issue #162); until then GuardVfx plays an attack's hit sound.
+	-- A blocked and a parried hit, one of the variants at random. Empty until block2 and parry3 in assets/sounds/guard,
+	-- approved by ear, are uploaded (issue #162); until then GuardVfx plays an attack's hit sound.
 	blocks = {
-		assets = { "", "", "" },
+		assets = { "" },
 		volume = 0.8,
 	},
 	parries = {
-		assets = { "", "", "" },
+		assets = { "" },
 		volume = 1,
 	},
 
