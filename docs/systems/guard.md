@@ -57,7 +57,8 @@ holds; see [enemy.md](enemy.md#breaking-the-players-guard).
 
 ### Parried by an enemy
 An enemy can [parry](enemy.md#its-guard) the player. Their swing under way does not land, their guard comes down and they
-are staggered for `enemyParry.stagger` (0.8 s), with the guard break's clip and rules. The server sets the player
+are staggered for `enemyParry.stagger` (0.8 s), with the guard break's rules and the `parried` clip of
+[hit reactions](hit-reactions.md). The server sets the player
 attribute `ParriedAt`. The guard meter is not touched.
 
 ### Late presses

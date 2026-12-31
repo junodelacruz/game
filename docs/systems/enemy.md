@@ -173,7 +173,7 @@ Short, so that the player gets one hit, or two (issue #161):
 A hit stops the enemy for `flinch.duration` and cancels a light swing whose aim has not locked. A heavy swing, a locked
 one and its recovery, a follow-up, a counter and the time after its swing ([the opening](#the-opening-after-an-attack))
 cannot be flinched. After a flinch ends, no other starts for `flinch.immunity`, so a combo cannot
-hold it still. Damage always applies.
+hold it still. Damage always applies. What it looks like is in [hit reactions](hit-reactions.md).
 
 ### Footwork
 While it fights, an enemy with `footwork` in its type's file does not walk straight in (issue #164). **Set `footwork`
@@ -210,7 +210,7 @@ for none.** The rules are in `EnemyGuard`; only the server decides.
   ([guard.md](guard.md#parried-by-an-enemy)) and the counter swing follows, which lands while they reel.
 - Meter 100, refilling 20 per second from 2 s after a block. Emptied (the fourth blocked combo hit, or a block and a
   charged slash), the guard breaks: that blow is still stopped, it stands helpless 1.5 s and cannot guard for 5 s.
-- Clients show the player's guard clips on it, and the flash and sound of a blocked or parried blow. A thin bar under
+- Clients show the player's guard clips on it, and the sparks and sound of a blocked or parried blow. A thin bar under
   its health bar shows the meter while it is not full (`EnemyGuardMeter` on the model, 0 to 1).
 
 ### Breaking the player's guard
@@ -267,7 +267,7 @@ tag off before destroying it.
    attack alone is `{ { 1 } }`.
 4. Set each attack's `effect` to the combo attack whose slash and swing sound it should have.
 
-There is no flinch clip yet: set `animations.flinch` once one is published.
+Every type uses the same [hit reaction](hit-reactions.md) clips, which need the player's rig.
 
 ## Known limits
 - A player is put in combat mode only once an enemy is alerted, and can only attack in combat mode. So outside a

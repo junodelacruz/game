@@ -127,7 +127,7 @@ function GuardInput.getRecord(): GuardRules.State
 end
 
 -- Helpless for duration from the server time in the player's attribute, whenever it is set
-local function staggerOn(attribute: string, duration: number)
+local function staggerOn(attribute: string, duration: number, playClip: (elapsed: number) -> ())
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		local at = player:GetAttribute(attribute)
 		if type(at) ~= "number" then
@@ -140,7 +140,7 @@ local function staggerOn(attribute: string, duration: number)
 			DodgeInput.stop()
 			AttackInput.stagger()
 			CombatActions.startStagger(left)
-			GuardAnimation.playBroken(math.max(0, duration - left))
+			playClip(math.max(0, duration - left))
 		end
 	end)
 end
@@ -181,8 +181,10 @@ function GuardInput.start()
 		lower(remote)
 		record = GuardRules.new()
 	end)
-	staggerOn(Config.meter.brokenAtAttribute, Config.meter.breakStagger)
-	staggerOn(Config.enemyParry.attribute, Config.enemyParry.stagger)
+	staggerOn(Config.meter.brokenAtAttribute, Config.meter.breakStagger, GuardAnimation.playBroken)
+	staggerOn(Config.enemyParry.attribute, Config.enemyParry.stagger, function(elapsed)
+		GuardAnimation.playParried(elapsed, Config.enemyParry.stagger)
+	end)
 	-- After CombatActions, so a swing or a roll that has just started is seen the same frame
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value - 1, function()
 		step(remote)

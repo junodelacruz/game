@@ -194,14 +194,6 @@ return {
 			enemy.attacks[1].flinchable = "no"
 		end, { 'Enemy "Tester": "attacks[1].flinchable" must be true or false' })
 	end,
-	["flinch clip: may be left out, but not wrong"] = function()
-		expectBroken(function(enemy)
-			enemy.animations.flinch = "rbxassetid://4"
-		end, {})
-		expectBroken(function(enemy)
-			enemy.animations.flinch = "nope"
-		end, { 'Enemy "Tester": "animations.flinch" must be an asset id like "rbxassetid://123"' })
-	end,
 	["id: duplicates are reported"] = function()
 		expectErrors({ valid(), valid() }, { 'Enemy "Tester": duplicate id' })
 	end,

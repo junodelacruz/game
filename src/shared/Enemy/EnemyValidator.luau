@@ -52,7 +52,6 @@ local BOOLEAN: Rule = {
 	expected = "true or false",
 }
 local OPTIONAL_NOT_NEGATIVE: Rule = { check = NOT_NEGATIVE.check, expected = NOT_NEGATIVE.expected, optional = true }
-local OPTIONAL_ASSET: Rule = { check = ASSET.check, expected = ASSET.expected, optional = true }
 
 local OPTIONAL_TEXT: Rule = { check = TEXT.check, expected = TEXT.expected, optional = true }
 
@@ -227,7 +226,7 @@ local DEFINITION: Shape = {
 	attacks = { list = ATTACK },
 	combos = COMBOS,
 	flinch = { duration = POSITIVE, immunity = NOT_NEGATIVE },
-	animations = { idle = ASSET, run = ASSET, flinch = OPTIONAL_ASSET },
+	animations = { idle = ASSET, run = ASSET },
 }
 
 -- The first of each pair must not be larger than the second

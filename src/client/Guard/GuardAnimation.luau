@@ -1,11 +1,12 @@
 --!strict
--- The local character's guard clips: the raise, the held loop, the reactions to a blow and the stagger of a broken
--- guard. Roblox shows them to other players.
+-- The local character's guard clips: the raise, the held loop, the reactions to a blow and the staggers of a broken
+-- guard and of a parried blow. Roblox shows them to other players.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Guard).clips
+local Reactions = require(ReplicatedStorage.Shared.Config.Reactions).enemy -- the rig is the same
 
 local GuardAnimation = {}
 
@@ -36,6 +37,7 @@ local function watchCharacter(character: Model)
 		parry = load(Config.parry, Config.overPriority, false),
 		block = load(Config.block, Config.overPriority, false),
 		broken = load(Config.broken, Config.overPriority, false),
+		parried = load(Reactions.parried, Config.overPriority, false),
 	}
 	owner, reaction = character, nil
 end
@@ -81,16 +83,26 @@ function GuardAnimation.react(outcome: string)
 	track:Play(Config.fadeInTime)
 end
 
--- The stagger of a broken guard, this many seconds after the break
-function GuardAnimation.playBroken(elapsed: number)
-	local track = tracks.broken
+local function playStagger(track: AnimationTrack?, elapsed: number, speed: number)
 	if not track then
 		return
 	end
 	GuardAnimation.stopReaction()
 	GuardAnimation.lower()
-	track:Play(Config.fadeInTime)
-	track.TimePosition = elapsed
+	track:Play(Config.fadeInTime, 1, speed)
+	track.TimePosition = elapsed * speed
+end
+
+-- The stagger of a broken guard, this many seconds after the break
+function GuardAnimation.playBroken(elapsed: number)
+	stop(tracks.parried, Config.fadeInTime)
+	playStagger(tracks.broken, elapsed, 1)
+end
+
+-- The stagger of a blow an enemy parried, slowed to last duration
+function GuardAnimation.playParried(elapsed: number, duration: number)
+	stop(tracks.broken, Config.fadeInTime)
+	playStagger(tracks.parried, elapsed, Reactions.parriedLength / duration)
 end
 
 function GuardAnimation.start()

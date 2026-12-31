@@ -12,6 +12,7 @@
   - systems/combat-mode.md: combat and noncombat mode, combat areas and how to add one
   - systems/dodge.md: the dodge roll, its timing, damage-free start and effects
   - systems/guard.md: guarding with the sword and parrying, their timing and animations
+  - systems/hit-reactions.md: the flinch, stagger and parried clips, and when each plays
   - systems/enemy.md: enemies, how they detect, chase and attack, how to place one and add a type
   - systems/npc-dialogue.md: NPC definitions, dialogue states, how to add an NPC, dialogue camera and camera modes
   - systems/outlines.md: ink outlines, the `Outlined` tag, the limit and performance
