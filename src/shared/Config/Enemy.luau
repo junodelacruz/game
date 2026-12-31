@@ -12,6 +12,11 @@ return {
 	},
 	-- Number on the model: how many swings this body has started. It goes up at the start of each one.
 	swingAttribute = "EnemySwing",
+	-- The current swing, for clients to draw it. startedAt is in Workspace:GetServerTimeNow() time and is set exactly
+	-- while swinging; the other two are set before it.
+	swingStartedAtAttribute = "EnemySwingStartedAt",
+	swingAttackAttribute = "EnemySwingAttack", -- which of the type's attacks
+	swingHoldAttribute = "EnemySwingHold", -- seconds the raised pose is held
 
 	defeatedVisibleTime = 1, -- seconds a defeated enemy stays visible
 
@@ -40,5 +45,7 @@ return {
 		attackPriority = "Action2", -- an Enum.AnimationPriority name; above idle and run
 		attackFadeInTime = 0.05,
 		attackFadeOutTime = 0.12,
+		-- seconds a client's swing clip may differ from the server's clock before it is moved
+		syncTolerance = 1 / 30,
 	},
 }

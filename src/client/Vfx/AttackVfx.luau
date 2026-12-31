@@ -1,7 +1,7 @@
 --!strict
 -- Starts the attack effects of every player's character, and the slashes of enemies, on this client. Roblox replicates
--- the attack animations, and their markers say when to start. A hit shows when a target's health drops. The server
--- sends nothing extra.
+-- players' attack animations, EnemySwingView plays enemies', and their markers say when to start. A hit shows when a
+-- target's health drops. The server sends nothing extra for either.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
