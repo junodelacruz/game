@@ -153,6 +153,16 @@ VS Code offers all of these when you open the repo, from `.vscode/extensions.jso
 5. **Review before committing.** Read every diff. Ask Claude to explain anything unclear. Use `/review` for a second pass.
 6. **Commit, then `/clear`.**
 
+### Orchestrator and sub sessions
+One session may coordinate while others do the work.
+
+- The orchestrator keeps its own context small: it delegates, avoids large reads and replies briefly.
+- Pick work from GitHub Issues. Each sub session takes one issue, in its own worktree and branch.
+- Give each a self-contained brief: issue number, files to read, what done looks like. It does not see the orchestrator's chat.
+- Run sessions in parallel only if they won't edit the same files. Only one at a time syncs or playtests in a given Studio place.
+- Check a session's result before reporting it done. Archive finished sessions; keep those waiting on an answer.
+- Record lasting decisions in `docs/decisions.md` or the issue, so later sessions find them.
+
 ### Model choice
 - **Sonnet** by default: features, refactors, routine fixes.
 - **Opus** for architecture decisions, hard bugs, and security reviews. It uses limits several times faster.
