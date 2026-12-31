@@ -24,7 +24,9 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
   gone, with tests.
 - `AttackInput` (client): left click, stepping forward, and telling the server.
 - `AttackAnimation` (client): loads the clips and plays the step's.
-- `DummyHealthView` (client): the health bar and damage numbers, built in code.
+- `TargetWatch` (client): follows the damage targets as they appear, are removed, and stream in and out.
+- `TargetHealthView` (client): the health bar and damage numbers of every target, built in code. Their settings are
+  `display` in `Damageable.luau`. `TargetHealthLogic` (pure, with tests) reads the health attributes.
 
 ### Rules
 - Attacking needs combat mode, a living character on the ground and the sword in the hand. A click with it sheathed
@@ -56,6 +58,10 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 Registering adds the tag `Damageable` and unregistering removes it, so never add it in Studio. The attributes come
 first because clients react to the tag. A target can be hit while it is in `Workspace` and has a `PrimaryPart`.
 
+Clients show the health bar, damage numbers and hit effects of anything with the tag and a `HumanoidRootPart`, so a
+new kind of target needs no client code. The bar goes away with the tag. The number and effects of the last hit play
+on, but they follow the `HumanoidRootPart`, so keep a defeated model for about a second before destroying it.
+
 ### Animation
 Each attack's `clip` is in `combo` in the config:
 
@@ -85,8 +91,8 @@ To add a dummy, no code changes are needed:
 5. Put it inside a `CombatArea`, or it cannot be attacked from close by.
 
 The Humanoid's own health is not used; the server keeps the dummy's in the attributes `TargetHealth` and
-`TargetMaxHealth`. It also sets the old `DummyHealth` and `DummyMaxHealth`, only until the client stops reading them
-(issue #51).
+`TargetMaxHealth`. It also still sets the old `DummyHealth` and `DummyMaxHealth`, which nothing reads any more; a later
+step of issue #51 removes them.
 
 ## Remotes
 In `ReplicatedStorage.AttackRemotes`, created by the server.
