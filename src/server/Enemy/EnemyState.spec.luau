@@ -50,6 +50,10 @@ local function look(now: number, players: { Player }, homeDistance: number?, hid
 			return 0
 		end,
 		now = now,
+		x = 0,
+		y = 0,
+		z = 0,
+		deltaTime = 0.1,
 		homeDistance = homeDistance or 0,
 		facingX = 0,
 		facingZ = -1,

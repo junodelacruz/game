@@ -14,7 +14,8 @@ Everything is decided on the server; clients only draw the swings. The rules are
 four touch the world.
 
 - `EnemyState`: what one enemy is doing, its health, target and swing. The other rules come together here.
-- `Perception`: does it notice a player? `TargetChoice`: which one does it go after?
+- `Perception`: could it see a player? `Detection`: how sure is it that somebody is there? `TargetChoice`: which one
+  does it go after?
 - `EnemySwing`: which attack, when it starts, hits and ends, where it aims and how far it lunges. Its arc is the
   attack's `HitShape`.
 - `PathRules`: when a new path is needed. `Route`: following it, and distances along the ground.
@@ -25,25 +26,61 @@ four touch the world.
 - `EnemyService`: updates every enemy each `updateInterval` from one `Heartbeat` connection, and a swinging one every
   frame.
 - `EnemySwingView` (client): plays each swing's clip from the server's clock.
+- `EnemyAlertView` (client): draws the detection meter; what to show is in `EnemyAlertLogic`.
 
 ### Rules
 | Mode | What it does | Ends when |
 | ---- | ------------ | --------- |
-| `idle` | Stands at home | It notices a player: `chase` |
+| `idle` | Stands at home | It notices a player: `chase` (see [Detection](#detection) for the steps between) |
 | `chase` | Goes to its target and faces it within `startDistance` | Close enough, rested and no wall between: `swing`. No target: `return` |
 | `swing` | Runs after its target and turns to it, then lunges (see [Swings](#swings)) | After the attack's `recovery`: `chase` or `return` |
 | `flinch` | Stands, facing its target | After `flinch.duration`: `chase`, `return` or, if unaware at home, `idle` |
 | `return` | Walks home, ignores players and takes no damage | At home, or after `returnTimeout`, when it teleports there: `idle` at full health |
 | `defeated` | Falls apart, and disappears after `defeatedVisibleTime` | After `respawnDelay`: a new body at home, `idle` |
 
-- It notices players in a cone in front of it and, closer, on every side. Both need a clear line of sight.
-- It goes for the nearest player it notices. It keeps that target, also out of sight, until the player dies or leaves,
+- It sees players in a cone in front of it and, closer, on every side. Both need a clear line of sight. Seeing somebody
+  takes a moment: see [Detection](#detection).
+- It goes for the player who filled its meter. It keeps that target until it loses them, the player dies or leaves,
   or it is farther than `leashDistance` from home. If the target dies while it notices another player, it goes for that
   one.
 - Walls stop noticing, swings and hits alike. The check is `LineOfSight` (see [attack.md](attack.md#rules)).
 - A target is in combat mode through the source `enemy:<number>`, one per enemy. It goes off when the enemy gives up, is
   defeated or removed, or the player dies.
 - A body that falls off the map or is destroyed counts as defeated, so it respawns.
+
+### Detection
+Each enemy has one meter from 0 to 1, shared by all players: whoever it senses best fills it. The rules are in
+`Detection` and the numbers in `detection` in `Config/Enemy`. **Setting `detection.instant = true` there brings back
+noticing at once**, with no meter, noise or searching.
+
+| Sensed | Meter |
+| --- | --- |
+| Seen | Fills by distance and angle: 2.5 per second right in front, 0.4 at 35 studs, half as fast at the side edge of the cone, 0.5 behind it within `closeRange` |
+| Heard moving (8 studs per second or more, within 18 studs) | Fills 0.35 per second, up to 0.8 |
+| Heard fighting (a swing or a roll within 40 studs) | Jumps to 0.7 |
+| Nothing | Drains 0.25 per second |
+
+Walls stop sight but not sound. Sound alone never fills it, so only sight or a hit finds a player.
+
+| State | Mode | What it does | Ends when |
+| --- | --- | --- | --- |
+| Unaware | `idle` | Stands at home | The meter passes `suspiciousAt` (0.25) |
+| Suspicious | `suspicious` | Stands and turns to what it noticed | `investigateAt` (0.6): investigating. Meter empty: `idle` |
+| Investigating | `investigate` | Goes where it last saw or heard somebody and looks around | `lookTime` after it got there, or `timeout`: `return` |
+| Alerted | `chase`, `swing`, `flinch` | Fights, as in the table above | `loseTime` (4 s) without seeing or hearing its target: searching |
+| Searching | `search` | Goes where it last saw them and looks around; they stay in combat mode | Meter full: alerted. Otherwise `lookTime` or `timeout`: `return` |
+
+- While it investigates or searches, the meter does not drain below `suspiciousAt`, so finding them again is quicker.
+- An alerted enemy that cannot see its target runs to where it last saw or heard them, not to where they are.
+- A hit tells it where the attacker is, and it is alerted at once.
+- Walking home after investigating or searching, it still notices players and can be hurt. After giving up at the leash
+  it does neither, as before.
+- Clients read `EnemyDetection` (the meter) and `EnemyAwareness` (the state) from the model. `EnemyAlertView` draws a
+  bar with `?` over the enemy, and `!` for a moment once it is alerted. Its sizes and colours are in
+  `Config/EnemyAlert`.
+
+Still to do in issue #117: crouching, marked cover and tall grass, a stealth strike, night and light, animations for
+looking around, and enemies calling each other (a swing's noise already draws nearby ones).
 
 ### Swings
 The shared numbers are `swing` in the type's file, each attack's are in `attacks`, and which attacks come in a row are
@@ -98,6 +135,7 @@ Without a path it stands still and tries again. The server owns its physics, so 
 ## What clients can use
 There are no remotes. All of this replicates by itself:
 
+- **Detection:** `EnemyDetection` and `EnemyAwareness` (see [Detection](#detection)).
 - **The swing:** `EnemySwingStartedAt` (in `Workspace:GetServerTimeNow()` time, set only while swinging),
   `EnemySwingAttack`, `EnemySwingHold` and `EnemySwingWindUp` on the model. `EnemySwingView` plays the attack's `clip` from them: a swing it
   hears of late starts partway in, so the blade still arrives on time. The server plays no attack clip. Because the clip
@@ -133,6 +171,8 @@ tag off before destroying it.
 There is no flinch clip yet: set `animations.flinch` once one is published.
 
 ## Known limits
+- A player is put in combat mode only once an enemy is alerted, and can only attack in combat mode. So outside a
+  combat area an unaware enemy cannot be attacked first. The stealth strike has to solve this.
 - The server sees players slightly in the past, so someone who has just got out can still be hit. That is why the hit
   reaches only 1 stud farther than `startDistance`, and the lunge does the rest.
 - The lunge plays the run faster, which does not match the ground exactly.

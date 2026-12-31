@@ -19,6 +19,36 @@ return {
 	swingHoldAttribute = "EnemySwingHold", -- seconds the raised pose is held
 	swingWindUpAttribute = "EnemySwingWindUp", -- seconds from the start to the hit, without the hold
 
+	-- How enemies find players: a meter from 0 to 1 per enemy. Each type's sight says how far and wide it sees.
+	detection = {
+		instant = false, -- true is the one-line switch back to noticing players at once
+		suspiciousAt = 0.25, -- it stops and turns to look
+		investigateAt = 0.6, -- it goes to see
+		nearRate = 2.5, -- meter per second right in front of it: found in 0.4 s
+		farRate = 0.4, -- at the far end of its sight: 2.5 s
+		edgeShare = 0.5, -- share of the rate left at the side edge of the cone
+		closeRate = 0.5, -- within closeRange but outside the cone: 2 s
+		drainRate = 0.25, -- per second while it senses nothing
+		loseTime = 4, -- seconds without seeing or hearing its target before it searches
+		hearing = {
+			runSpeed = 8, -- studs per second; players run at 20
+			runRadius = 18,
+			runRate = 0.35, -- per second
+			fightRadius = 40,
+			fightLevel = 0.7, -- a swing or a roll sends it to see
+			cap = 0.8, -- hearing alone never finds anybody
+			sampleTime = 0.2, -- between two measurements of how fast players move
+			noiseTime = 0.25, -- how long a swing or a roll is heard; at least updateInterval
+		},
+		investigate = { lookTime = 3, timeout = 12 },
+		search = { lookTime = 5, timeout = 15 },
+		arrivalRadius = 4, -- studs from the place it goes to see that count as there
+		lookTurnRate = 100, -- degrees per second while looking around
+	},
+	-- Numbers and text on the model, for clients to draw the meter
+	detectionAttribute = "EnemyDetection",
+	awarenessAttribute = "EnemyAwareness",
+
 	defeatedVisibleTime = 1, -- seconds a defeated enemy stays visible
 
 	path = {

@@ -12,7 +12,7 @@
   - systems/combat-mode.md: combat and noncombat mode, combat areas and how to add one
   - systems/dodge.md: the dodge roll, its timing, damage-free start and effects
   - systems/guard.md: guarding with the sword and parrying, their timing and the draft pose
-  - systems/enemy.md: enemies, how they notice, chase and attack, how to place one and add a type
+  - systems/enemy.md: enemies, how they detect, chase and attack, how to place one and add a type
   - systems/npc-dialogue.md: NPC definitions, dialogue states, how to add an NPC, dialogue camera and camera modes
   - systems/outlines.md: ink outlines, the `Outlined` tag, the limit and performance
   - systems/server-authority-trial.md: the trial of Server Authority for combat and the recommendation (#113)

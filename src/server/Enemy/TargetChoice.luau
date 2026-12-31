@@ -5,7 +5,14 @@ local TargetChoice = {}
 
 export type TargetId = number -- the player's UserId
 -- A living player; dx, dy, dz go from the enemy to them
-export type Candidate = { id: TargetId, dx: number, dy: number, dz: number }
+export type Candidate = {
+	id: TargetId,
+	dx: number,
+	dy: number,
+	dz: number,
+	running: boolean?, -- moving fast enough to be heard
+	fighting: boolean?, -- has just swung or rolled
+}
 
 function TargetChoice.find(id: TargetId?, players: { Candidate }): Candidate?
 	for _, player in players do
