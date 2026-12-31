@@ -25,9 +25,13 @@ function AttackState.respawn(state: State): State
 	return table.freeze({ last = state.last })
 end
 
--- A roll drops the pending hit and starts the combo again
-function AttackState.cancel(_state: State): State
-	return AttackState.new()
+-- What the combo remembers after a roll, ComboRules.afterRoll with the config filled in; passed in like Allows
+export type AfterRoll = (last: Last?) -> Last?
+
+-- A roll drops the pending hit. The combo carries on.
+function AttackState.cancel(state: State, afterRoll: AfterRoll): State
+	local last = afterRoll(state.last)
+	return table.freeze({ last = if last then table.freeze(last) else nil })
 end
 
 -- A client's attack request. ready is whether the player may attack at all, and step is the attack of the combo the

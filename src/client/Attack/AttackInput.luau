@@ -130,13 +130,14 @@ local function attack(remote: RemoteEvent): ActionState.Verdict
 	return "start"
 end
 
--- Stops the swing under way, and the combo starts again
-function AttackInput.cancel()
+-- Stops the swing under way for a roll. The combo carries on; see ComboRules.afterRoll.
+function AttackInput.roll(duration: number)
 	if endSwing then
 		endSwing()
 	end
-	last = nil
-	recovered = false
+	last = ComboRules.afterRoll(last, os.clock(), Config.combo, duration)
+	-- The character has rolled out of the last pose
+	recovered = true
 end
 
 -- Waits for the server's remote, so start it last

@@ -68,6 +68,26 @@ return {
 			assert(string.match(hit.clip, "^rbxassetid://%d+$"), `step {step} has no clip`)
 		end
 	end,
+	["a roll keeps the combo, open as the roll ends"] = function()
+		for _, rolledAt in { 0.1, 0.6, 1.2 } do
+			local resumed = assert(ComboRules.afterRoll({ step = 1, startedAt = 10 }, 10 + rolledAt, COMBO, 0.5))
+			local rollEnd = 10 + rolledAt + 0.5
+			assert(ComboRules.next(resumed, rollEnd, COMBO) == 2, `rolled at {rolledAt}: expected step 2`)
+			assert(
+				ComboRules.next(resumed, rollEnd + 0.69, COMBO) == 2,
+				`rolled at {rolledAt}: the window closed early`
+			)
+			assert(ComboRules.next(resumed, rollEnd + 0.71, COMBO) == 1, `rolled at {rolledAt}: the window stayed open`)
+		end
+	end,
+	["a roll does not bring back a combo that is over"] = function()
+		assert(ComboRules.afterRoll(nil, 10, COMBO, 0.5) == nil, "no combo to keep")
+		assert(ComboRules.afterRoll({ step = 1, startedAt = 10 }, 11.3, COMBO, 0.5) == nil, "the window had closed")
+		assert(
+			ComboRules.afterRoll({ step = 3, startedAt = 10 }, 10.2, COMBO, 0.5) == nil,
+			"nothing follows the finisher"
+		)
+	end,
 	["config: every attack lands before the next can start"] = function()
 		local hits = AttackConfig.combo.hits
 		for step, hit in hits do

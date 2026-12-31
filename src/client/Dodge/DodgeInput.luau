@@ -59,7 +59,7 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 	startedAt = now
 	remote:FireServer()
 
-	AttackInput.cancel()
+	AttackInput.roll(Config.duration)
 	CombatActions.startRoll(Config.duration, now)
 	CombatMovement.setRoll(direction)
 	DodgeAnimation.play(humanoid.Parent :: Model)
