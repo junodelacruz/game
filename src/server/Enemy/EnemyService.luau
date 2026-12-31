@@ -247,10 +247,13 @@ local function swingOn(
 
 	local share = EnemySwing.lungeShare(swing, now, attack, definition.swing)
 	local step = attack.lunge * (share - enemy.lunged)
-	enemy.lunged = share
-	if offset then
+	if swing.chasing and offset then
+		-- A caught roll: dash after them, as far as it takes, rather than the attack's own lunge
+		step = EnemySwing.chaseStep(enemy.lunged, share, flat, definition.swing)
+	elseif offset then
 		step = EnemySwing.lungeStep(swing, step, offset.X, offset.Z, definition.swing)
 	end
+	enemy.lunged = share
 	EnemyBody.slide(body, Vector3.new(swing.aimX, 0, swing.aimZ) * step)
 	return step
 end

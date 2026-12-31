@@ -69,6 +69,7 @@ local ATTACK: Shape = {
 	lockTime = OPTIONAL_POSITIVE,
 	catchRange = OPTIONAL_POSITIVE,
 	catchTime = OPTIONAL_POSITIVE,
+	catchFollow = OPTIONAL_NOT_NEGATIVE,
 	clip = ASSET,
 	effect = POSITIVE,
 	hitTime = POSITIVE,

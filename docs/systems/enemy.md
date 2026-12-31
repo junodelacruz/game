@@ -122,6 +122,9 @@ and the server applies it.
   Blue with upright arms: guard. It is read from the attack's `kind`, so nothing extra is sent.
 - The blue thrust turns after its target until 0.14 s before the hit, ignores the roll's damage-free time, and also
   reaches a player up to 18 studs away who began a roll at most 0.8 s before the blade, with no wall between.
+- So that such a hit comes from the enemy, it dashes after that player from the start of the lunge until their damage
+  shows (`catchFollow`, 0.25 s after the blade), turning after them past its lock, and stays `stopDistance` away. Walls
+  and ledges still stop it. It only dashes after its target: another player it catches is hit where they are.
 - They reuse the three clips, so only their timing and colour differ. Clips of their own are still to come.
 
 ### Combos

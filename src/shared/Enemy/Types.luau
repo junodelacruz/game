@@ -19,6 +19,8 @@ export type EnemyAttack = {
 	-- An undodgeable one also reaches a player this far away who began a roll at most catchTime before the blade
 	catchRange: number?,
 	catchTime: number?,
+	-- For this long after the blade it still dashes after a player it caught, until their damage shows
+	catchFollow: number?,
 }
 
 export type EnemyDefinition = {

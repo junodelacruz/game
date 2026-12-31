@@ -116,6 +116,8 @@ local Swordsman: Types.EnemyDefinition = {
 			lockTime = 0.14, -- it turns after its target almost until the blade moves
 			catchRange = 18,
 			catchTime = 0.8,
+			-- It dashes after a caught roll until the damage shows: Dodge lateWait plus Guard parryLate
+			catchFollow = 0.25,
 			recovery = 0.7,
 			damage = 20,
 			hit = { range = 7, halfAngle = 30, maxHeight = 4 },

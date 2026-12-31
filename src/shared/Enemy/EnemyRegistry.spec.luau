@@ -4,6 +4,7 @@ local fs = require("@lune/fs")
 
 local Config = require("../Config/Enemy")
 local DodgeConfig = require("../Config/Dodge")
+local GuardConfig = require("../Config/Guard")
 local EnemyRegistry = require("./EnemyRegistry")
 local EnemyValidator = require("./EnemyValidator")
 
@@ -54,6 +55,18 @@ return {
 			for _, combo in definition.combos do
 				for _, index in combo do
 					assert(definition.attacks[index].kind == nil, `{definition.id}: a special attack is always on`)
+				end
+			end
+		end
+	end,
+	["registered enemies: a catching attack follows until its damage shows (issue #154)"] = function()
+		local shows = DodgeConfig.lateWait + GuardConfig.parryLate
+		for _, definition in EnemyRegistry.definitions do
+			for index, attack in definition.attacks do
+				if attack.catchRange then
+					local follow = attack.catchFollow or 0
+					assert(math.abs(follow - shows) < 1e-9, `{definition.id}: attack {index} follows {follow} s`)
+					assert(follow < attack.recovery, `{definition.id}: attack {index} follows past its recovery`)
 				end
 			end
 		end

@@ -142,7 +142,18 @@ local function updateSwing(
 ): (State, { TargetId })
 	local attack = EnemySwing.attackOf(swing, settings.attacks, settings.swing)
 	local dx, dz = if target then target.dx else nil, if target then target.dz else nil
-	local updated = EnemySwing.update(swing, view.now, dx, dz, attack, settings.swing)
+	local chasing = target ~= nil
+		and EnemySwing.chases(
+			swing,
+			view.now,
+			target.dx,
+			target.dy,
+			target.dz,
+			target.rolledAgo,
+			attack,
+			settings.swing
+		)
+	local updated = EnemySwing.update(swing, view.now, dx, dz, attack, settings.swing, chasing)
 	local id = if target then target.id else nil
 	local hits = NOBODY
 	if updated.landed and not swing.landed then

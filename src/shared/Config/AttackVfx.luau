@@ -74,12 +74,15 @@ return {
 			unblockable = { color = Color3.fromRGB(255, 45, 35), turn = 45 }, -- dodge it
 			undodgeable = { color = Color3.fromRGB(50, 140, 255), turn = 0 }, -- block or parry it
 		},
-		arm = { length = 1.4, width = 0.3 },
+		-- Kept small and dim: much bigger or brighter covers the enemy (Studio playtest of issue #154)
+		arm = { length = 0.7, width = 0.16 },
 		-- Closes from the one radius to the other as the blade comes
-		ring = { pieces = 8, from = 2.6, to = 0.4, width = 0.14 },
-		pulse = { share = 0.2, rate = 4 }, -- of the arm's length, times a second
-		darkScale = 2.4, -- the black copy behind
-		light = { brightness = 4, range = 12 },
+		ring = { pieces = 8, from = 1.4, to = 0.3, width = 0.08 },
+		pulse = { share = 0.12, rate = 4 }, -- of the arm's length, times a second
+		look = { brightness = 1.5, glow = 0.6 }, -- of the coloured lines
+		dark = { transparency = 0.5 }, -- the black copy behind
+		darkScale = 2.4, -- how much wider it is
+		light = { brightness = 1, range = 6 },
 	},
 
 	slash = {

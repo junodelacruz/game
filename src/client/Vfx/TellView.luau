@@ -15,12 +15,15 @@ local TellView = {}
 
 local function build(kind: string)
 	local look = (Config.kinds :: any)[kind]
-	local function styled(color: Color3, zOffset: number, transparency: number, glow: number)
-		return { color = color, transparency = transparency, glow = glow, brightness = 3, zOffset = zOffset }
-	end
 	local strokes = {
-		look = styled(look.color, 1.6, 0, 1),
-		dark = styled(Color3.new(), 1.1, 0.5, 0),
+		look = {
+			color = look.color,
+			transparency = 0,
+			glow = Config.look.glow,
+			brightness = Config.look.brightness,
+			zOffset = 1.6,
+		},
+		dark = { color = Color3.new(), transparency = Config.dark.transparency, glow = 0, zOffset = 1.1 },
 	}
 	local anchor = BeamStrip.newAnchor("Tell")
 	local light = Instance.new("PointLight")
