@@ -23,7 +23,7 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
   attack can use it. Its rules are in `LineRules`, pure and with tests.
 - `DummyState` (pure, with tests) and `DummyService`: dummy health and refilling. Each dummy is a damage target.
 - `AttackLogic` (client): the pure rules of when a click attacks, which step it is and how far the step forward has
-  gone, with tests.
+  gone, with tests. What may interrupt a swing is in [combat-actions.md](combat-actions.md).
 - `AttackInput` (client): left click, stepping forward, and telling the server.
 - `AttackAnimation` (client): loads the clips and plays the step's.
 - `TargetWatch` (client): follows the damage targets as they appear, are removed, and stream in and out.
@@ -40,8 +40,8 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
   before.
 - A [dodge roll](dodge.md) cuts off an attack at any point, and the combo starts again.
 - The combo's timing, damage and steps forward are in `combo` in the config. The next attack can start at `chainAt`.
-  A click before that is kept, one at most. The chain restarts `resetDelay` after a swing ends. The finisher cannot
-  be cut short, and clicks during it are ignored.
+  A click before that is [remembered](combat-actions.md#early-presses). The chain restarts `resetDelay` after a swing
+  ends. The finisher cannot be cut short by another attack, and clicks during it are ignored.
 - The client picks the step with `ComboRules` and sends it; the server checks its order and timing.
 - The hit is decided `hitTime` after the request, from where the attacker is and faces then. Sheathing or dying before
   that cancels it. Leaving combat does not.

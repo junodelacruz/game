@@ -20,10 +20,11 @@ Left Shift rolls out of the way of attacks in combat (issue #79).
   cursor mode.
 - It goes where WASD points, or forward with no key held: `distance` studs in `duration`, fast at first. The
   Humanoid moves the character, so walls, enemies and slopes work as when running.
-- The next roll can start `cooldown` after this one did.
+- The next roll can start `cooldown` after this one did. A press just before that is
+  [remembered](combat-actions.md#early-presses) and rolls as soon as it can.
 - No enemy hit does damage in the first `invulnerableTime`, also from inside its arc. The rest of the roll can be hit.
 - It cuts off an attack at any point: a hit that has not landed is lost and the combo starts again. No attack starts
-  during a roll; one click is kept and attacks as it ends.
+  during a roll; a click made in it attacks as it ends.
 
 ### Animation and effects
 The clip (`Roll/Dodge`) is a shoulder roll, curled tight, with the left arm guarding the head. It is as long as

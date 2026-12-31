@@ -9,9 +9,10 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.Dodge)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local DodgeRules = require(ReplicatedStorage.Shared.Dodge.DodgeRules)
+local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
+local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
-local CombatFacing = require(script.Parent.Parent.Movement.CombatFacing)
 local CombatMovement = require(script.Parent.Parent.Movement.CombatMovement)
 local Typing = require(script.Parent.Parent.UI.Typing)
 local DodgeAnimation = require(script.Parent.DodgeAnimation)
@@ -23,14 +24,13 @@ local STEP = "DodgeRoll"
 
 local player = Players.LocalPlayer
 local startedAt: number? = nil
-local rolling = false
 
-local function roll(remote: RemoteEvent)
+local function roll(remote: RemoteEvent): ActionState.Verdict
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if rolling or not humanoid or not root or not root:IsA("BasePart") then
-		return
+	if not humanoid or not root or not root:IsA("BasePart") then
+		return "drop"
 	end
 	local now = os.clock()
 	local ready = DodgeLogic.canDodge({
@@ -40,8 +40,11 @@ local function roll(remote: RemoteEvent)
 		seated = humanoid.Sit,
 		typing = Typing.isTyping(),
 	})
-	if not ready or not DodgeRules.canStart(startedAt, now, Config.cooldown, 0) then
-		return
+	if not ready then
+		return "drop"
+	end
+	if not DodgeRules.canStart(startedAt, now, Config.cooldown, 0) then
+		return "wait"
 	end
 
 	local moveX, moveZ = CombatMovement.getDirection()
@@ -49,17 +52,15 @@ local function roll(remote: RemoteEvent)
 	local lookX, lookZ = AimMath.horizontal(look.X, look.Z)
 	local x, z = DodgeLogic.direction(moveX, moveZ, lookX or 0, lookZ or 0)
 	if not x or not z then
-		return
+		return "drop"
 	end
 	local direction = Vector3.new(x, 0, z)
 
 	startedAt = now
-	rolling = true
 	remote:FireServer()
 
 	AttackInput.cancel()
-	AttackInput.setBlocked(true)
-	CombatFacing.setSuspended(true)
+	CombatActions.startRoll(Config.duration, now)
 	CombatMovement.setRoll(direction)
 	DodgeAnimation.play(humanoid.Parent :: Model)
 	root.CFrame = CFrame.lookAlong(root.Position, direction)
@@ -68,15 +69,13 @@ local function roll(remote: RemoteEvent)
 
 	local function finish()
 		RunService:UnbindFromRenderStep(STEP)
-		rolling = false
 		-- The clip ends by itself; only a roll cut off early needs stopping
 		if os.clock() - now < Config.duration then
 			DodgeAnimation.stop()
 		end
 		humanoid.WalkSpeed = walkSpeed
 		CombatMovement.setRoll(nil)
-		CombatFacing.setSuspended(false)
-		AttackInput.setBlocked(false)
+		CombatActions.finish(now)
 	end
 
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Input.Value, function()
@@ -87,6 +86,7 @@ local function roll(remote: RemoteEvent)
 		end
 		humanoid.WalkSpeed = DodgeRules.speed(elapsed, Config.distance, Config.duration, Config.startSpeed)
 	end)
+	return "start"
 end
 
 -- Waits for the server's remote, so start it last
@@ -105,8 +105,11 @@ function DodgeInput.start()
 	binding.Parent = action
 	context.Parent = ReplicatedStorage
 
+	CombatActions.register("dodge", function()
+		return roll(remote)
+	end)
 	action.Pressed:Connect(function()
-		roll(remote)
+		CombatActions.press("dodge")
 	end)
 end
 

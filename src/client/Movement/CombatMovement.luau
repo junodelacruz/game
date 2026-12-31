@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Movement)
+local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
 local CombatFacing = require(script.Parent.CombatFacing)
 local CombatMoveLogic = require(script.Parent.CombatMoveLogic)
@@ -13,7 +14,6 @@ local CombatMoveLogic = require(script.Parent.CombatMoveLogic)
 local CombatMovement = {}
 
 local enabled = false
-local locked = false -- an attack holds the character still
 local moveAction: InputAction? = nil
 local rollDirection: Vector3? = nil -- a roll moves the character this way, whatever is pressed
 
@@ -31,7 +31,8 @@ local function update()
 		humanoid:Move(rollDirection)
 		return
 	end
-	local input = if locked then Vector2.zero else moveAction:GetState() :: Vector2
+	-- An attack holds the character still; its own step still moves it
+	local input = if CombatActions.isAttacking() then Vector2.zero else moveAction:GetState() :: Vector2
 	local x, z = CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
 	local scale = 1
 	if CombatFacing.isFacing() then
@@ -54,12 +55,12 @@ function CombatMovement.setEnabled(value: boolean)
 	end
 end
 
--- Whether a movement key is held, also while locked
+-- Whether a movement key is held, also during an attack
 function CombatMovement.isMoving(): boolean
 	return moveAction ~= nil and (moveAction:GetState() :: Vector2).Magnitude > 0
 end
 
--- World x and z the movement keys point to, also while locked; zero with none held
+-- World x and z the movement keys point to, also during an attack; zero with none held
 function CombatMovement.getDirection(): (number, number)
 	local input = if moveAction then moveAction:GetState() :: Vector2 else Vector2.zero
 	return CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
@@ -68,11 +69,6 @@ end
 -- Nil gives movement back to the keys
 function CombatMovement.setRoll(direction: Vector3?)
 	rollDirection = direction
-end
-
--- WASD is ignored while locked. The attack's own step still moves the character.
-function CombatMovement.setLocked(value: boolean)
-	locked = value
 end
 
 function CombatMovement.start()
