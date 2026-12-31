@@ -125,7 +125,15 @@ and the server applies it.
 - So that such a hit comes from the enemy, it dashes after that player from the start of the lunge until their damage
   shows (`catchFollow`, 0.25 s after the blade), turning after them past its lock, and stays `stopDistance` away. Walls
   and ledges still stop it. It only dashes after its target: another player it catches is hit where they are.
-- They reuse the three clips, so only their timing and colour differ. Clips of their own are still to come.
+- Each has a clip of its own, with `SlashStart` 3 frames before the hit. `hitTime` is the clip's hit frame, which only
+  sets how fast the client plays it; when the server hits is `lead`, `windUp` and the hold.
+
+| Added attack | Clip id | Hit frame (30 fps) | Raised pose |
+| --- | --- | --- | --- |
+| Fast cut | `133032732319839` | 12 | blade upright beside the head |
+| Delayed cut | `106778136999329` | 33 | arm straight up, creeping back |
+| Red sweep | `88744043349071` | 27 | low, blade out to the side |
+| Blue thrust | `127943393745239` | 20 | hilt drawn back at chest height |
 
 ### Combos
 An enemy type can chain attacks in `combos`. The Swordsman does not: its combos are single swings, because follow-ups
@@ -163,7 +171,7 @@ There are no remotes. All of this replicates by itself:
   hears of late starts partway in, so the blade still arrives on time. The server plays no attack clip. Because the clip
   plays on the client's `Animator`, `Animator.AnimationPlayed` and the clip's markers fire there, and `AttackVfx` draws
   the slash and plays the swing sound from `SlashStart` as before (see [attack-vfx.md](attack-vfx.md#enemies)). The
-  clips are the player's swings without the legs, so the run or idle moves them.
+  clips move only the upper body, so the run or idle moves the legs.
 - **`EnemySwing`:** a number on the model that goes up at the start of every swing, for anything that should not depend
   on the clip. A new body has no value until its first swing.
 - **The model:** has the tag `Enemy` for as long as it exists. Each life is a new model, so listen to the tag.

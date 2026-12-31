@@ -50,6 +50,25 @@ return {
 			end
 		end
 	end,
+	["registered enemies: each added attack has its own clip, at about its own speed (issue #154)"] = function()
+		for _, definition in EnemyRegistry.definitions do
+			local normal: { [number]: boolean } = {}
+			for _, combo in definition.combos do
+				for _, index in combo do
+					normal[index] = true
+				end
+			end
+			local used: { [string]: boolean } = {}
+			for index, attack in definition.attacks do
+				if not normal[index] then
+					assert(not used[attack.clip], `{definition.id}: attack {index} reuses a clip`)
+					local off = math.abs(attack.hitTime - attack.windUp)
+					assert(off <= 1 / 30, `{definition.id}: attack {index} hits {off} s from its windUp`)
+				end
+				used[attack.clip] = true
+			end
+		end
+	end,
 	["registered enemies: the switch leaves only normal attacks (issue #154)"] = function()
 		for _, definition in EnemyRegistry.definitions do
 			for _, combo in definition.combos do

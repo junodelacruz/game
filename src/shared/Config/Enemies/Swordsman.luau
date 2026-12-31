@@ -32,7 +32,7 @@ local Swordsman: Types.EnemyDefinition = {
 		followUp = { link = 0.05, windUp = 0.3, holdMax = 0.05, lunge = 5 },
 	},
 
-	-- The clips are the player's swings without the legs, so its run or idle moves them. The reach is short, because the server sees players slightly in the past; the
+	-- The clips move only the upper body, so its run or idle moves the legs. The first three are the player's swings. The reach is short, because the server sees players slightly in the past; the
 	-- lunge is what stops them walking away.
 	attacks = {
 		{ -- quick diagonal slash
@@ -68,11 +68,12 @@ local Swordsman: Types.EnemyDefinition = {
 			lunge = 10,
 			flinchable = false,
 		},
-		-- From here on: the variation of issue #154, used through variedCombos. Each clip keeps its effect.
+		-- From here on: the variation of issue #154, used through variedCombos. Each has a clip of its own, whose hit is at
+		-- about its windUp, so it plays at normal speed.
 		{ -- fast cut
-			clip = "rbxassetid://109847993873548",
+			clip = "rbxassetid://133032732319839",
 			effect = 1,
-			hitTime = 9 / 30,
+			hitTime = 12 / 30,
 			windUp = 0.4,
 			holdMax = 0.05,
 			recovery = 0.5,
@@ -82,9 +83,9 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = true,
 		},
 		{ -- delayed cut: raised long, to catch an early answer
-			clip = "rbxassetid://109847993873548",
+			clip = "rbxassetid://106778136999329",
 			effect = 1,
-			hitTime = 9 / 30,
+			hitTime = 33 / 30,
 			windUp = 1.1,
 			holdMax = 0.1,
 			recovery = 0.6,
@@ -94,10 +95,10 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = true,
 		},
 		{ -- red sweep: goes through a guard
-			clip = "rbxassetid://138234817161006",
+			clip = "rbxassetid://88744043349071",
 			effect = 2,
 			kind = "unblockable",
-			hitTime = 9 / 30,
+			hitTime = 27 / 30,
 			windUp = 0.9,
 			holdMax = 0.1,
 			recovery = 0.7,
@@ -107,10 +108,10 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = false,
 		},
 		{ -- blue thrust: follows a roll
-			clip = "rbxassetid://108133055352364",
+			clip = "rbxassetid://127943393745239",
 			effect = 4,
 			kind = "undodgeable",
-			hitTime = 11 / 30,
+			hitTime = 20 / 30,
 			windUp = 0.65,
 			holdMax = 0.05,
 			lockTime = 0.14, -- it turns after its target almost until the blade moves
