@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Attack)
 local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
+local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
 local AttackState = require(script.Parent.AttackState)
@@ -24,6 +25,10 @@ local states: { [Player]: AttackState.State } = {}
 
 local function allows(last: AttackState.Last?, step: unknown, now: number): boolean
 	return ComboRules.allows(last, step, now, Config.combo, SLACK)
+end
+
+local function afterRoll(last: AttackState.Last?): AttackState.Last?
+	return ComboRules.afterRoll(last, os.clock(), Config.combo, DodgeConfig.duration)
 end
 
 -- The root part of a living character, or nil
@@ -90,7 +95,7 @@ end
 local function cancel(player: Player)
 	local state = states[player]
 	if state then
-		states[player] = AttackState.cancel(state)
+		states[player] = AttackState.cancel(state, afterRoll)
 	end
 end
 

@@ -25,3 +25,8 @@ Studio owns the world: models, terrain, lighting, UI layout.
 ## Working style
 - Developers are learning: explain why, keep changes small and scoped
 - Plan before editing; one feature per session
+
+## Sessions
+- Starting work: check `gh issue list` and the files docs/README.md points to; don't rely on earlier chats
+- Save tokens: read only what the task needs, keep replies short
+- Orchestrating or using sub sessions: follow docs/WORKFLOW.md section 8

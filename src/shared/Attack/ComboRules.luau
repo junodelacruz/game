@@ -34,6 +34,21 @@ function ComboRules.next(last: Last?, now: number, combo: Combo): number?
 	return nil
 end
 
+-- What the combo remembers after a roll that starts now, so that the roll does not reset it. A roll from a live combo
+-- leaves it where a chain is open: the next attack can start as the roll ends and for as long as the window normally
+-- lasts. A swing rolled out of counts, also before its hit. Nothing chains from the finisher, so it starts again.
+function ComboRules.afterRoll(last: Last?, now: number, combo: Combo, rollDuration: number): Last?
+	if not last then
+		return nil
+	end
+	local hit = combo.hits[last.step]
+	if not hit.chainAt or now - last.startedAt > hit.duration + combo.resetDelay then
+		return nil
+	end
+	-- Dated back so the roll ends at chainAt
+	return { step = last.step, startedAt = now + rollDuration - hit.chainAt }
+end
+
 -- May the step a client asked for start now? step can be anything a client can send.
 -- Restarting waits for the whole swing, so repeating attack 1 is never faster than chaining.
 function ComboRules.allows(last: Last?, step: unknown, now: number, combo: Combo, slack: Slack): boolean

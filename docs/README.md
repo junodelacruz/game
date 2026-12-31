@@ -8,6 +8,7 @@
 - systems/: one file per major system; README.md holds the template
   - systems/attack.md: the sword attack, training dummies and how to add one
   - systems/attack-vfx.md: the visual effects of attacks, their layers and how to tune them
+  - systems/combat-actions.md: what may interrupt what in combat, and how early button presses are remembered
   - systems/combat-mode.md: combat and noncombat mode, combat areas and how to add one
   - systems/dodge.md: the dodge roll, its timing, damage-free start and effects
   - systems/enemy.md: enemies, how they notice, chase and attack, how to place one and add a type

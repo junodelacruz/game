@@ -7,17 +7,11 @@ local function nextStep(last: AttackLogic.Last?, now: number): number?
 	return ComboRules.next(last, now, AttackConfig.combo)
 end
 
-local function click(state: AttackLogic.State, now: number): (AttackLogic.State, number?)
-	return AttackLogic.advance(state, true, true, now, nextStep, #AttackConfig.combo.hits)
-end
-
-local function wait(state: AttackLogic.State, now: number, ready: boolean?): (AttackLogic.State, number?)
-	return AttackLogic.advance(state, false, ready ~= false, now, nextStep, #AttackConfig.combo.hits)
+local function decide(ready: boolean, last: AttackLogic.Last?, now: number): (string, number?)
+	return AttackLogic.decide(ready, last, now, nextStep, #AttackConfig.combo.hits)
 end
 
 local CHAIN = assert(AttackConfig.combo.hits[1].chainAt, "attack 1 does not chain") -- when attack 2 can start
-
-local FRESH: AttackLogic.State = { buffered = false }
 
 local function input(changes: { [string]: any }): AttackLogic.Input
 	local value: any =
@@ -47,42 +41,21 @@ return {
 		end
 	end,
 	["a click starts the first attack"] = function()
-		local _, step = click(FRESH, 10)
-		assert(step == 1, "expected step 1")
+		local verdict, step = decide(true, nil, 10)
+		assert(verdict == "start" and step == 1, "expected step 1")
 	end,
 	["a click during a swing waits for the chain to open"] = function()
-		local state = click(FRESH, 10)
-		local waiting, step = click(state, 10.2)
-		assert(step == nil and waiting.buffered, "expected the click to wait")
-		local still, early = wait(waiting, 10 + CHAIN - 0.05)
-		assert(early == nil and still.buffered, "too soon")
-		local after, second = wait(still, 10 + CHAIN + 0.01)
-		assert(second == 2 and not after.buffered, "expected step 2, once")
+		local last = { step = 1, startedAt = 10 }
+		assert(decide(true, last, 10 + CHAIN - 0.05) == "wait", "expected the click to wait")
+		local verdict, step = decide(true, last, 10 + CHAIN + 0.01)
+		assert(verdict == "start" and step == 2, "expected step 2")
 	end,
-	["only one click waits"] = function()
-		local state = click(FRESH, 10)
-		state = click(state, 10.1)
-		state = click(state, 10.2)
-		state = wait(state, 10 + CHAIN + 0.01)
-		local _, step = wait(state, 11.5)
-		assert(step == nil, "the second extra click was kept")
-	end,
-	["a click during the finisher is not kept"] = function()
+	["a click too soon after the finisher is dropped"] = function()
 		local last = { step = #AttackConfig.combo.hits, startedAt = 10 }
-		local state, step = click({ last = last, buffered = false }, 10.5)
-		assert(step == nil and not state.buffered, "the click was kept")
-		local _, later = wait(state, 12)
-		assert(later == nil, "attacked by itself")
+		assert(decide(true, last, 10.8) == "drop", "the click was kept")
 	end,
-	["a waiting click is dropped when the player cannot attack"] = function()
-		local state = click(click(FRESH, 10), 10.2)
-		local dropped = wait(state, 10.3, false)
-		local _, step = wait(dropped, 10 + CHAIN + 0.01)
-		assert(step == nil, "the click survived")
-	end,
-	["without a click nothing starts"] = function()
-		local _, step = wait(FRESH, 10)
-		assert(step == nil, "attacked by itself")
+	["a click is dropped when the player cannot attack"] = function()
+		assert(decide(false, nil, 10) == "drop", "the click survived")
 	end,
 	["the step eases between its keys and holds outside them"] = function()
 		local keys = { { time = 1, distance = 0 }, { time = 2, distance = 4 }, { time = 3, distance = 4 } }
@@ -103,15 +76,6 @@ return {
 		assert(AttackLogic.fadeInTime(1, 5, { duration = 1, chainAt = 0.5 }, 0.05, 0.15) == 0.05, "after a pause")
 		assert(AttackLogic.fadeInTime(1, 1, finisher, 0.05, 0.15) == 0.05, "after the finisher")
 		assert(AttackLogic.fadeInTime(1, 0, nil, 0.05, 0.15) == 0.05, "with nothing before it")
-	end,
-	["moving cuts a swing short only once it is returning to the idle"] = function()
-		local hit = { chainAt = 0.5 }
-		assert(not AttackLogic.canRecover(0.4, hit, true, false), "during the swing")
-		assert(AttackLogic.canRecover(0.5, hit, true, false), "at chainAt")
-		assert(not AttackLogic.canRecover(0.6, hit, false, false), "without moving")
-		assert(not AttackLogic.canRecover(0.6, hit, true, true), "with a click waiting")
-		assert(AttackLogic.canRecover(0.7, { recoverAt = 0.7 }, true, false), "the finisher")
-		assert(not AttackLogic.canRecover(9, {}, true, false), "with no time set")
 	end,
 	["config: moving cannot cut a swing before it lands or its step is over"] = function()
 		for number, hit in AttackConfig.combo.hits do

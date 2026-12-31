@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.Movement)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
 local FacingLogic = require(script.Parent.FacingLogic)
 
@@ -19,7 +20,6 @@ local MIN_CHANGE = 0.1 -- degrees; smaller differences are not worth moving the 
 -- The humanoid whose AutoRotate is off because of this, and what it was before
 local held: Humanoid? = nil
 local autoRotate = true
-local suspended = false -- a roll turns the character its own way
 
 local function release()
 	if held then
@@ -32,7 +32,8 @@ local function update(deltaTime: number)
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if suspended or not character or not humanoid or not root or not root:IsA("BasePart") then
+	-- A roll turns the character its own way
+	if CombatActions.isRolling() or not character or not humanoid or not root or not root:IsA("BasePart") then
 		release()
 		return
 	end
@@ -59,14 +60,6 @@ local function update(deltaTime: number)
 	local yaw = FacingLogic.turn(current, CombatCamera.getYaw(), Config.combatTurnRate * deltaTime)
 	if math.abs(yaw - current) > MIN_CHANGE then
 		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, math.rad(yaw), 0)
-	end
-end
-
--- While suspended the character is not turned to the camera
-function CombatFacing.setSuspended(value: boolean)
-	suspended = value
-	if value then
-		release()
 	end
 end
 
