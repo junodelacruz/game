@@ -7,9 +7,14 @@ local ChargeRules = {}
 export type Settings = {
 	holdTime: number,
 	fullTime: number,
-	minDamage: number,
-	maxDamage: number,
+	damage: number, -- of a full charge
 }
+
+-- Is the button still down from the press that started the swing? down alone is not enough: while clicking fast the
+-- button is often down, but from a later click. Presses are counted from the first.
+function ChargeRules.stillHeld(down: boolean, presses: number, swingPress: number): boolean
+	return down and presses == swingPress
+end
 
 -- holding is whether the button has stayed down since the swing started. A swing at or past its hit is too late.
 function ChargeRules.shouldCharge(holding: boolean, elapsed: number, holdTime: number, hitTime: number): boolean
@@ -22,13 +27,10 @@ function ChargeRules.longEnough(held: number, holdTime: number, early: number): 
 	return held >= holdTime - early
 end
 
--- More the longer it was held, from minDamage at holdTime to maxDamage at fullTime. A full charge counts a little
--- early too, so that letting go as it is reached is not short by the network's jitter.
-function ChargeRules.damage(held: number, settings: Settings, early: number): number
-	local from = settings.holdTime
-	local full = settings.fullTime - early
-	local share = math.clamp((held - from) / (full - from), 0, 1)
-	return math.floor(settings.minDamage + (settings.maxDamage - settings.minDamage) * share + 0.5)
+-- All or nothing: a full charge does its damage, anything less only what the attack does without charging. A full
+-- charge counts a little early too, so that letting go as it is reached is not short by the network's jitter.
+function ChargeRules.damage(held: number, settings: Settings, early: number, normal: number): number
+	return if held >= settings.fullTime - early then settings.damage else normal
 end
 
 return ChargeRules

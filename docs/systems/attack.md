@@ -64,11 +64,12 @@ chains a combo of four attacks ending in a finisher (issue #50). Holding the but
 The settings are `charge` in the config.
 
 1. The press starts the normal attack at once, so a tap is exactly as quick as before.
-2. If the button is still down `holdTime` (0.17 s) later, that swing becomes a charge: it will not hit, and the
-   character stands still with the sword held back. It follows the camera's facing.
-3. Letting go slashes: the hit comes `release.hitTime` later. Damage grows from `minDamage` to `maxDamage` with the time
-   since the press, and is full after `fullTime`, when a glint shows on the sword (only to yourself). There is no
-   limit on how long it can be held.
+2. If the button is still down `holdTime` (0.17 s) later from the same press, that swing becomes a charge: it will not
+   hit, and the character stands still with the sword held back. It follows the camera's facing. A later click never
+   charges an earlier swing, so clicking fast always gives the normal combo.
+3. Letting go slashes: the hit comes `release.hitTime` later. Damage is all or nothing. Held `fullTime` from the press,
+   when a glint shows on the sword (only to yourself), it does `charge.damage`; let go sooner it does the same as a
+   normal attack. There is no limit on how long it can be held.
 4. Nothing chains from it. The next attack starts a new combo once the slash is over.
 
 A [dodge roll](dodge.md) or a new press of the [guard](guard.md) key gives the charge up, and so does sheathing, Left
