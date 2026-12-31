@@ -29,6 +29,8 @@ local active = false
 local cursor = CursorModeLogic.new()
 local yaw = 0
 local pitch = SETTINGS.startPitch
+-- Where the camera and cursor were when it was last left, so a conversation returns to them
+local kept: { yaw: number, pitch: number, cursor: CursorModeLogic.State }? = nil
 local focus: Vector3? = nil
 local distance: number? = nil -- from the pivot, shorter than usual near a wall
 
@@ -83,18 +85,27 @@ end
 
 local function setActive(value: boolean)
 	active = value
-	cursor = CursorModeLogic.new()
 	distance = nil
-	RotationInput.setEnabled(false)
 	if value then
-		-- Start on the same side as the top-down view, so forward is still up the screen
-		yaw = TopDownCamera.getYaw()
-		pitch = SETTINGS.startPitch
+		local view = kept
+		kept = nil
+		-- Otherwise start on the same side as the top-down view, so forward is still up the screen
+		yaw = if view then view.yaw else TopDownCamera.getYaw()
+		pitch = if view then view.pitch else SETTINGS.startPitch
+		cursor = if view then view.cursor else CursorModeLogic.new()
 	else
+		kept = { yaw = yaw, pitch = pitch, cursor = cursor }
+		cursor = CursorModeLogic.new()
 		fadeCharacter(nil)
 		releaseCursor()
 	end
+	RotationInput.setEnabled(value and not CursorModeLogic.locksMouse(cursor.mode))
 	Crosshair.setVisible(isAiming())
+end
+
+-- Combat is over, so the next time starts from the top-down view again
+function CombatCamera.forgetView()
+	kept = nil
 end
 
 -- Every frame and after everything else, because other scripts also write MouseBehavior

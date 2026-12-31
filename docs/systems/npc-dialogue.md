@@ -8,7 +8,7 @@
 **Studio tags:** `NPC` on the Model, with a string attribute `NpcId`
 
 ## Purpose
-Players right-click or tap an NPC, run to it and talk. Adding or editing an NPC changes data only, never logic.
+Players right-click or tap an NPC, run to it and talk; in combat they press E. Adding or editing an NPC changes data only, never logic.
 
 ## How it works
 Client only: dialogue has no remotes or server code of its own.
@@ -30,6 +30,7 @@ Client:
 - `NpcPicker`: finds the NPC under a click and the places to stand next to it.
 - `InteractionLogic`: the pure decisions, with the tests.
 - `HoverHighlight`: finds what a right click would pick. See below.
+- `TalkHint`: the temporary "E Talk" hint used in combat.
 - `DialogueView`: a temporary placeholder box built in code. To replace it, keep `start`, `show` and `hide`.
 
 ### Interaction rules
@@ -40,7 +41,21 @@ Client:
 - A ground click or the thumbstick ends the approach or the question. Clicking another NPC switches to it.
 - While `talking` or `finished`, right-click movement and the thumbstick are off.
 - Death, or removing the NPC or its tag, closes everything and turns the controls back on.
-- Entering [combat mode](combat-mode.md) closes everything, and NPCs are ignored until it ends.
+- Entering [combat mode](combat-mode.md) closes whatever is open. Inside it, NPCs are talked to as below.
+
+### Talking in combat
+Keyboard and mouse only: touch and gamepad players keep clicking, as their controls do not change in combat.
+
+- A hint, `E Talk`, floats over an NPC that is within `range`, in clear sight and within `lookAngle` of where the
+  camera faces. With several, the one nearest the middle gets it. The mouse stays locked.
+- `talkKey` starts the conversation at once: no walk and no "Talk to...?" question, because pressing the key on the
+  hint is already deliberate. Right click and hover do nothing.
+- There is no hint and the key does nothing during an attack, charge, roll or guard.
+- The dialogue camera takes over and the cursor is free. Afterwards the combat camera returns with the same view and
+  cursor mode as before.
+- Taking damage closes the conversation, so nobody is hit while held in place.
+- The sword is sheathed as in any conversation and is not drawn again; press the draw key.
+- If combat ends during the conversation, it carries on and closes to the top-down view.
 
 ### Hover highlight
 On desktop, the outline of the NPC under the mouse turns white. `HoverHighlight.start(pick, isSuppressed)` knows nothing about
@@ -55,7 +70,7 @@ NPCs: `pick` returns the model under a ray. To highlight other objects later, pa
 
 ### Dialogue camera
 `DialogueCamera` listens to `started` and `ended` and knows no dialogue rules. The camera glides to an
-over-the-shoulder shot and back to the top-down view, which keeps its yaw and zoom.
+over-the-shoulder shot and back to the view it came from: top-down, with its yaw and zoom, or the combat camera.
 
 Camera, shared by all modes (`src/client/Camera/`):
 
@@ -106,7 +121,8 @@ Known problems, found by reading the code:
 ### Events
 `NpcInteraction.started` and `NpcInteraction.ended` fire with `(npcId, model)`. `started` fires on Yes, not when the
 question opens. `ended` fires once per `started`, whatever closed the conversation. Talk again fires neither.
-`DialogueCamera` and `SwordInput` listen to them.
+`DialogueCamera`, `SwordInput` and `PlayModeController` listen to them. `isTalking()` says whether one is on; the
+dodge and guard use it to stay off.
 
 ### Adding an NPC
 1. Create `src/shared/Config/Npcs/<Id>.luau`. The file name must equal `id`.

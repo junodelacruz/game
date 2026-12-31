@@ -105,4 +105,26 @@ return {
 		expect(InteractionLogic.content("approaching", "Guide", "Talk?", nil), nil, "approaching")
 		expect(InteractionLogic.content("closed", "Guide", "Talk?", nil), nil, "closed")
 	end,
+	["lookedAt: the NPC nearest to where the camera faces"] = function()
+		local offsets = { { x = 3, z = 4 }, { x = 1, z = 5 } }
+		expect(InteractionLogic.lookedAt(0, 1, offsets, 45), 2, "nearest to the middle")
+		expect(InteractionLogic.lookedAt(1, 0, offsets, 60), 1, "turned toward the first")
+	end,
+	["lookedAt: nothing behind or far to the side, or with no NPC near"] = function()
+		expect(InteractionLogic.lookedAt(0, 1, { { x = 0, z = -4 } }, 45), nil, "behind")
+		expect(InteractionLogic.lookedAt(0, 1, { { x = 5, z = 4 } }, 45), nil, "to the side")
+		expect(InteractionLogic.lookedAt(0, 1, {}, 45), nil, "none")
+	end,
+	["offersKey: only by key, alive, with nothing else going on"] = function()
+		expect(InteractionLogic.offersKey(true, false, true, false), true, "ready")
+		expect(InteractionLogic.offersKey(false, false, true, false), false, "out of combat")
+		expect(InteractionLogic.offersKey(true, true, true, false), false, "already talking")
+		expect(InteractionLogic.offersKey(true, false, false, false), false, "dead")
+		expect(InteractionLogic.offersKey(true, false, true, true), false, "attacking")
+	end,
+	["hurt: a hit counts only for a conversation held in combat"] = function()
+		expect(InteractionLogic.hurt(true, 100, 80), true, "hit")
+		expect(InteractionLogic.hurt(true, 80, 90), false, "healed")
+		expect(InteractionLogic.hurt(false, 100, 80), false, "out of combat")
+	end,
 }

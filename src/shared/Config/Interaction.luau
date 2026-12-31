@@ -19,5 +19,10 @@ return {
 	tapMaxMove = 12,
 	tapMaxTime = 0.4,
 
+	-- In combat, on keyboard and mouse, this key talks to the NPC the camera looks at
+	talkKey = "E", -- an Enum.KeyCode name
+	lookAngle = 45, -- degrees to either side of where the camera faces that still count as looking at it
+	hintHeight = 4, -- how far above the NPC's center the hint floats
+
 	thumbstickDeadzone = 0.1, -- thumbstick input (0 to 1) below this does not count as moving
 }

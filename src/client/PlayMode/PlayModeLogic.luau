@@ -7,7 +7,8 @@ export type Result = {
 	camera: "topDown" | "combat" | "dialogue",
 	clickToMove: boolean,
 	wasd: boolean,
-	npcs: boolean, -- can NPCs be talked to
+	talkBy: "click" | "key", -- how NPCs are talked to
+	combat: boolean, -- combat controls apply, also while a conversation has taken them
 }
 
 -- desktop is false for touch and gamepad players, who keep the noncombat camera and controls
@@ -17,7 +18,8 @@ function PlayModeLogic.decide(inCombat: boolean, inConversation: boolean, deskto
 		camera = if inConversation then "dialogue" elseif combat then "combat" else "topDown",
 		clickToMove = not combat and not inConversation,
 		wasd = combat and not inConversation,
-		npcs = not combat,
+		talkBy = if combat then "key" else "click",
+		combat = combat,
 	}
 end
 
