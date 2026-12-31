@@ -30,14 +30,14 @@ return {
 		volume = 0.4,
 	},
 
-	-- A blocked and a parried hit, one of the variants at random. Empty until block2 and parry3 in assets/sounds/guard,
-	-- approved by ear, are uploaded (issue #162); until then GuardVfx plays an attack's hit sound.
+	-- A blocked and a parried hit, one of the variants at random: block2 and parry3, built by
+	-- assets/sounds/guard/build_guard_sounds.py. With no id, GuardVfx plays an attack's hit sound.
 	blocks = {
-		assets = { "" },
+		assets = { "rbxassetid://140397923151705" },
 		volume = 0.8,
 	},
 	parries = {
-		assets = { "" },
+		assets = { "rbxassetid://78464833634606" },
 		volume = 1,
 	},
 

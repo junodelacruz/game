@@ -114,8 +114,8 @@ Sparks fly from the place on the defender's blade nearest the attacker (issue #1
 | Light | Weak, warm | Brighter and wider |
 
 The sounds are `block2` and `parry3`, built from CC0 steel recordings by
-`assets/sounds/guard/build_guard_sounds.py` and approved by ear, but **not uploaded yet**. Upload them and put the ids in `blocks` and `parries` in
-`src/shared/Config/AttackSound.luau`; while those are empty, an attack's hit sound plays instead.
+`assets/sounds/guard/build_guard_sounds.py`, approved by ear and set in `blocks` and `parries` in
+`src/shared/Config/AttackSound.luau`. With no id there, an attack's hit sound plays instead.
 
 ## Known limits
 - The server takes the client's word that a press is new. An exploiter could time presses with a script, but cannot
