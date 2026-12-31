@@ -11,4 +11,5 @@
   - systems/combat-mode.md: combat and noncombat mode, combat areas and how to add one
   - systems/npc-dialogue.md: NPC definitions, dialogue states, how to add an NPC, dialogue camera and camera modes
   - systems/outlines.md: ink outlines, the `Outlined` tag, the limit and performance
+  - systems/player-health.md: player max health, and healing outside combat
   - systems/sword.md: carrying, drawing and sheathing the sword, its template and remotes

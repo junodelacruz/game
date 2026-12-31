@@ -1,22 +1,21 @@
 --!strict
--- A health bar over every training dummy, and a floating number when it takes damage. Built in code;
--- it only reads the attributes the server sets.
+-- A health bar over everything attacks can damage, and a floating number when it takes damage. Built in code;
+-- it only reads the attributes the server sets. TargetWatch says when targets come and go.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Config = require(ReplicatedStorage.Shared.Config.TrainingDummy)
+local Config = require(ReplicatedStorage.Shared.Config.Damageable)
 local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
+local TargetHealthLogic = require(script.Parent.TargetHealthLogic)
+local TargetWatch = require(script.Parent.TargetWatch)
 
-local DummyHealthView = {}
+local TargetHealthView = {}
 
 local DISPLAY = Config.display
 
-type View = { gui: BillboardGui, connection: RBXScriptConnection? }
-
-local views: { [Instance]: View } = {}
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local function billboard(root: BasePart, size: UDim2, height: number): BillboardGui
 	local gui = Instance.new("BillboardGui")
@@ -26,7 +25,7 @@ local function billboard(root: BasePart, size: UDim2, height: number): Billboard
 	gui.MaxDistance = DISPLAY.maxDistance
 	gui.AlwaysOnTop = true
 	gui.ResetOnSpawn = false
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	gui.Parent = playerGui
 	return gui
 end
 
@@ -62,56 +61,33 @@ local function showNumber(root: BasePart, amount: number)
 	end)
 end
 
-local function remove(model: Instance)
-	local view = views[model]
-	if view then
-		views[model] = nil
-		view.gui:Destroy()
-		if view.connection then
-			view.connection:Disconnect()
-		end
-	end
-end
-
-local function add(model: Instance)
-	-- With streaming, the model can arrive before its parts
-	local root = model:WaitForChild("HumanoidRootPart", math.huge) :: BasePart
-	if views[model] or not CollectionService:HasTag(model, Config.tag) then
-		return
-	end
-
+local function addBar(model: Instance, root: BasePart): TargetWatch.Watcher
 	local size = UDim2.fromOffset(DISPLAY.barSize.width, DISPLAY.barSize.height)
 	local gui = billboard(root, size, DISPLAY.height)
-	local fill = frame(frame(gui, DISPLAY.backColor), DISPLAY.fillColor)
+	local bar = frame(frame(gui, DISPLAY.backColor), DISPLAY.fillColor)
 
-	local function read(): (number, number)
+	local function draw()
 		local health = model:GetAttribute(Config.healthAttribute)
 		local max = model:GetAttribute(Config.maxHealthAttribute)
-		if type(health) ~= "number" or type(max) ~= "number" or max <= 0 then
-			return 0, 1
-		end
-		return health, max
+		bar.Size = UDim2.fromScale(TargetHealthLogic.fill(health, max), 1)
 	end
+	draw()
 
-	local last, max = read()
-	fill.Size = UDim2.fromScale(last / max, 1)
-	local connection = model:GetAttributeChangedSignal(Config.healthAttribute):Connect(function()
-		local health, newMax = read()
-		if health < last then
-			showNumber(root, last - health)
-		end
-		last = health
-		fill.Size = UDim2.fromScale(health / newMax, 1)
-	end)
-	views[model] = { gui = gui, connection = connection }
+	return {
+		healthChanged = function(damage)
+			if damage > 0 then
+				showNumber(root, damage)
+			end
+			draw()
+		end,
+		gone = function()
+			gui:Destroy()
+		end,
+	}
 end
 
-function DummyHealthView.start()
-	CollectionService:GetInstanceAddedSignal(Config.tag):Connect(add)
-	CollectionService:GetInstanceRemovedSignal(Config.tag):Connect(remove)
-	for _, model in CollectionService:GetTagged(Config.tag) do
-		task.spawn(add, model)
-	end
+function TargetHealthView.start()
+	TargetWatch.observe(addBar)
 end
 
-return DummyHealthView
+return TargetHealthView

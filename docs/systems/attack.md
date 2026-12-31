@@ -1,8 +1,9 @@
 # Attack
 
 **Owner:** junodelacruz
-**Code:** `src/server/Attack/`, `src/client/Attack/`, `src/shared/Attack/`
-**Config:** `src/shared/Config/Attack.luau`, `src/shared/Config/TrainingDummy.luau`
+**Code:** `src/server/Attack/`, `src/server/Combat/`, `src/client/Attack/`, `src/shared/Attack/`
+**Config:** `src/shared/Config/Attack.luau`, `src/shared/Config/TrainingDummy.luau`,
+`src/shared/Config/Damageable.luau`, `src/shared/Config/LineOfSight.luau`
 **Studio tags:** `TrainingDummy` on a Model in `Workspace`
 
 ## Purpose
@@ -16,12 +17,18 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 - `AimMath`: the yaw and flat direction of a facing, used by both sides.
 - `ComboRules` (shared, with tests): which attack of the combo may start, and when.
 - `AttackService`: checks each request and, the step's `hitTime` later, damages what is inside the arc.
-- `DummyState` (pure, with tests) and `DummyService`: dummy health and refilling.
+- `DamageTargets`: everything attacks can damage (see [Damage targets](#damage-targets)). Its bookkeeping is in
+  `TargetRegistry`, pure and with tests.
+- `LineOfSight`: `isClear(from, to)`, the check for walls between two positions. It does not know who attacks, so any
+  attack can use it. Its rules are in `LineRules`, pure and with tests.
+- `DummyState` (pure, with tests) and `DummyService`: dummy health and refilling. Each dummy is a damage target.
 - `AttackLogic` (client): the pure rules of when a click attacks, which step it is and how far the step forward has
   gone, with tests.
 - `AttackInput` (client): left click, stepping forward, and telling the server.
 - `AttackAnimation` (client): loads the clips and plays the step's.
-- `DummyHealthView` (client): the health bar and damage numbers, built in code.
+- `TargetWatch` (client): follows the damage targets as they appear, are removed, and stream in and out.
+- `TargetHealthView` (client): the health bar and damage numbers of every target, built in code. Their settings are
+  `display` in `Damageable.luau`. `TargetHealthLogic` (pure, with tests) reads the health attributes.
 
 ### Rules
 - Attacking needs combat mode, a living character on the ground and the sword in the hand. A click with it sheathed
@@ -38,9 +45,27 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 - The hit is decided `hitTime` after the request, from where the attacker is and faces then. Sheathing or dying before
   that cancels it. Leaving combat does not.
 - The arc is flat: `range` studs and `halfAngle` degrees each side of the facing, up to `maxHeight` studs up or down,
-  measured between root parts. It hits every dummy inside.
+  measured between root parts. It hits every damage target inside that is not behind a wall.
+- A wall blocks a hit when it is on the straight line between the two root parts. Walls are terrain and parts with
+  `CanCollide` on that are not fully invisible. Water, player characters, damage targets and models tagged `Enemy`
+  never block.
 - A dummy's health is full again `refillDelay` after the last hit, or `emptyRefillDelay` after reaching 0. An empty
   dummy takes nothing more.
+
+### Damage targets
+`AttackService` does not know what it hits. Any server system can make a model a target:
+
+1. Set the attributes `TargetHealth` and `TargetMaxHealth` on it, and keep them up to date.
+2. Call `DamageTargets.register(model, damage)`. A hit calls `damage(amount, attacker)`, where `attacker` is the
+   Player. The system keeps the health and decides what the hit does.
+3. Call `DamageTargets.unregister(model)` when it can no longer be damaged or is removed.
+
+Registering adds the tag `Damageable` and unregistering removes it, so never add it in Studio. The attributes come
+first because clients react to the tag. A target can be hit while it is in `Workspace` and has a `PrimaryPart`.
+
+Clients show the health bar, damage numbers and hit effects of anything with the tag and a `HumanoidRootPart`, so a
+new kind of target needs no client code. The bar goes away with the tag. The number and effects of the last hit play
+on, but they follow the `HumanoidRootPart`, so keep a defeated model for about a second before destroying it.
 
 ### Animation
 Each attack's `clip` is in `combo` in the config:
@@ -70,8 +95,9 @@ To add a dummy, no code changes are needed:
 4. Add the tag `TrainingDummy` to the model (and `Outlined` for the outline).
 5. Put it inside a `CombatArea`, or it cannot be attacked from close by.
 
-The Humanoid's own health is not used; the server keeps the dummy's in the attributes `DummyHealth` and
-`DummyMaxHealth`.
+The Humanoid's own health is not used; the server keeps the dummy's in the attributes `TargetHealth` and
+`TargetMaxHealth`. It also still sets the old `DummyHealth` and `DummyMaxHealth`, which nothing reads any more; a later
+step of issue #51 removes them.
 
 ## Remotes
 In `ReplicatedStorage.AttackRemotes`, created by the server.
@@ -84,6 +110,9 @@ The server reads the position and facing of the character itself. Both are repli
 character's physics.
 
 ## Known limits
-- Walls do not block a hit.
+- Only the line between the root parts counts: a low wall that does not reach it does not block, and a thin pillar on
+  it does.
+- A wall built as an invisible solid part with a visible part that is not solid does not block. Neither does a part
+  parented under an invisible solid part that the line crosses. Make the visible part solid instead.
 - The client owns its character's physics, so an exploiter can move to a target or fake being in a combat area.
   This needs checks before attacks can hurt players or give rewards.
