@@ -44,6 +44,17 @@ function PathLogic.advance(
 	return index
 end
 
+-- Studs left to walk along the route, over the ground, heading for route[index] from (x, z)
+function PathLogic.remaining(route: { Waypoint }, index: number, x: number, z: number): number
+	local total = 0
+	for i = index, #route do
+		local waypoint = route[i]
+		total += groundDistance(x, z, waypoint.x, waypoint.z)
+		x, z = waypoint.x, waypoint.z
+	end
+	return total
+end
+
 -- While right click is held: is the point under the mouse worth a new destination?
 function PathLogic.worthRetargeting(
 	goalX: number?,

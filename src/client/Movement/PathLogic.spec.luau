@@ -121,4 +121,9 @@ return {
 		expect(PathLogic.sampleCount(11, 2), 6, "rounds up")
 		expect(PathLogic.sampleCount(0, 2), 1, "at least one")
 	end,
+	["remaining: the distance along the route"] = function()
+		local path = { at(3, 0), { x = 3, y = 0, z = 4 } }
+		expect(PathLogic.remaining(path, 1, 0, 0), 7, "from the start")
+		expect(PathLogic.remaining(path, 2, 3, 1), 3, "on the last leg")
+	end,
 }
