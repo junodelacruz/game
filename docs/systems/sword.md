@@ -13,7 +13,9 @@ own animations (see [character.md](character.md#sword-idle-and-run)).
 
 ## How it works
 - `SwordState`: the pure rules, with the tests.
-- `SwordService`: clones the template into the character and moves one `Motor6D` between two places.
+- `SwordBuilder`: clones the template and joins it to a body with one `Motor6D`, named `SwordJoint`. Players and
+  [enemies](enemy.md) share it.
+- `SwordService`: gives each player's character a sword and moves it between two places.
 - `SwordInput` (client): the draw key, and telling the server when a conversation starts and ends.
 - `SwordInputLogic` (client): the pure decision for the draw key, with the tests.
 

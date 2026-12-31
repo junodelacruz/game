@@ -1,13 +1,11 @@
 --!strict
 -- Puts the sword on characters and moves it between back and hand. The rules live in SwordState.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Sword)
-local OutlineConfig = require(ReplicatedStorage.Shared.Config.Outline)
+local SwordBuilder = require(script.Parent.SwordBuilder)
 local SwordState = require(script.Parent.SwordState)
 
 local SwordService = {}
@@ -16,16 +14,12 @@ local PART_TIMEOUT = 10 -- seconds to wait for a new character's parts
 
 local STYLE = (Config.styles :: { [string]: SwordState.Style })[Config.style]
 
-type Grip = { part: BasePart, attachment: Attachment }
-
 -- The sword on one character, and the two places it can be
 type Sword = {
 	character: Model,
-	joint: Motor6D,
-	hand: Grip,
-	back: Grip,
-	grip: Attachment,
-	sheath: Attachment,
+	blade: SwordBuilder.Blade,
+	hand: SwordBuilder.Grip,
+	back: SwordBuilder.Grip,
 }
 
 type Record = { state: SwordState.State, sword: Sword? }
@@ -52,11 +46,11 @@ end
 
 -- Puts the sword in the hand or in its place. Changes no state.
 local function attach(sword: Sword, inHand: boolean)
-	local body = if inHand then sword.hand else sword.back
-	local point = if inHand then sword.grip else sword.sheath
-	sword.joint.Part0 = body.part
-	sword.joint.C0 = body.attachment.CFrame
-	sword.joint.C1 = point.CFrame
+	if inHand then
+		SwordBuilder.attach(sword.blade, sword.hand, sword.blade.grip)
+	else
+		SwordBuilder.attach(sword.blade, sword.back, sword.blade.sheath)
+	end
 end
 
 -- The attribute follows drawn at once; the joint follows inHand, after the pending swap's delay
@@ -91,69 +85,6 @@ local function apply(player: Player, record: Record, state: SwordState.State)
 	end
 end
 
-local function findTemplate(): BasePart?
-	for _, instance in CollectionService:GetTagged(Config.templateTag) do
-		if instance:IsA("BasePart") and instance:IsDescendantOf(ServerStorage) then
-			return instance
-		end
-	end
-	return nil
-end
-
-local function findGrip(character: Model, partName: string, attachmentName: string): Grip?
-	local part = character:WaitForChild(partName, PART_TIMEOUT)
-	if not part or not part:IsA("BasePart") then
-		return nil
-	end
-	local attachment = part:WaitForChild(attachmentName, PART_TIMEOUT)
-	if not attachment or not attachment:IsA("Attachment") then
-		return nil
-	end
-	return { part = part, attachment = attachment }
-end
-
-local function build(character: Model, hand: Grip, back: Grip): Sword?
-	local template = findTemplate()
-	if not template then
-		warn(`No part tagged {Config.templateTag} in ServerStorage. See docs/systems/sword.md`)
-		return nil
-	end
-
-	local part = template:Clone()
-	local grip = part:FindFirstChild(Config.attachments.grip)
-	local sheath = part:FindFirstChild(Config.attachments.sheath)
-	if not grip or not grip:IsA("Attachment") or not sheath or not sheath:IsA("Attachment") then
-		warn(`The sword template is missing an attachment. See docs/systems/sword.md`)
-		part:Destroy()
-		return nil
-	end
-
-	CollectionService:RemoveTag(part, Config.templateTag)
-	CollectionService:RemoveTag(part, OutlineConfig.tag) -- the character's outline covers it
-	part.Anchored = false
-	part.Massless = true
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-
-	local joint = Instance.new("Motor6D")
-	joint.Name = "SwordJoint"
-	joint.Part1 = part
-	joint.Parent = part
-
-	local sword: Sword = {
-		character = character,
-		joint = joint,
-		hand = hand,
-		back = back,
-		grip = grip,
-		sheath = sheath,
-	}
-	attach(sword, false) -- before parenting, so the sword never appears at the template's position
-	part.Parent = character
-	return sword
-end
-
 -- Gives the player's current character a sheathed sword. May wait for the character to finish loading.
 function SwordService.give(player: Player): boolean
 	local character = player.Character
@@ -161,8 +92,8 @@ function SwordService.give(player: Player): boolean
 		return false
 	end
 
-	local hand = findGrip(character, Config.handPart, Config.attachments.hand)
-	local back = findGrip(character, Config.backPart, Config.attachments.back)
+	local hand = SwordBuilder.findGrip(character, Config.handPart, Config.attachments.hand, PART_TIMEOUT)
+	local back = SwordBuilder.findGrip(character, Config.backPart, Config.attachments.back, PART_TIMEOUT)
 	-- The player may have respawned or left during the waits
 	if player.Character ~= character or player.Parent ~= Players then
 		return false
@@ -176,10 +107,13 @@ function SwordService.give(player: Player): boolean
 	if record.sword and record.sword.character == character then
 		return true
 	end
-	local sword = build(character, hand, back)
-	if not sword then
+	local blade = SwordBuilder.create()
+	if not blade then
 		return false
 	end
+	local sword: Sword = { character = character, blade = blade, hand = hand, back = back }
+	attach(sword, false) -- before parenting, so the sword never appears at the template's position
+	blade.part.Parent = character
 	record.sword = sword
 	record.state = SwordState.give(record.state)
 	character:SetAttribute(Config.drawnAttribute, record.state.drawn)
