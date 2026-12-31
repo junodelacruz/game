@@ -425,6 +425,8 @@ local function judgeHits(now: number)
 			if outcome == "parry" and enemies[hit.enemy] then
 				apply(hit.enemy, EnemyState.parried(hit.enemy.state, now, GuardConfig.parryStagger))
 			end
+		elseif now < hit.at + DodgeConfig.lateWait + GuardConfig.parryLate then
+			table.insert(pendingHits, hit) -- a parry pressed just after the blade may still be on its way
 		else
 			-- The humanoid from that moment, so a hit never carries over to a new life
 			hit.humanoid.Health = math.max(0, hit.humanoid.Health - hit.damage)

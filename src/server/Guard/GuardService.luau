@@ -59,7 +59,8 @@ local function onGuard(player: Player, raised: unknown, claimed: unknown, fresh:
 end
 
 -- What the guard does to a hit that landed at (os.clock time), from toX, toZ away, on a player then facing lookX,
--- lookZ. Ask Config.Dodge.lateWait after it, so a late press has arrived. Nil if it goes through.
+-- lookZ. Ask Config.Dodge.lateWait after it, so a late press has arrived, and again until Config.parryLate after that
+-- while the answer is nil. Nil if it goes through.
 function GuardService.judge(
 	player: Player,
 	at: number,
@@ -75,7 +76,7 @@ function GuardService.judge(
 	if not GuardRules.covers(lookX, lookZ, toX, toZ, Config.halfAngle) then
 		return nil
 	end
-	return GuardRules.judge(state, at, Config.parryWindow)
+	return GuardRules.judge(state, at, Config.parryWindow, Config.parryLate)
 end
 
 -- Every client draws the flash and plays the sound
