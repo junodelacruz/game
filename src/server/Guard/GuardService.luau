@@ -13,6 +13,8 @@ local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local DodgeRules = require(ReplicatedStorage.Shared.Dodge.DodgeRules)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
 local GuardMeter = require(ReplicatedStorage.Shared.Guard.GuardMeter)
+local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
+local StunRules = require(script.Parent.Parent.Combat.StunRules)
 local AttackService = require(script.Parent.Parent.Attack.AttackService)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
@@ -57,12 +59,13 @@ local function setMeter(player: Player, meter: GuardMeter.State)
 	if state then
 		states[player] = GuardRules.lower(state, brokenAt, 0)
 	end
-	Stagger.set(player, brokenAt + METER.breakStagger)
+	Stagger.set(player, StunRules.earned(Stagger.endsAt(player), brokenAt, METER.breakStagger))
 	waiting[player] = nil
 	AttackService.stagger(player)
 	-- The client counts on the server's clock, which is not this one
 	player:SetAttribute(METER.brokenAtAttribute, Workspace:GetServerTimeNow() - (os.clock() - brokenAt))
 	fire(player, nil, "broken")
+	fire(player, nil, StunConfig.outcome)
 end
 
 local function mayRaise(player: Player): boolean
@@ -152,14 +155,31 @@ function GuardService.heldFor(player: Player, now: number): number?
 	return if span and not span.to then now - span.from else nil
 end
 
--- An enemy has parried the player: nothing under way lands, and they are helpless for duration
-function GuardService.stagger(player: Player, duration: number)
-	local now = os.clock()
+-- Nothing under way lands, and the guard comes down, until untilTime
+local function stun(player: Player, now: number, untilTime: number, attribute: string)
 	lower(player, now, 0)
 	waiting[player] = nil
-	Stagger.set(player, now + duration)
+	Stagger.set(player, untilTime)
 	AttackService.stagger(player)
-	player:SetAttribute(Config.enemyParry.attribute, Workspace:GetServerTimeNow())
+	player:SetAttribute(attribute, Workspace:GetServerTimeNow())
+	fire(player, nil, StunConfig.outcome)
+end
+
+-- An enemy has parried the player: they are stunned for duration
+function GuardService.stagger(player: Player, duration: number)
+	local now = os.clock()
+	stun(player, now, StunRules.earned(Stagger.endsAt(player), now, duration), Config.enemyParry.attribute)
+end
+
+-- A heavy blow has got through. False if it does not stun, during a stun or just after one.
+function GuardService.stunByHit(player: Player): boolean
+	local now = os.clock()
+	local untilTime = StunRules.heavy(Stagger.endsAt(player), now, StunConfig.heavyHit, StunConfig.immunity)
+	if not untilTime then
+		return false
+	end
+	stun(player, now, untilTime, StunConfig.attribute)
+	return true
 end
 
 -- Every client draws the flash and plays the sound of a blow met by the guard of a character, player or enemy
@@ -224,6 +244,7 @@ function GuardService.start()
 			player:SetAttribute(METER.valueAttribute, METER.max)
 			player:SetAttribute(METER.brokenAtAttribute, nil)
 			player:SetAttribute(Config.enemyParry.attribute, nil)
+			player:SetAttribute(StunConfig.attribute, nil)
 		end)
 	end
 	Players.PlayerAdded:Connect(watch)

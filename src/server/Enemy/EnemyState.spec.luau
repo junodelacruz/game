@@ -697,4 +697,57 @@ return {
 		state = EnemyState.update(state, look(hitAt + 0.3, { aside(0.5) }), settings, HOME)
 		assert(state.swing and not state.swing.chasing, "still chasing")
 	end,
+	["stun: a stunned enemy stands without turning, and cannot swing until it ends"] = function()
+		local settings = fighter()
+		local state = EnemyState.damage(near5(EnemyState.new(settings), 0, settings), 35, 1, settings)
+		state = EnemyState.stun(state, 1, 0.8, 2, settings)
+		expectMode(state, "flinch")
+		assert(EnemyState.action(state, look(1.5, { ahead(1, 5) }), settings) == "stunned", "it acts")
+		local during = near5(state, 1.7, settings)
+		assert(during.mode == "flinch" and during.swing == nil, "it swung while stunned")
+		expectMode(near5(during, 1.81, settings), "chase")
+	end,
+	["stun: its guard cannot go up or meet a blow"] = function()
+		local settings = fighter()
+		local state = EnemyState.stun(guarding(settings, 0.3), 5.2, 0.8, 2, settings)
+		local threatened = EnemyState.threatened(state, 1, 0, -5, 0, -1, 5.4, settings, function()
+			return 0
+		end)
+		assert(threatened == state, "raised while stunned")
+		local hurt, outcome = EnemyState.struck(state, 20, true, 5.4, settings)
+		assert(outcome == nil and hurt.health == 80, "guarded while stunned")
+		assert(hurt.flinchUntil == 6, "a hit changed the stun")
+	end,
+	["stun: immunity outlasts the stun, also through a swing"] = function()
+		local state = near5(EnemyState.new(SETTINGS), 0, SETTINGS)
+		state = EnemyState.stun(state, 1, 0.8, 2, SETTINGS)
+		state = near5(state, 1.9, SETTINGS)
+		assert(EnemyState.stun(state, 3.7, 0.8, 2, SETTINGS) == state, "chain-stunned")
+		assert(EnemyState.stun(state, 3.8, 0.8, 2, SETTINGS) ~= state, "still immune")
+		local swung = near5(state, 3, SETTINGS)
+		expectMode(swung, "swing")
+		assert(swung.stunUntil == 1.8, "the swing forgot the stun")
+	end,
+	["stun: not over a swing that the blow did not stop"] = function()
+		local state = swinging()
+		assert(EnemyState.stun(state, 10.5, 0.8, 2, SETTINGS) == state, "stunned out of its swing")
+	end,
+	["stun: not on the way home, nor when defeated"] = function()
+		local home = returning()
+		assert(EnemyState.stun(home, 2, 0.8, 2, SETTINGS) == home, "stunned on the way home")
+		local dead = EnemyState.defeat(chasing(), 1)
+		assert(EnemyState.stun(dead, 2, 0.8, 2, SETTINGS) == dead, "stunned when defeated")
+	end,
+	["stun: a parry and a broken guard stun, also within immunity"] = function()
+		local state = EnemyState.stun(chasing(), 1, 0.8, 2, SETTINGS)
+		local parried = EnemyState.parried(state, 2, 1.2)
+		assert(parried.stunUntil == 3.2, "expected a new stun")
+		assert(EnemyState.action(parried, look(2.5, {}), SETTINGS) == "stunned", "not stunned")
+		local settings = fighter()
+		local broken = guarding(settings, 0.3)
+		for index = 1, 3 do
+			broken = EnemyState.struck(broken, 25, true, 5.1 + index * 0.1, settings)
+		end
+		assert(math.abs((broken.stunUntil or 0) - (5.4 + GUARD.breakStagger)) < 1e-9, "a broken guard does not stun")
+	end,
 }

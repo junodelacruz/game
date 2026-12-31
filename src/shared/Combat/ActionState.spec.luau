@@ -141,4 +141,10 @@ return {
 		end
 		assert(ActionState.phase(state, 10.8) == "idle", "did not end")
 	end,
+	["a shorter stagger does not cut a longer one short"] = function()
+		local state = ActionState.startStagger(ActionState.new(), 1.5, 10)
+		state = ActionState.startStagger(state, 0.5, 10.2)
+		assert(ActionState.phase(state, 11.4) == "stagger", "cut short")
+		assert(ActionState.phase(state, 11.5) == "idle", "did not end")
+	end,
 }

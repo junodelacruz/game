@@ -15,7 +15,7 @@ return {
 		charge = { attack = false, dodge = true, guard = true, move = false },
 		roll = { attack = false, dodge = false, guard = false, move = false },
 		guard = { attack = true, dodge = true, guard = false, move = false },
-		-- A broken guard
+		-- Stunned: a broken guard, a parried blow or a heavy hit
 		stagger = { attack = false, dodge = false, guard = false, move = false },
 	},
 

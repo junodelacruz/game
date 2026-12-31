@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Guard)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
+local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
 local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
 local AttackSound = require(script.Parent.AttackSound)
 local GuardSparkView = require(script.Parent.GuardSparkView)
@@ -47,6 +48,14 @@ local function show(defender: Model?, attacker: BasePart?, outcome: string)
 end
 
 local function onResult(defender: Model?, attacker: BasePart?, outcome: string)
+	-- A stun only sounds here; its clip and the rest come with the hit
+	if outcome == StunConfig.outcome then
+		local root = defender and defender:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			AttackSound.stun(root)
+		end
+		return
+	end
 	if defender and defender == Players.LocalPlayer.Character and attacker then
 		if GuardRules.isRepeat(shown[attacker], outcome, os.clock(), REPEAT_WITHIN) then
 			shown[attacker] = nil

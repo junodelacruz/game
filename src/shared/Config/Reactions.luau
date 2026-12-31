@@ -9,7 +9,7 @@ return {
 		left = "rbxassetid://75902651512213", -- 0.3 s
 		right = "rbxassetid://138447295888171", -- 0.3 s
 		stagger = "rbxassetid://80774824910768", -- 0.6 s
-		heavyDamage = 25, -- a hit of at least this staggers: the Swordsman's heavy thrust and red sweep
+		heavyDamage = 25, -- a hit of at least this stuns: the Swordsman's heavy thrust and red sweep
 		-- Enum.AnimationPriority names. Under the attacks and the roll, which it must not hide; over the guard only while
 		-- that is up, for a blow that goes through it
 		priority = "Action",
@@ -28,10 +28,11 @@ return {
 		stagger = "rbxassetid://80774824910768", -- 0.6 s
 		parried = "rbxassetid://126839801886897", -- parriedLength, slowed to last the whole stagger of a parry; a parried player plays it too
 		parriedLength = 0.6, -- seconds
-		heavyDamage = 35, -- the combo's finisher, a full charge and the dash swing
+		heavyDamage = 35, -- a hit of at least this stuns: the combo's finisher, a full charge and the dash swing
 		priority = "Action3",
 	},
 
+	staggerLength = 0.6, -- seconds; the stagger clip, slowed to last the whole stun of Config/Stun
 	frontHalfAngle = 45, -- degrees each side of the facing that count as from the front; farther round is a side
 	fadeTime = 0.05, -- seconds
 }

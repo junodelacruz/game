@@ -1,12 +1,13 @@
 --!strict
 -- The local character's guard clips: the raise, the held loop, the reactions to a blow and the staggers of a broken
--- guard and of a parried blow. Roblox shows them to other players.
+-- guard, of a parried blow and of a heavy hit. Roblox shows them to other players.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Guard).clips
-local Reactions = require(ReplicatedStorage.Shared.Config.Reactions).enemy -- the rig is the same
+local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
+local Reactions = ReactionConfig.enemy -- the rig is the same
 
 local GuardAnimation = {}
 
@@ -38,6 +39,7 @@ local function watchCharacter(character: Model)
 		block = load(Config.block, Config.overPriority, false),
 		broken = load(Config.broken, Config.overPriority, false),
 		parried = load(Reactions.parried, Config.overPriority, false),
+		stunned = load(ReactionConfig.player.stagger, Config.overPriority, false),
 	}
 	owner, reaction = character, nil
 end
@@ -96,13 +98,22 @@ end
 -- The stagger of a broken guard, this many seconds after the break
 function GuardAnimation.playBroken(elapsed: number)
 	stop(tracks.parried, Config.fadeInTime)
+	stop(tracks.stunned, Config.fadeInTime)
 	playStagger(tracks.broken, elapsed, 1)
 end
 
 -- The stagger of a blow an enemy parried, slowed to last duration
 function GuardAnimation.playParried(elapsed: number, duration: number)
 	stop(tracks.broken, Config.fadeInTime)
+	stop(tracks.stunned, Config.fadeInTime)
 	playStagger(tracks.parried, elapsed, Reactions.parriedLength / duration)
+end
+
+-- The stagger of a heavy hit, slowed to last duration
+function GuardAnimation.playStunned(elapsed: number, duration: number)
+	stop(tracks.broken, Config.fadeInTime)
+	stop(tracks.parried, Config.fadeInTime)
+	playStagger(tracks.stunned, elapsed, ReactionConfig.staggerLength / duration)
 end
 
 function GuardAnimation.start()

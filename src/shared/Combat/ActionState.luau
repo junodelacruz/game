@@ -90,7 +90,13 @@ function ActionState.startRoll(state: State, duration: number, now: number): Sta
 end
 
 function ActionState.startStagger(state: State, duration: number, now: number): State
-	return with({ kind = "stagger", startedAt = now, endsAt = now + duration }, state.press)
+	local endsAt = now + duration
+	local current = state.current
+	-- One stagger never cuts another short
+	if current and current.kind == "stagger" then
+		endsAt = math.max(endsAt, current.endsAt)
+	end
+	return with({ kind = "stagger", startedAt = now, endsAt = endsAt }, state.press)
 end
 
 -- Guarding has no end of its own; finish lowers it
