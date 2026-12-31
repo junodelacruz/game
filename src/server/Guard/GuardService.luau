@@ -16,12 +16,14 @@ local GuardMeter = require(ReplicatedStorage.Shared.Guard.GuardMeter)
 local AttackService = require(script.Parent.Parent.Attack.AttackService)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
+local GuardQueue = require(script.Parent.GuardQueue)
 local Stagger = require(script.Parent.Stagger)
 
 local GuardService = {}
 
 local states: { [Player]: GuardRules.State } = {}
 local meters: { [Player]: GuardMeter.State } = {}
+local waiting: { [Player]: GuardQueue.Waiting } = {} -- raises that wait for a swing to be free
 local resultRemote: RemoteEvent? = nil
 local METER = Config.meter
 
@@ -56,6 +58,8 @@ local function setMeter(player: Player, meter: GuardMeter.State)
 		states[player] = GuardRules.lower(state, brokenAt, 0)
 	end
 	Stagger.set(player, brokenAt + METER.breakStagger)
+	waiting[player] = nil
+	AttackService.stagger(player)
 	-- The client counts on the server's clock, which is not this one
 	player:SetAttribute(METER.brokenAtAttribute, Workspace:GetServerTimeNow() - (os.clock() - brokenAt))
 	fire(player, nil, "broken")
@@ -66,7 +70,6 @@ local function mayRaise(player: Player): boolean
 		and isAlive(player)
 		and SwordService.isReady(player)
 		and not DodgeService.isRolling(player)
-		and not AttackService.isSwinging(player)
 		and GuardMeter.canGuard(meterOf(player), os.clock(), METER)
 end
 
@@ -75,6 +78,28 @@ local function lower(player: Player, at: number, minHold: number)
 	if state then
 		states[player] = GuardRules.lower(state, at, minHold)
 		setMeter(player, GuardMeter.setGuarding(meterOf(player), false, at, METER))
+	end
+end
+
+local function raise(player: Player, at: number, fresh: boolean, pressed: number?)
+	local state = states[player] or GuardRules.new()
+	states[player] = GuardRules.raise(state, at, fresh, Config.rearmTime, pressed)
+	AttackService.dropCharge(player)
+	setMeter(player, GuardMeter.setGuarding(meterOf(player), true, at, METER))
+end
+
+-- A raise that waits, once the swing is free. The key is still down: letting go forgets it.
+local function raiseWaiting()
+	local now = os.clock()
+	for player, press in waiting do
+		local freeAt = AttackService.swingFreeAt(player)
+		local verdict = GuardQueue.decide(mayRaise(player), freeAt, now)
+		if verdict ~= "wait" then
+			waiting[player] = nil
+		end
+		if verdict == "raise" then
+			raise(player, GuardQueue.from(press.pressed, freeAt), press.fresh, press.pressed)
+		end
 	end
 end
 
@@ -87,12 +112,14 @@ local function onGuard(player: Player, raised: unknown, claimed: unknown, fresh:
 	end
 	local at = os.clock() - age
 	if not raised then
+		waiting[player] = nil
 		lower(player, at, Config.minHold)
-	elseif mayRaise(player) then
-		local state = states[player] or GuardRules.new()
-		states[player] = GuardRules.raise(state, at, fresh == true, Config.rearmTime)
-		AttackService.dropCharge(player)
-		setMeter(player, GuardMeter.setGuarding(meterOf(player), true, at, METER))
+		return
+	end
+	local verdict = GuardQueue.decide(mayRaise(player), AttackService.swingFreeAt(player), os.clock())
+	waiting[player] = if verdict == "wait" then { pressed = at, fresh = fresh == true } else nil
+	if verdict == "raise" then
+		raise(player, at, fresh == true)
 	end
 end
 
@@ -150,6 +177,7 @@ function GuardService.start()
 	createRemotes()
 	-- A swing or a roll takes the guard down, whatever the client says
 	local function cut(player: Player)
+		waiting[player] = nil
 		lower(player, os.clock(), 0)
 	end
 	AttackService.onAttack(cut)
@@ -159,6 +187,7 @@ function GuardService.start()
 		player.CharacterAdded:Connect(function()
 			states[player] = nil
 			meters[player] = nil
+			waiting[player] = nil
 			Stagger.set(player, nil)
 			player:SetAttribute(METER.valueAttribute, METER.max)
 			player:SetAttribute(METER.brokenAtAttribute, nil)
@@ -171,9 +200,11 @@ function GuardService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
 		meters[player] = nil
+		waiting[player] = nil
 		Stagger.set(player, nil)
 	end)
 	RunService.Heartbeat:Connect(function()
+		raiseWaiting()
 		for player, meter in meters do
 			setMeter(player, GuardMeter.advance(meter, os.clock(), METER))
 		end

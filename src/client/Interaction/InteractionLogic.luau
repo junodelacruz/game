@@ -87,7 +87,7 @@ function InteractionLogic.lookedAt(lookX: number, lookZ: number, offsets: { Poin
 	return best
 end
 
--- Whether the talk key does something. busy is an attack, charge, roll or guard under way.
+-- Whether the talk key does something. busy is an attack, charge, roll, guard or stagger under way.
 function InteractionLogic.offersKey(byKey: boolean, open: boolean, alive: boolean, busy: boolean): boolean
 	return byKey and not open and alive and not busy
 end

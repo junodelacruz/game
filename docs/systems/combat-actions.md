@@ -29,7 +29,7 @@ Server checks are unchanged: see the remotes in [attack.md](attack.md#remotes) a
 | `charge` | holding the attack button, see [attack.md](attack.md#charged-slash) | no | yes | yes | no |
 | `roll` | the dodge roll | no | no | no | no |
 | `guard` | [guarding](guard.md) | yes | yes | no | no |
-| `stagger` | not used yet | no | no | no | no |
+| `stagger` | a [broken guard](guard.md#guard-break), which first stops what is under way | no | no | no | no |
 
 The released slash is an attack like any other, with its own wind-up, strike and recovery. A guard key held since
 before the charge does not give it up; only a new press does.
@@ -51,4 +51,4 @@ the ground still apply.
 
 ## Known limits
 - The server does not use the table. It checks attacks and rolls with its own rules.
-- Being hit does not interrupt the player yet.
+- Being hit does not interrupt the player yet, apart from a broken guard.

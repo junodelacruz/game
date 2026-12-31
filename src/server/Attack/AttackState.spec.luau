@@ -45,6 +45,19 @@ return {
 		assert(not landed, "the hit must be lost")
 		assert(swingStep(attack(rolled, 10.6, 2)) == 2, "expected step 2 as the roll ends")
 	end,
+	["a broken guard drops the pending swing, so it cannot land"] = function()
+		local state = attack(AttackState.new(), 10, 1)
+		local swing = assert(state.swing, "expected a swing")
+		local staggered = AttackState.stagger(state)
+		local _, landed = AttackState.land(staggered, swing, true)
+		assert(not landed, "a staggered player's hit landed")
+		assert(swingStep(attack(staggered, 10.9, 1)) == 1, "no new combo after the stagger")
+	end,
+	["a broken guard drops a charge"] = function()
+		local charging = AttackState.charge(attack(AttackState.new(), 10, 1), true, 10.2, longEnough)
+		local _, held = release(AttackState.stagger(charging), 11)
+		assert(held == nil, "a staggered player's charged slash started")
+	end,
 	["starts a swing"] = function()
 		assert(swingStep(attack(AttackState.new(), 10, 1)) == 1, "expected step 1")
 	end,

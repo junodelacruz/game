@@ -279,6 +279,15 @@ function AttackInput.interrupt()
 	end
 end
 
+-- A broken guard stops the swing or charge under way, and the combo and the run are over, as on the server
+function AttackInput.stagger()
+	if endSwing then
+		endSwing()
+	end
+	last = nil
+	run = nil
+end
+
 -- Looks at the position as often as the server does, and shows the cooldown
 local function watchRun()
 	local waited = 0

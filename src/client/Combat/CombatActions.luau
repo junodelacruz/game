@@ -49,6 +49,10 @@ function CombatActions.isAttacking(): boolean
 	return ActionState.isAttacking(state, os.clock())
 end
 
+function CombatActions.isBusy(): boolean
+	return ActionState.isBusy(state, os.clock())
+end
+
 function CombatActions.isRolling(): boolean
 	return ActionState.phase(state, os.clock()) == "roll"
 end
