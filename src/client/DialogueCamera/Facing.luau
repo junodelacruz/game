@@ -6,13 +6,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.DialogueCamera)
 local GlideLogic = require(script.Parent.Parent.Camera.GlideLogic)
+local AutoRotate = require(script.Parent.Parent.Movement.AutoRotate)
 
 local Facing = {}
 
 -- An angle on its way to a goal
 type Turn = { from: number, delta: number?, elapsed: number }
 
-type PlayerTurn = { root: BasePart, humanoid: Humanoid, autoRotate: boolean, turn: Turn }
+type PlayerTurn = { root: BasePart, humanoid: Humanoid, turn: Turn }
 
 type NpcTurn = {
 	rotation: CFrame, -- how the NPC stood before anyone talked to it
@@ -106,11 +107,10 @@ function Facing.start(character: Model, root: BasePart, model: Model, front: Bas
 		playerTurn = {
 			root = root,
 			humanoid = humanoid,
-			autoRotate = humanoid.AutoRotate,
 			turn = { from = yawOf(root.CFrame.LookVector), elapsed = 0 },
 		}
 		-- Or the humanoid turns back to where it was going
-		humanoid.AutoRotate = false
+		AutoRotate.hold(humanoid, "dialogue")
 	end
 
 	local current = npcTurns[model]
@@ -133,7 +133,7 @@ function Facing.stop()
 	local current = playerTurn
 	if current then
 		playerTurn = nil
-		current.humanoid.AutoRotate = current.autoRotate
+		AutoRotate.release(current.humanoid, "dialogue")
 	end
 	for _, npc in npcTurns do
 		if npc.target then

@@ -76,7 +76,9 @@ rules and has the tests.
 ## Facing with the sword drawn
 `CombatFacing` (client, `src/client/Movement/`) turns the character to the camera's direction, standing or moving,
 while all of these hold: the camera is in locked mode, the sword is drawn, and the character is
-alive and not sitting. `FacingLogic` holds the rules and has the tests.
+alive and not sitting. `FacingLogic` holds the rules and has the tests. `AutoRotate` (same folder) is the only code
+that turns the humanoid's `AutoRotate` off: the combat facing and a conversation each hold it by name, so neither can
+leave it off after the other.
 
 - It turns at `combatTurnRate`. It is the only code that rotates the character in combat; a swing does not.
 - Forward is full speed; sideways and backward are `combatSpeed` in `Config/Movement`, blended on the diagonals.
