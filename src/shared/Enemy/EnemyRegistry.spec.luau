@@ -1,0 +1,34 @@
+--!strict
+-- Reads the Enemies folder, so unlike the modules it tests this spec only runs under Lune
+local fs = require("@lune/fs")
+
+local Config = require("../Config/Enemy")
+local EnemyRegistry = require("./EnemyRegistry")
+local EnemyValidator = require("./EnemyValidator")
+
+return {
+	["registered enemies: all valid"] = function()
+		local errors = EnemyValidator.validate(EnemyRegistry.definitions :: { any })
+		assert(#errors == 0, table.concat(errors, "\n"))
+	end,
+	["registered enemies: gone from view before they respawn"] = function()
+		for _, definition in EnemyRegistry.definitions do
+			assert(
+				definition.respawnDelay > Config.defeatedVisibleTime,
+				`{definition.id}: respawns while still visible`
+			)
+		end
+	end,
+	["Config/Enemies: every file is registered under its file name"] = function()
+		local files = fs.readDir("src/shared/Config/Enemies")
+		for _, file in files do
+			local id = string.match(file, "^(.+)%.luau$")
+			assert(id, `{file}: only enemy .luau files belong in Config/Enemies`)
+			assert(EnemyRegistry.get(id), `{file}: add it to EnemyRegistry, with id = "{id}"`)
+		end
+		assert(#files == #EnemyRegistry.definitions, "EnemyRegistry has an entry without its own file")
+	end,
+	["get: unknown id returns nil"] = function()
+		assert(EnemyRegistry.get("Nobody") == nil, "expected nil")
+	end,
+}
