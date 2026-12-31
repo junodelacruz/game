@@ -17,8 +17,10 @@ local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
+local ClipSpeed = require(script.Parent.ClipSpeed)
 local EnemyBody = require(script.Parent.EnemyBody)
 local EnemyState = require(script.Parent.EnemyState)
+local EnemySwing = require(script.Parent.EnemySwing)
 local Route = require(script.Parent.Route)
 
 local EnemyService = {}
@@ -32,6 +34,7 @@ type Enemy = {
 	parent: Instance,
 	state: EnemyState.State,
 	swings: number, -- started by this body
+	lunged: number, -- the share of the current swing's lunge already taken
 	body: EnemyBody.Body?, -- none from shortly after a defeat until the respawn
 }
 
@@ -40,6 +43,11 @@ type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
 local enemies: { [Enemy]: boolean } = {}
 local bodies: { [Model]: Enemy } = {}
 local created = 0
+local generator = Random.new()
+
+local function random(): number
+	return generator:NextNumber()
+end
 
 local function findLivingPlayers(): { LivingPlayer }
 	local living: { LivingPlayer } = {}
@@ -77,6 +85,7 @@ local function look(enemy: Enemy, root: BasePart, living: { LivingPlayer }, now:
 
 	local seen: { [number]: boolean } = {} -- several rules can ask about the same player, and rays are not free
 	return {
+		random = random,
 		now = now,
 		homeDistance = Route.distance(home.X, home.Y, home.Z, Config.path.waypointHeight),
 		facingX = facingX or 0,
@@ -98,8 +107,6 @@ local function setCombat(enemy: Enemy, id: number?, active: boolean)
 		CombatModeService.setSource(player, enemy.source, active)
 	end
 end
-
-local updateEnemy: (enemy: Enemy, living: { LivingPlayer }, now: number) -> ()
 
 -- Makes a new state the current one and shows what changed. The one place that does.
 local function apply(enemy: Enemy, state: EnemyState.State)
@@ -128,20 +135,40 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	local swing, before = state.swing, previous.swing
 	if swing and not before then
 		enemy.swings += 1
+		enemy.lunged = 0
 		body.model:SetAttribute(Config.swingAttribute, enemy.swings)
-		EnemyBody.startSwing(body)
-		-- An extra update at the hit moment, which would otherwise come up to updateInterval late
-		task.delay(enemy.definition.attack.windUp, function()
-			local current = enemy.state.swing
-			if enemies[enemy] and current and current.startedAt == swing.startedAt then
-				updateEnemy(enemy, findLivingPlayers(), os.clock())
-			end
-		end)
+		local attack = enemy.definition.attacks[swing.attack]
+		local strikeTime = enemy.definition.swing.strikeTime
+		EnemyBody.startSwing(
+			body,
+			swing.attack,
+			ClipSpeed.swing(0, attack.windUp, swing.hold, strikeTime, attack.hitTime)
+		)
 	elseif before and not swing then
 		EnemyBody.endSwing(body)
-	elseif before and swing and swing.landed and not before.landed then
-		EnemyBody.landSwing(body)
 	end
+	if state.mode == "flinch" and previous.mode ~= "flinch" then
+		EnemyBody.playFlinch(body)
+	end
+end
+
+-- Carries the current swing on: its clip's speed, and the lunge
+local function swingOn(enemy: Enemy, body: EnemyBody.Body, swing: EnemySwing.Swing, target: LivingPlayer?, now: number)
+	local definition = enemy.definition
+	local attack = definition.attacks[swing.attack]
+	EnemyBody.setSwingSpeed(
+		body,
+		ClipSpeed.swing(now - swing.startedAt, attack.windUp, swing.hold, definition.swing.strikeTime, attack.hitTime)
+	)
+
+	local share = EnemySwing.lungeShare(swing, now, attack, definition.swing)
+	local step = attack.lunge * (share - enemy.lunged)
+	enemy.lunged = share
+	if target then
+		local offset = target.root.Position - body.root.Position
+		step = EnemySwing.lungeStep(swing, step, offset.X, offset.Z, definition.swing)
+	end
+	EnemyBody.slide(body, Vector3.new(swing.aimX, 0, swing.aimZ) * step)
 end
 
 local function hideBody(enemy: Enemy)
@@ -159,6 +186,7 @@ local function spawnBody(enemy: Enemy)
 	local model = body.model
 	enemy.body = body
 	enemy.swings = 0
+	enemy.lunged = 0
 	bodies[model] = enemy
 	body.humanoid.Died:Connect(function()
 		-- Its own defeat has already changed the state; this is for a death that came from elsewhere
@@ -171,7 +199,7 @@ local function spawnBody(enemy: Enemy)
 	model:SetAttribute(DamageableConfig.healthAttribute, enemy.state.health)
 	CollectionService:AddTag(model, Config.tag)
 	DamageTargets.register(model, function(amount)
-		apply(enemy, EnemyState.damage(enemy.state, amount, os.clock()))
+		apply(enemy, EnemyState.damage(enemy.state, amount, os.clock(), enemy.definition))
 	end)
 end
 
@@ -216,6 +244,7 @@ local function act(enemy: Enemy, body: EnemyBody.Body, view: EnemyState.View, li
 		EnemyBody.walkTo(body, enemy.homeRoot, view.now)
 	elseif action == "swing" and state.swing then
 		EnemyBody.standFacing(body, state.swing.aimX, state.swing.aimZ)
+		swingOn(enemy, body, state.swing, target, view.now)
 	elseif action == "face" and target then
 		local offset = target.root.Position - body.root.Position
 		local x, z = AimMath.horizontal(offset.X, offset.Z)
@@ -227,7 +256,7 @@ local function act(enemy: Enemy, body: EnemyBody.Body, view: EnemyState.View, li
 	EnemyBody.updateRun(body)
 end
 
-function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number)
+local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number)
 	if enemy.state.mode == "defeated" then
 		updateDefeated(enemy, now)
 		return
@@ -247,7 +276,10 @@ function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number)
 		local player = findPlayer(id, living)
 		local target = player and Players:GetPlayerByUserId(id)
 		if player and not (target and DodgeService.isInvulnerable(target)) then
-			player.humanoid.Health = math.max(0, player.humanoid.Health - enemy.definition.attack.damage)
+			-- Only a swing that was already going can land
+			local swing = previous.swing :: EnemySwing.Swing
+			local damage = enemy.definition.attacks[swing.attack].damage
+			player.humanoid.Health = math.max(0, player.humanoid.Health - damage)
 		end
 	end
 	if EnemyState.teleportsHome(previous, state, view.homeDistance, Config.home) then
@@ -297,6 +329,7 @@ local function add(instance: Instance)
 		parent = instance.Parent :: Instance,
 		state = EnemyState.new(definition),
 		swings = 0,
+		lunged = 0,
 		body = nil,
 	}
 	enemies[enemy] = true
@@ -326,14 +359,17 @@ function EnemyService.start()
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(deltaTime)
 		elapsed += deltaTime
-		if elapsed < Config.updateInterval then
-			return
+		local due = elapsed >= Config.updateInterval
+		if due then
+			elapsed = 0
 		end
-		elapsed = 0
-		local living = findLivingPlayers()
-		local now = os.clock()
+		local living: { LivingPlayer }? = nil
 		for enemy in table.clone(enemies) do -- a copy, because an update can remove one
-			updateEnemy(enemy, living, now)
+			-- A swing turns, lunges and hits every frame; the rest can wait
+			if due or enemy.state.swing then
+				living = living or findLivingPlayers()
+				updateEnemy(enemy, living :: { LivingPlayer }, os.clock())
+			end
 		end
 	end)
 end

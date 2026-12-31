@@ -25,8 +25,10 @@ export type Body = {
 	turn: AlignOrientation, -- turns it while it stands; walking turns it by itself
 	idle: AnimationTrack,
 	run: AnimationTrack,
-	attack: AnimationTrack,
-	windUpSpeed: number,
+	attacks: { AnimationTrack }, -- in the type's order
+	attack: AnimationTrack?, -- the one of the current swing
+	speed: number, -- the speed last set on it
+	flinch: AnimationTrack?,
 	runSpeed: number,
 }
 
@@ -110,6 +112,10 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 	local clips = definition.animations
 	local animator = humanoid:FindFirstChildOfClass("Animator") :: Animator
 	local attackPriority = (Enum.AnimationPriority :: any)[Config.clips.attackPriority]
+	local attacks = {}
+	for index, attack in definition.attacks do
+		attacks[index] = load(animator, attack.clip, attackPriority, false)
+	end
 	local body: Body = {
 		model = model,
 		humanoid = humanoid,
@@ -118,8 +124,10 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 		turn = turn,
 		idle = load(animator, clips.idle, Enum.AnimationPriority.Idle, true),
 		run = load(animator, clips.run, Enum.AnimationPriority.Movement, true),
-		attack = load(animator, clips.attack.clip, attackPriority, false),
-		windUpSpeed = ClipSpeed.windUp(clips.attack.hitTime, definition.attack.windUp),
+		attacks = attacks,
+		attack = nil,
+		speed = 1,
+		flinch = if clips.flinch then load(animator, clips.flinch, attackPriority, false) else nil,
 		runSpeed = ClipSpeed.run(definition.speed, humanoid.HipHeight, AnimationConfig.swordMove),
 	}
 	body.idle:Play(0)
@@ -151,17 +159,37 @@ function EnemyBody.updateRun(body: Body)
 	end
 end
 
-function EnemyBody.startSwing(body: Body)
-	body.attack:Play(Config.clips.attackFadeInTime, 1, body.windUpSpeed)
+function EnemyBody.startSwing(body: Body, attack: number, speed: number)
+	local track = body.attacks[attack]
+	body.attack = track
+	body.speed = speed
+	track:Play(Config.clips.attackFadeInTime, 1, speed)
 end
 
--- The wind-up is over, so the clip goes on at its normal speed
-function EnemyBody.landSwing(body: Body)
-	body.attack:AdjustSpeed(1)
+-- Sets the speed of the swing's clip; see ClipSpeed.swing
+function EnemyBody.setSwingSpeed(body: Body, speed: number)
+	if body.attack and speed ~= body.speed then
+		body.speed = speed
+		body.attack:AdjustSpeed(speed)
+	end
 end
 
 function EnemyBody.endSwing(body: Body)
-	body.attack:Stop(Config.clips.attackFadeOutTime)
+	if body.attack then
+		body.attack:Stop(Config.clips.attackFadeOutTime)
+		body.attack = nil
+	end
+end
+
+function EnemyBody.playFlinch(body: Body)
+	if body.flinch then
+		body.flinch:Play(Config.clips.attackFadeInTime)
+	end
+end
+
+-- Moves a standing body forward, as far as walls and the ground allow
+function EnemyBody.slide(body: Body, offset: Vector3)
+	EnemyMover.slide(body.mover, offset)
 end
 
 function EnemyBody.teleport(body: Body, home: CFrame)

@@ -10,19 +10,29 @@ local function valid(): { [string]: any }
 		leashDistance = 60,
 		respawnDelay = 10,
 		sight = { range = 35, halfAngle = 60, closeRange = 10 },
-		attack = {
+		swing = {
 			startDistance = 6,
-			hit = { range = 7, halfAngle = 50, maxHeight = 4 },
-			windUp = 0.6,
-			duration = 1.1,
-			pause = 1,
-			damage = 15,
+			holdMax = 0.35,
+			pause = { min = 0.4, max = 1 },
+			lockTime = 0.2,
+			lungeTime = 0.3,
+			strikeTime = 0.1,
+			stopDistance = 4,
 		},
-		animations = {
-			idle = "rbxassetid://1",
-			run = "rbxassetid://2",
-			attack = { clip = "rbxassetid://3", hitTime = 0.3 },
+		attacks = {
+			{
+				clip = "rbxassetid://3",
+				hitTime = 0.3,
+				windUp = 0.6,
+				recovery = 0.5,
+				damage = 15,
+				hit = { range = 7, halfAngle = 50, maxHeight = 4 },
+				lunge = 8,
+				flinchable = true,
+			},
 		},
+		flinch = { duration = 0.3, immunity = 2 },
+		animations = { idle = "rbxassetid://1", run = "rbxassetid://2" },
 	}
 end
 
@@ -57,7 +67,7 @@ return {
 				return enemy
 			end
 			for key, value in follow(valid()) do
-				if key ~= "id" then
+				if key ~= "id" and type(key) == "string" then
 					expectBroken(function(enemy)
 						follow(enemy)[key] = nil
 					end, { `Enemy "Tester": missing "{prefix}{key}"` })
@@ -65,7 +75,10 @@ return {
 				if type(value) == "table" then
 					local deeper = table.clone(path)
 					table.insert(deeper, key)
-					checkEach(deeper, `{prefix}{key}.`)
+					local name = if type(key) == "number"
+						then `{string.sub(prefix, 1, -2)}[{key}].`
+						else `{prefix}{key}.`
+					checkEach(deeper, name)
 				end
 			end
 		end
@@ -74,8 +87,8 @@ return {
 	["unknown: typos are reported at every level"] = function()
 		expectBroken(function(enemy)
 			enemy.sped = 5
-			enemy.attack.hit.angle = 5
-		end, { 'Enemy "Tester": unknown field "sped"', 'Enemy "Tester": unknown field "attack.hit.angle"' })
+			enemy.attacks[1].hit.angle = 5
+		end, { 'Enemy "Tester": unknown field "sped"', 'Enemy "Tester": unknown field "attacks[1].hit.angle"' })
 	end,
 	["wrong types: reported instead of crashing"] = function()
 		expectErrors({ "nope" }, { "Enemy #1: must be a table" })
@@ -96,7 +109,7 @@ return {
 			end, { 'Enemy "Tester": "maxHealth" must be a number above 0' })
 		end
 		expectBroken(function(enemy)
-			enemy.attack.pause = 0
+			enemy.swing.holdMax = 0
 			enemy.sight.closeRange = 0
 		end, {})
 	end,
@@ -112,22 +125,40 @@ return {
 		expectBroken(function(enemy)
 			enemy.sight.closeRange = 35
 			enemy.leashDistance = 35
-			enemy.attack.startDistance = 7
-			enemy.attack.windUp = 1.1
+			enemy.swing.startDistance = 7
+			enemy.swing.lungeTime = 0.6
 		end, {})
 	end,
 	["limits: ranges and times that contradict each other"] = function()
 		expectBroken(function(enemy)
 			enemy.sight.closeRange = 36
 			enemy.leashDistance = 34
-			enemy.attack.startDistance = 7.1
-			enemy.attack.windUp = 1.2
+			enemy.swing.pause.min = 2
+			enemy.swing.startDistance = 7.1
+			enemy.swing.lungeTime = 0.7
 		end, {
 			'Enemy "Tester": "sight.closeRange" must not be more than "sight.range"',
 			'Enemy "Tester": "sight.range" must not be more than "leashDistance"',
-			'Enemy "Tester": "attack.startDistance" must not be more than "attack.hit.range"',
-			'Enemy "Tester": "attack.windUp" must not be more than "attack.duration"',
+			'Enemy "Tester": "swing.pause.min" must not be more than "swing.pause.max"',
+			'Enemy "Tester": "swing.startDistance" must not be more than "attacks[1].hit.range"',
+			'Enemy "Tester": "swing.lungeTime" must not be more than "attacks[1].windUp"',
 		})
+	end,
+	["attacks: at least one, and each a table with true or false for flinchable"] = function()
+		expectBroken(function(enemy)
+			enemy.attacks = {}
+		end, { 'Enemy "Tester": "attacks" must not be empty' })
+		expectBroken(function(enemy)
+			enemy.attacks[1].flinchable = "no"
+		end, { 'Enemy "Tester": "attacks[1].flinchable" must be true or false' })
+	end,
+	["flinch clip: may be left out, but not wrong"] = function()
+		expectBroken(function(enemy)
+			enemy.animations.flinch = "rbxassetid://4"
+		end, {})
+		expectBroken(function(enemy)
+			enemy.animations.flinch = "nope"
+		end, { 'Enemy "Tester": "animations.flinch" must be an asset id like "rbxassetid://123"' })
 	end,
 	["id: duplicates are reported"] = function()
 		expectErrors({ valid(), valid() }, { 'Enemy "Tester": duplicate id' })

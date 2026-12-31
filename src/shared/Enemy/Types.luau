@@ -2,6 +2,18 @@
 -- Shape of an enemy type's data. Types only, no logic.
 -- Distances are in studs, angles in degrees, times in seconds.
 
+-- One of an enemy's attacks
+export type EnemyAttack = {
+	clip: string,
+	hitTime: number, -- when the clip hits, at normal speed
+	windUp: number, -- from the start of the swing until it hits, without the random hold
+	recovery: number, -- from the hit until the swing is over
+	damage: number,
+	hit: { range: number, halfAngle: number, maxHeight: number }, -- see HitShape
+	lunge: number, -- the most it moves forward before the hit
+	flinchable: boolean, -- a hit before the aim locks cancels it
+}
+
 export type EnemyDefinition = {
 	id: string, -- the value of the model's EnemyType attribute
 	maxHealth: number,
@@ -16,19 +28,27 @@ export type EnemyDefinition = {
 		closeRange: number, -- notices on every side within this
 	},
 
-	attack: {
+	-- What all its attacks share. The times before the hit count back from it.
+	swing: {
 		startDistance: number, -- starts a swing this close to its target
-		hit: { range: number, halfAngle: number, maxHeight: number }, -- see HitShape
-		windUp: number, -- from the start of the swing until it hits
-		duration: number, -- the whole swing, wind-up included
-		pause: number, -- from the end of a swing until the next can start
-		damage: number,
+		holdMax: number, -- it holds the raised pose a random time, up to this
+		pause: { min: number, max: number }, -- random, from the end of a swing until the next can start
+		lockTime: number, -- before the hit it stops turning after its target
+		lungeTime: number, -- before the hit it lunges
+		strikeTime: number, -- before the hit the held clip goes on
+		stopDistance: number, -- the lunge stops this far from its target
+	},
+	attacks: { EnemyAttack }, -- one is picked at random for each swing
+
+	flinch: {
+		duration: number, -- how long a hit stops it
+		immunity: number, -- after a flinch ends, no other for this long
 	},
 
 	animations: {
 		idle: string,
 		run: string,
-		attack: { clip: string, hitTime: number }, -- when the clip hits, at normal speed
+		flinch: string?,
 	},
 }
 

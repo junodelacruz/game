@@ -35,3 +35,4 @@
 - **2026-12-31:** Each life of an enemy is a new copy of the model the designer placed, also the first. A body that fell apart cannot be repaired, and this way every life starts the same (issue #51).
 - **2026-12-31:** The server plays enemy animations and sends no extra events for swings. Roblox replicates the clip and its markers, which already drive the effects of players' attacks (issue #51).
 - **2026-12-31:** The Swordsman keeps its 0.6 s wind-up, although stepping out is tight, because dodging is coming (issue #79).
+- **2026-12-31:** Enemies fight back before our own timings are retuned: three attacks with a random held pose, a lunge of up to 10 studs, turning until 0.2 s before the hit, and a flinch that cannot cancel a heavy or committed swing or repeat within 2 s (issue #111). Recovery, the dodge window and hit freeze are #114.

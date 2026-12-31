@@ -5,9 +5,15 @@ local ClipSpeed = {}
 
 export type RunReference = { referenceSpeed: number, referenceRate: number, referenceHipHeight: number }
 
--- For the attack clip until it hits, so that it hits when the wind-up ends. After that it plays at 1.
-function ClipSpeed.windUp(clipHitTime: number, windUp: number): number
-	return clipHitTime / windUp
+-- For the attack clip, this long into a swing. It rises into the raised pose, strikeTime short of the clip's hit,
+-- holds it for hold, and then strikes at normal speed, so every swing hits the same time after it starts to move.
+function ClipSpeed.swing(elapsed: number, windUp: number, hold: number, strikeTime: number, clipHitTime: number): number
+	if elapsed < windUp - strikeTime then
+		return (clipHitTime - strikeTime) / (windUp - strikeTime)
+	elseif elapsed < windUp + hold - strikeTime then
+		return 0
+	end
+	return 1
 end
 
 -- For the run, so that the feet do not slide: faster for a faster enemy, slower for longer legs (as players' runs do)

@@ -1,5 +1,5 @@
 --!strict
--- The first enemy: one readable sword swing that a player can step out of.
+-- The first enemy: a swordsman with three attacks that lunges at its target.
 -- Distances are in studs, angles in degrees, times in seconds. See src/shared/Enemy/Types.
 local Types = require("../../Enemy/Types")
 
@@ -16,22 +16,57 @@ local Swordsman: Types.EnemyDefinition = {
 		closeRange = 10,
 	},
 
-	attack = {
+	swing = {
 		startDistance = 6,
-		-- Only a little more reach than startDistance: the server sees players slightly in the past, so a longer one
-		-- would hit players who have already stepped out
-		hit = { range = 7, halfAngle = 50, maxHeight = 4 },
-		windUp = 0.6,
-		duration = 1.1,
-		pause = 1,
-		damage = 15,
+		holdMax = 0.35,
+		pause = { min = 0.4, max = 1 },
+		lockTime = 0.2,
+		lungeTime = 0.3,
+		-- One frame more than from the clips' SlashStart to their hit, so the held pose stays short of the marker
+		strikeTime = 4 / 30,
+		stopDistance = 4,
 	},
 
-	-- The player's own clips for now
+	-- The player's own clips for now. The reach is short, because the server sees players slightly in the past; the
+	-- lunge is what stops them walking away.
+	attacks = {
+		{ -- quick diagonal slash
+			clip = "rbxassetid://85422700110408",
+			hitTime = 9 / 30,
+			windUp = 0.5,
+			recovery = 0.5,
+			damage = 15,
+			hit = { range = 7, halfAngle = 50, maxHeight = 4 },
+			lunge = 8,
+			flinchable = true,
+		},
+		{ -- wide level sweep
+			clip = "rbxassetid://91039899268038",
+			hitTime = 9 / 30,
+			windUp = 0.65,
+			recovery = 0.5,
+			damage = 15,
+			hit = { range = 7, halfAngle = 80, maxHeight = 4 },
+			lunge = 5,
+			flinchable = true,
+		},
+		{ -- heavy thrust
+			clip = "rbxassetid://128438980939180",
+			hitTime = 11 / 30,
+			windUp = 0.85,
+			recovery = 0.8,
+			damage = 30,
+			hit = { range = 7, halfAngle = 30, maxHeight = 4 },
+			lunge = 10,
+			flinchable = false,
+		},
+	},
+
+	flinch = { duration = 0.3, immunity = 2 },
+
 	animations = {
 		idle = "rbxassetid://111431297602380",
 		run = "rbxassetid://85083067869174",
-		attack = { clip = "rbxassetid://85422700110408", hitTime = 9 / 30 },
 	},
 }
 

@@ -6,28 +6,31 @@
 **Studio tags:** `Enemy` on a Model in `Workspace`, with the string attribute `EnemyType`
 
 ## Purpose
-Enemies notice players, chase them, swing at them, give up, walk home, and come back some time after a defeat. The first
-type is the `Swordsman`, with one readable swing that a player can step out of.
+Enemies notice players, chase them, lunge and swing at them, flinch when hit, give up, walk home, and come back some time
+after a defeat. The first type is the `Swordsman`, with three attacks (issue #111).
 
 ## How it works
 Everything is decided on the server. The rules are pure modules with tests; the last three touch the world.
 
 - `EnemyState`: what one enemy is doing, its health, target and swing. The other rules come together here.
 - `Perception`: does it notice a player? `TargetChoice`: which one does it go after?
-- `EnemySwing`: when a swing starts, hits and ends. Its arc is the attack's `HitShape`.
+- `EnemySwing`: which attack, when it starts, hits and ends, where it aims and how far it lunges. Its arc is the
+  attack's `HitShape`.
 - `PathRules`: when a new path is needed. `Route`: following it, and distances along the ground.
-- `ClipSpeed`: how fast the run and attack clips play.
+- `ClipSpeed`: how fast the run and attack clips play, including the held pose.
 - `EnemyRegistry` and `EnemyValidator` (shared): the list of types, and the check that their data makes sense.
 - `EnemyMover`: walks to a goal, straight or with `PathfindingService`.
 - `EnemyBody`: the model: its sword, clips, turning and falling apart.
-- `EnemyService`: updates every enemy each `updateInterval` from one `Heartbeat` connection.
+- `EnemyService`: updates every enemy each `updateInterval` from one `Heartbeat` connection, and a swinging one every
+  frame.
 
 ### Rules
 | Mode | What it does | Ends when |
 | ---- | ------------ | --------- |
 | `idle` | Stands at home | It notices a player: `chase` |
 | `chase` | Goes to its target and faces it within `startDistance` | Close enough, rested and no wall between: `swing`. No target: `return` |
-| `swing` | Stands still, facing where the target was at the start | After `duration`: `chase` or `return` |
+| `swing` | Turns after its target, then lunges (see [Swings](#swings)) | After the attack's `recovery`: `chase` or `return` |
+| `flinch` | Stands, facing its target | After `flinch.duration`: `chase`, `return` or, if unaware at home, `idle` |
 | `return` | Walks home, ignores players and takes no damage | At home, or after `returnTimeout`, when it teleports there: `idle` at full health |
 | `defeated` | Falls apart, and disappears after `defeatedVisibleTime` | After `respawnDelay`: a new body at home, `idle` |
 
@@ -35,12 +38,31 @@ Everything is decided on the server. The rules are pure modules with tests; the 
 - It goes for the nearest player it notices. It keeps that target, also out of sight, until the player dies or leaves,
   or it is farther than `leashDistance` from home. If the target dies while it notices another player, it goes for that
   one.
-- A swing hits every player in its arc when the wind-up ends, from where they are then. The next can start after the
-  swing and its `pause`.
 - Walls stop noticing, swings and hits alike. The check is `LineOfSight` (see [attack.md](attack.md#rules)).
 - A target is in combat mode through the source `enemy:<number>`, one per enemy. It goes off when the enemy gives up, is
   defeated or removed, or the player dies.
 - A body that falls off the map or is destroyed counts as defeated, so it respawns.
+
+### Swings
+The shared numbers are `swing` in the type's file, and each attack's are in `attacks`.
+
+1. It picks one of the attacks at random.
+2. It raises the sword during `windUp`, then holds it for a random time up to `holdMax`.
+3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward in the last
+   `lungeTime`. The lunge stops `stopDistance` short of the target, at walls and at ledges.
+4. The clip goes on `strikeTime` before the hit. The hit reaches every player in the arc, from where they are then.
+5. It recovers for `recovery`, then waits a random `pause`.
+
+| Swordsman attack | Wind-up | Damage | Arc each side | Lunge | Can be flinched |
+| --- | --- | --- | --- | --- | --- |
+| Quick diagonal slash | 0.5 s | 15 | 50 | 8 | yes |
+| Wide level sweep | 0.65 s | 15 | 80 | 5 | yes |
+| Heavy thrust | 0.85 s | 30 | 30 | 10 | no |
+
+### Flinching
+A hit stops the enemy for `flinch.duration` and cancels a light swing whose aim has not locked. A heavy swing, a locked
+one and its recovery cannot be flinched. After a flinch ends, no other starts for `flinch.immunity`, so a combo cannot
+hold it still. Damage always applies.
 
 ### Health
 The state holds the health. The body shows it as a [damage target](attack.md#damage-targets), and its Humanoid stays at
@@ -57,13 +79,12 @@ Without a path it stands still and tries again. The server owns its physics, so 
 ## What clients can use
 There are no remotes. All of this replicates by itself:
 
-- **The swing:** the server plays the type's `animations.attack.clip` on the enemy's `Animator`, so
-  `Animator.AnimationPlayed` and the clip's markers fire on clients, as they do for other players. It is the player's
-  first attack clip for now. It plays at half speed (`hitTime` / `windUp`) until the hit, so the time from `SlashStart` to
-  the hit is 0.2 s, not the 0.1 s of a player's. `AttackVfx` draws the slash and plays the swing sound from it (see
-  [attack-vfx.md](attack-vfx.md#enemies)).
+- **The swing:** the server plays the attack's `clip` on the enemy's `Animator`, so `Animator.AnimationPlayed` and the
+  clip's markers fire on clients, as they do for other players. The clips are the player's own for now. The speed changes
+  replicate, so `SlashStart` fires when the held pose lets go, and `AttackVfx` draws the slash and plays the swing sound
+  from it (see [attack-vfx.md](attack-vfx.md#enemies)).
 - **`EnemySwing`:** a number on the model that goes up at the start of every swing, for anything that should not depend
-  on the clip. The hit comes `windUp` seconds later. A new body has no value until its first swing.
+  on the clip. A new body has no value until its first swing.
 - **The model:** has the tag `Enemy` for as long as it exists. Each life is a new model, so listen to the tag.
 - **Damage and health:** the tag `Damageable`, `TargetHealth` and `TargetMaxHealth`. The tag goes at the defeat.
 - **The sword:** a part with the template's name, joined by `SwordJoint`, always in the hand. The enemy does not have
@@ -87,9 +108,12 @@ tag off before destroying it.
 2. Add it to the list in `src/shared/Enemy/EnemyRegistry.luau`. The tests check the values.
 3. An attack clip that is not one of the player's combo has no slash or swing sound yet: `AttackVfx` finds them by clip.
 
+There is no flinch clip yet: set `animations.flinch` once one is published.
+
 ## Known limits
-- The server sees players slightly in the past, so someone who has just stepped out can still be hit. That is why the hit
-  reaches only 1 stud farther than `startDistance`.
+- The server sees players slightly in the past, so someone who has just got out can still be hit. That is why the hit
+  reaches only 1 stud farther than `startDistance`, and the lunge does the rest.
+- The clips step 2 or 3 studs, so the feet slide on a longer lunge.
 - A client owns its character's physics, so an exploiter can avoid every hit. This must be fixed before enemies give
   rewards.
 - A target that it cannot reach, such as a player on a ledge without a ramp, keeps it standing there, and the player in
