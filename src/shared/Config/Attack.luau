@@ -6,6 +6,7 @@ return {
 		folder = "AttackRemotes", -- in ReplicatedStorage, created by the server
 		attack = "Attack",
 		charge = "Charge",
+		dash = "Dash",
 	},
 
 	-- A client's clicks can arrive a little closer together than they were made
@@ -74,6 +75,45 @@ return {
 			recoverAt = 10 / 30, -- from here moving may cut it short
 			step = { { time = 0, distance = 0 }, { time = 5 / 30, distance = 2 } },
 			effect = 1, -- which attack's slash, hit and sound a clip of its own gets
+		},
+	},
+
+	-- The dash swing: a click after running lunges forward and hits everything around. See docs/systems/attack.md.
+	dash = {
+		cooldown = 6, -- from the start of one to the start of the next
+		damage = 35,
+		-- The hit shape, measured as for the combo; halfAngle 180 is all around
+		range = 11,
+		halfAngle = 180,
+		maxHeight = 4,
+
+		-- The run it takes; see DashRules
+		runTime = 2,
+		minDistance = 20, -- studs covered in it
+		minSpeed = 8, -- studs per second; every run is faster, also backing away
+		maxSpeed = 80, -- faster than a roll, so it can only be a teleport
+		stopGrace = 0.3,
+		sampleTime = 0.1, -- how often the position is looked at
+		-- The server sees positions a little unevenly, so it asks for this much less
+		runSlack = 0.35,
+		distanceSlack = 6,
+
+		-- Placeholder until the dash has a clip: the level slash, with a longer step
+		clip = "rbxassetid://91039899268038",
+		fadeTime = 0.05,
+		duration = 26 / 30,
+		hitTime = 9 / 30,
+		recoverAt = 18 / 30, -- from here moving may cut it short
+		step = { { time = 0, distance = 0 }, { time = 8 / 30, distance = 8 } },
+		effect = 2, -- which attack's slash, hit and sound a clip of its own gets
+
+		-- The words on the screen
+		display = {
+			width = 220,
+			textSize = 20,
+			barHeight = 4,
+			fromBottom = 120, -- pixels up from the bottom of the screen
+			color = { 255, 255, 255 }, -- red, green, blue
 		},
 	},
 

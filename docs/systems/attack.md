@@ -9,7 +9,7 @@
 ## Purpose
 Left click swings the sword in combat mode, and training dummies show the damage they take. Clicking again in time
 chains a combo of four attacks ending in a finisher (issue #50). Holding the button charges a heavier slash (issue
-#122). Visual effects are in
+#122), and a click after running is a dash swing that hits all around (issue #52). Visual effects are in
 [attack-vfx.md](attack-vfx.md).
 
 ## How it works
@@ -19,6 +19,9 @@ chains a combo of four attacks ending in a finisher (issue #50). Holding the but
 - `ComboRules` (shared, with tests): which attack of the combo may start, and when.
 - `AttackService`: checks each request and, the step's `hitTime` later, damages what is inside the arc.
 - `ChargeRules` (shared, with tests): when a held swing becomes a charge and how much damage it does.
+- `DashRules` (shared, with tests): when a run is long enough for the dash swing, and its cooldown.
+- `RunWatch` (server): measures each player's run for the server.
+- `DashView` (client): the dash swing's cooldown on screen.
 - `DamageTargets`: everything attacks can damage (see [Damage targets](#damage-targets)). Its bookkeeping is in
   `TargetRegistry`, pure and with tests.
 - `LineOfSight`: `isClear(from, to)`, the check for walls between two positions. It does not know who attacks, so any
@@ -75,6 +78,22 @@ charged.
 The server measures the hold time itself, between the attack request and the release, and picks the damage. It takes a
 charge only while that swing has not landed.
 
+### Dash swing
+The settings are `dash` in the config.
+
+- A click after running for `runTime` (2 s) lunges 8 studs forward and hits every target within `range` (11 studs)
+  all around, for `damage`. It goes the way the character faces.
+- Running means moving at `minSpeed` or faster, in any direction, rolls included. A stop shorter than `stopGrace` does
+  not end the run, and it must cover `minDistance`. Any attack, charge or dash starts the count again.
+- The next one can start `cooldown` (6 s) after the last one did. Until then a click is the normal attack. Dying and
+  rolling do not reset it.
+- Nothing chains from it and holding the button does not charge it. A [dodge roll](dodge.md) cuts it off like any
+  attack, and the cooldown still counts.
+- The bottom of the screen says "Dash swing ready" when a click would dash, and counts the cooldown down.
+
+The server measures the run itself from the positions it sees, asking for `runSlack` and `distanceSlack` less than the
+client, and keeps its own cooldown. The client only says that it clicked.
+
 ### Damage targets
 `AttackService` does not know what it hits. Any server system can make a model a target:
 
@@ -110,7 +129,8 @@ Each attack's `clip` is in `combo` in the config:
 - The charge clips are placeholders: the first attack's clip, held at `charge.pose.time` while charging and played on
   from `charge.release.startTime`. To use published clips, set the two `clip` ids and times, and match `release`'s
   `duration`, `hitTime`, `recoverAt` and `step` to the new clip. It needs a `SlashStart` marker for the slash.
-- There are no running versions. The dash swing (#52) will be a separate ability with its own clip.
+- The dash swing's clip is a placeholder: the level slash with a longer step. For a published one, set `dash.clip`
+  and match its times and `step`. It needs a `SlashStart` marker.
 
 ## Studio setup
 To add a dummy, no code changes are needed:
@@ -132,6 +152,7 @@ In `ReplicatedStorage.AttackRemotes`, created by the server.
 | `Attack` | client to server | combo step, 1 to 4; none means 1 | combat mode, alive, sword in hand; step order and timing (`ComboRules`), up to `cooldownSlack` early or `lateSlack` late |
 
 | `Charge` | client to server | true: the button is kept down; false: it was let go | a boolean; combat mode, alive, sword in hand, not rolling; true: the swing has not landed and is at least `holdTime` old, less `cooldownSlack`; false: it is charging |
+| `Dash` | client to server | nothing | combat mode, alive, sword in hand, not rolling or swinging; run time and distance (`RunWatch`); cooldown, up to `cooldownSlack` early |
 
 The server reads the position and facing of the character itself. Both are replicated from the client, which owns its
 character's physics.
@@ -142,6 +163,9 @@ character's physics.
 - Other players may see the charge pose and the slash from the clip's first frame, as with the
   [guard pose](guard.md#known-limits).
 - Touch and gamepad players cannot attack or charge yet.
+- If the server measured a shorter run than the client, the client shows a dash swing and its cooldown, and nothing is
+  hit.
+- The placeholder slash is drawn in front only, though the dash swing hits all around, and the feet slide.
 - Only the line between the root parts counts: a low wall that does not reach it does not block, and a thin pillar on
   it does.
 - A wall built as an invisible solid part with a visible part that is not solid does not block. Neither does a part

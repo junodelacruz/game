@@ -1,5 +1,6 @@
 --!strict
--- Takes attack and charge requests and decides what they hit. The rules live in AttackState, ChargeRules and HitShape.
+-- Takes attack, charge and dash requests and decides what they hit. The rules live in AttackState, ChargeRules,
+-- DashRules and HitShape.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,11 +11,13 @@ local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local ChargeRules = require(ReplicatedStorage.Shared.Attack.ChargeRules)
 local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
+local DashRules = require(ReplicatedStorage.Shared.Attack.DashRules)
 local AttackState = require(script.Parent.AttackState)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local DummyService = require(script.Parent.DummyService)
 local HitShape = require(script.Parent.HitShape)
+local RunWatch = require(script.Parent.RunWatch)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
 
@@ -24,6 +27,8 @@ local AttackService = {}
 
 local states: { [Player]: AttackState.State } = {}
 local listeners: { (Player) -> () } = {}
+-- Kept apart from the states, so that no roll or death resets the cooldown
+local dashedAt: { [Player]: number } = {}
 
 local function allows(last: AttackState.Last?, step: unknown, now: number): boolean
 	return ComboRules.allows(last, step, now, Config.combo, SLACK)
@@ -45,7 +50,7 @@ local function findRoot(player: Player): BasePart?
 end
 
 -- Along the way the character faces. The client owns that, as it did the aim.
-local function hit(attacker: Player, root: BasePart, damage: number)
+local function hit(attacker: Player, root: BasePart, damage: number, shape: HitShape.Shape)
 	local look = root.CFrame.LookVector
 	local forwardX, forwardZ = AimMath.horizontal(look.X, look.Z)
 	if not forwardX or not forwardZ then
@@ -53,7 +58,7 @@ local function hit(attacker: Player, root: BasePart, damage: number)
 	end
 	for _, target in DamageTargets.getTargets() do
 		local offset = target.position - root.Position
-		local inside = HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, Config)
+		local inside = HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, shape)
 		-- The rays come last, so only targets within reach cost any
 		if inside and LineOfSight.isClear(root.Position, target.position) then
 			DamageTargets.damage(target.model, damage, attacker)
@@ -69,13 +74,20 @@ local function isReady(player: Player): boolean
 end
 
 local function started(player: Player)
+	RunWatch.reset(player)
 	for _, listener in listeners do
 		listener(player)
 	end
 end
 
 -- Damages what is inside the arc after delay, unless the swing is cancelled before
-local function landAfter(player: Player, swing: AttackState.Swing, delay: number, damage: number)
+local function landAfter(
+	player: Player,
+	swing: AttackState.Swing,
+	delay: number,
+	damage: number,
+	shape: HitShape.Shape?
+)
 	task.delay(delay, function()
 		local current = states[player]
 		if not current then
@@ -86,7 +98,7 @@ local function landAfter(player: Player, swing: AttackState.Swing, delay: number
 		local after, landed = AttackState.land(current, swing, root ~= nil and SwordService.isReady(player))
 		states[player] = after
 		if landed and root then
-			hit(player, root, damage)
+			hit(player, root, damage, shape or Config)
 		end
 	end)
 end
@@ -138,6 +150,30 @@ local function onCharge(player: Player, charging: unknown)
 	landAfter(player, state.swing :: AttackState.Swing, release.hitTime, damage)
 end
 
+local function afterDash(now: number): AttackState.Last
+	return ComboRules.afterCharge(now, Config.combo, Config.dash.duration)
+end
+
+-- No payload: the run, the cooldown and the hit are all the server's own measurements
+local function onDash(player: Player)
+	local previous = states[player]
+	if not previous then
+		return
+	end
+	local dash = Config.dash
+	local now = os.clock()
+	local cooled = DashRules.cooldownLeft(dashedAt[player], now, dash.cooldown - Config.cooldownSlack) == 0
+	local ready = cooled and isReady(player) and RunWatch.hasRun(player)
+	local state = AttackState.dash(previous, ready, now, allows, afterDash, dash.recoverAt)
+	if state == previous then
+		return
+	end
+	states[player] = state
+	dashedAt[player] = now
+	started(player)
+	landAfter(player, state.swing :: AttackState.Swing, dash.hitTime, dash.damage, dash)
+end
+
 local function cancel(player: Player)
 	local state = states[player]
 	if state then
@@ -169,10 +205,15 @@ local function createRemotes()
 	charge.Parent = folder
 	charge.OnServerEvent:Connect(onCharge)
 
+	local dash = Instance.new("RemoteEvent")
+	dash.Name = Config.remotes.dash
+	dash.Parent = folder
+	dash.OnServerEvent:Connect(onDash)
+
 	folder.Parent = ReplicatedStorage
 end
 
--- Calls listener at the start of every accepted attack and charged slash
+-- Calls listener at the start of every accepted attack, charged slash and dash swing
 function AttackService.onAttack(listener: (Player) -> ())
 	table.insert(listeners, listener)
 end
@@ -201,11 +242,13 @@ end
 
 function AttackService.start()
 	DummyService.start()
+	RunWatch.start()
 	createRemotes()
 	DodgeService.onDodge(cancel)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
+		dashedAt[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)

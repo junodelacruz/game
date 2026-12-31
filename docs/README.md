@@ -6,7 +6,7 @@
 - decisions.md: dated log of decisions and reasons
 - assets.md: source and license of every asset
 - systems/: one file per major system; README.md holds the template
-  - systems/attack.md: the sword attack, training dummies and how to add one
+  - systems/attack.md: the sword attack, charged slash, dash swing, training dummies and how to add one
   - systems/attack-vfx.md: the visual effects of attacks, their layers and how to tune them
   - systems/combat-actions.md: what may interrupt what in combat, and how early button presses are remembered
   - systems/combat-mode.md: combat and noncombat mode, combat areas and how to add one

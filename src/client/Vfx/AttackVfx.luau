@@ -29,9 +29,11 @@ local attackOf: { [string]: number } = {} -- the combo step of each clip, enemie
 for attack, hit in AttackConfig.combo.hits do
 	attackOf[hit.clip] = attack
 end
--- A charged slash with a clip of its own
+-- A charged slash or a dash swing with a clip of its own
 local release = AttackConfig.charge.release
 attackOf[release.clip] = attackOf[release.clip] or release.effect
+local dash = AttackConfig.dash
+attackOf[dash.clip] = attackOf[dash.clip] or dash.effect
 for _, definition in EnemyRegistry.definitions do
 	for _, attack in definition.attacks do
 		attackOf[attack.clip] = attack.effect

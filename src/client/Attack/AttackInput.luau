@@ -1,7 +1,7 @@
 --!strict
 -- Left click attacks in combat: swings the way the character faces (see Movement/CombatFacing) and asks the server
--- for that step of the combo. Kept down, the swing becomes a charge, and letting go slashes. The server decides what is
--- hit and how hard; see docs/systems/attack.md.
+-- for that step of the combo. Kept down, the swing becomes a charge, and letting go slashes. After a run, the click is
+-- a dash swing instead. The server decides what is hit and how hard; see docs/systems/attack.md.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,13 +14,16 @@ local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
 local ChargeRules = require(ReplicatedStorage.Shared.Attack.ChargeRules)
 local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
+local DashRules = require(ReplicatedStorage.Shared.Attack.DashRules)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
+local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
 local CombatMovement = require(script.Parent.Parent.Movement.CombatMovement)
 local Typing = require(script.Parent.Parent.UI.Typing)
 local GlintView = require(script.Parent.Parent.Vfx.GlintView)
 local AttackAnimation = require(script.Parent.AttackAnimation)
 local AttackLogic = require(script.Parent.AttackLogic)
+local DashView = require(script.Parent.DashView)
 
 local AttackInput = {}
 
@@ -31,8 +34,10 @@ local last: AttackLogic.Last? = nil -- the latest attack of the combo
 local endSwing: ((fadeTime: number?) -> ())? = nil
 local recovered = false -- moving cut the last swing short
 local holding = false -- the button has stayed down since it was last pressed
+local run: DashRules.Run? = nil -- how far the character has run since its last attack
+local dashedAt: number? = nil -- the last dash swing; kept over death, as on the server
 
-type Remotes = { attack: RemoteEvent, charge: RemoteEvent }
+type Remotes = { attack: RemoteEvent, charge: RemoteEvent, dash: RemoteEvent }
 type Body = { character: Model, humanoid: Humanoid, root: BasePart }
 
 -- How much of a step fits before a wall or a dummy
@@ -129,6 +134,31 @@ local function follow(
 	end)
 end
 
+local function dashLeft(): number
+	return DashRules.cooldownLeft(dashedAt, os.clock(), Config.dash.cooldown)
+end
+
+local function dashReady(): boolean
+	local dash = Config.dash
+	return dashLeft() == 0 and DashRules.hasRun(run, os.clock(), dash.runTime, dash.minDistance, dash)
+end
+
+local function dashSwing(remotes: Remotes, body: Body)
+	if endSwing then
+		endSwing()
+	end
+	local hit = Config.dash
+	local now = os.clock()
+	-- Nothing chains from it, the same as the charged slash
+	last = ComboRules.afterCharge(now, Config.combo, hit.duration)
+	dashedAt = now
+	run = nil
+	CombatActions.startAttack(hit, now)
+	AttackAnimation.dash(body.character)
+	follow(body, hit, now)
+	remotes.dash:FireServer()
+end
+
 -- Lets the charged slash go
 local function release(remotes: Remotes, body: Body)
 	if endSwing then
@@ -150,6 +180,7 @@ local function charge(remotes: Remotes, body: Body, pressedAt: number)
 	end
 	-- The combo is over, also if the charge is given up
 	last = nil
+	run = nil
 	recovered = false
 	local now = os.clock()
 	CombatActions.startCharge(now)
@@ -189,6 +220,11 @@ local function attack(remotes: Remotes): ActionState.Verdict
 	if not step then
 		return verdict
 	end
+	if dashReady() then
+		dashSwing(remotes, body)
+		return "start"
+	end
+	run = nil
 	last = { step = step, startedAt = now }
 	-- The last swing is still playing when attacks chain
 	if endSwing then
@@ -237,6 +273,33 @@ function AttackInput.interrupt()
 	end
 end
 
+-- Looks at the position as often as the server does, and shows the cooldown
+local function watchRun()
+	local waited = 0
+	RunService.Heartbeat:Connect(function(delta: number)
+		waited += delta
+		if waited < Config.dash.sampleTime then
+			return
+		end
+		waited = 0
+		local body = findBody()
+		if body then
+			local position = body.root.Position
+			run = DashRules.sample(run, position.X, position.Z, os.clock(), Config.dash)
+		else
+			run = nil
+		end
+	end)
+	DashView.start(function()
+		local body = findBody()
+		local ready = body ~= nil
+			and CombatModeClient.isInCombat()
+			and dashReady()
+			and canAttack(body.character, body.humanoid)
+		return dashLeft(), ready
+	end)
+end
+
 -- Waits for the server's remote, so start it last
 function AttackInput.start()
 	AttackAnimation.start()
@@ -244,7 +307,9 @@ function AttackInput.start()
 	local remotes = {
 		attack = folder:WaitForChild(Config.remotes.attack) :: RemoteEvent,
 		charge = folder:WaitForChild(Config.remotes.charge) :: RemoteEvent,
+		dash = folder:WaitForChild(Config.remotes.dash) :: RemoteEvent,
 	}
+	watchRun()
 
 	local context = Instance.new("InputContext")
 	context.Name = "AttackInput"
