@@ -81,7 +81,7 @@ In `ReplicatedStorage.SwordRemotes`, created by the server.
 | `SetInDialogue` | client to server | boolean | type; no cooldown, so it is never lost |
 
 `SetInDialogue` is taken on trust: a client that never sends it can draw while talking. Attacking also needs
-combat mode, where NPCs cannot be talked to, and only hits training dummies. Anything where this would matter for
+combat mode, where NPCs cannot be talked to, and only hits training dummies and enemies. Anything where this would matter for
 fairness must track dialogue on the server.
 
 ## Known issues
