@@ -126,4 +126,11 @@ return {
 		end
 		assert(DodgeConfig.duration <= CombatConfig.buffer.attack, "the roll outlasts a click")
 	end,
+	["a stagger lets nothing through until it is over"] = function()
+		local state = ActionState.startStagger(ActionState.new(), 0.8, 10)
+		for _, interrupt in { "attack", "dodge", "guard", "move" } do
+			assert(not ActionState.allows(state, interrupt :: any, 10.5, CombatConfig.cancels), `{interrupt} allowed`)
+		end
+		assert(ActionState.phase(state, 10.8) == "idle", "did not end")
+	end,
 }

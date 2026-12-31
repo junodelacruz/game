@@ -12,6 +12,7 @@ export type Input = {
 	seated: boolean,
 	typing: boolean,
 	talking: boolean, -- in a conversation
+	broken: boolean, -- the guard broke and may not go up yet
 }
 
 function GuardLogic.canGuard(input: Input): boolean
@@ -23,6 +24,7 @@ function GuardLogic.canGuard(input: Input): boolean
 		and not input.seated
 		and not input.typing
 		and not input.talking
+		and not input.broken
 end
 
 -- A released key still holds the guard up for minHold

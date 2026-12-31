@@ -30,6 +30,12 @@ local raisedAt: number? = nil -- while the guard is up
 -- The same record the server keeps, in the server's time, so this screen can tell what its guard did
 local record = GuardRules.new()
 
+-- Within the cooldown of the latest break, by the server's clock
+local function isBroken(): boolean
+	local brokenAt = player:GetAttribute(Config.meter.brokenAtAttribute)
+	return type(brokenAt) == "number" and Workspace:GetServerTimeNow() < brokenAt + Config.meter.breakCooldown
+end
+
 local function canGuard(): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -45,6 +51,7 @@ local function canGuard(): boolean
 		seated = humanoid.Sit,
 		typing = Typing.isTyping(),
 		talking = NpcInteraction.isTalking(),
+		broken = isBroken(),
 	})
 end
 
@@ -136,6 +143,15 @@ function GuardInput.start()
 	player.CharacterAdded:Connect(function()
 		lower(remote)
 		record = GuardRules.new()
+	end)
+	player:GetAttributeChangedSignal(Config.meter.brokenAtAttribute):Connect(function()
+		local brokenAt = player:GetAttribute(Config.meter.brokenAtAttribute)
+		if type(brokenAt) == "number" then
+			local left = brokenAt + Config.meter.breakStagger - Workspace:GetServerTimeNow()
+			if left > 0 then
+				CombatActions.startStagger(left)
+			end
+		end
 	end)
 	-- After CombatActions, so a swing or a roll that has just started is seen the same frame
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value - 1, function()

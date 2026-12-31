@@ -20,6 +20,7 @@ local HitShape = require(script.Parent.HitShape)
 local RunWatch = require(script.Parent.RunWatch)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
+local Stagger = require(script.Parent.Parent.Guard.Stagger)
 
 local SLACK = { early = Config.cooldownSlack, late = Config.combo.lateSlack }
 
@@ -71,6 +72,7 @@ local function isReady(player: Player): boolean
 		and findRoot(player) ~= nil
 		and SwordService.isReady(player)
 		and not DodgeService.isRolling(player)
+		and not Stagger.isStaggered(player)
 end
 
 local function started(player: Player)

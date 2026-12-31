@@ -61,6 +61,10 @@ function CombatActions.isGuarding(): boolean
 	return ActionState.phase(state, os.clock()) == "guard"
 end
 
+function CombatActions.isStaggered(): boolean
+	return ActionState.phase(state, os.clock()) == "stagger"
+end
+
 -- Whether this may cut short what is going on
 function CombatActions.allows(interrupt: ActionState.Interrupt): boolean
 	return ActionState.allows(state, interrupt, os.clock(), cancels)
@@ -84,6 +88,11 @@ end
 
 function CombatActions.startGuard(now: number)
 	state = ActionState.startGuard(state, now)
+end
+
+-- Whatever is going on is over, and nothing starts until the stagger is
+function CombatActions.startStagger(duration: number)
+	state = ActionState.startStagger(state, duration, os.clock())
 end
 
 function CombatActions.finish(startedAt: number)

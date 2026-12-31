@@ -32,7 +32,9 @@ local function update()
 		return
 	end
 	-- A guard holds the character still, and so does an attack, though its own step still moves it
-	local input = if CombatActions.isAttacking() or CombatActions.isGuarding()
+	local input = if CombatActions.isAttacking()
+			or CombatActions.isGuarding()
+			or CombatActions.isStaggered()
 		then Vector2.zero
 		else moveAction:GetState() :: Vector2
 	local x, z = CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
