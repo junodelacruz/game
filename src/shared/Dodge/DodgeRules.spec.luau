@@ -56,9 +56,8 @@ return {
 		end
 		assert(math.abs(travelled - distance) < 0.001, `travelled {travelled}`)
 	end,
-	["config: the protection is short"] = function()
-		local window = DodgeConfig.invulnerableTime
-		assert(window >= 0.2 and window <= 0.25, "outside the combat study's 0.2 to 0.25 s")
+	["config: a roll still on screen when the blade lands is safe (issue #163)"] = function()
+		assert(DodgeConfig.invulnerableTime >= DodgeConfig.duration, "the end of the roll can be hit")
 	end,
 	["the config makes sense"] = function()
 		assert(DodgeConfig.invulnerableTime <= DodgeConfig.duration, "protection outlasts the roll")

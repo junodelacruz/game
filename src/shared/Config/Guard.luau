@@ -12,7 +12,7 @@ return {
 
 	parryWindow = 0.2, -- a hit this soon after the press is parried, later ones are only blocked
 	-- A new press up to this long after the blade arrives still parries. A blow is judged this much later for it.
-	parryLate = 0.1,
+	parryLate = 0.06,
 	-- A blade is only shown as blocked by your own screen if you are this much further than its reach at most
 	predictMargin = 0.5,
 	minHold = 0.25, -- a tap keeps the guard up this long, so that it can still parry

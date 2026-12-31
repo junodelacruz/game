@@ -7,6 +7,10 @@ return {
 
 	-- false turns off the new attacks of issue #154 (other speeds, unblockable, undodgeable): the one-line switch back
 	variedAttacks = true,
+	-- false leaves only single swings: the one-line switch back from the combos of issue #161
+	comboAttacks = true,
+	-- false turns off the quick counter after a swing, and the time it cannot be flinched with it (issue #161)
+	counterAttacks = true,
 
 	updateInterval = 0.1, -- seconds between an enemy's decisions
 	home = {

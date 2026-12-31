@@ -27,8 +27,13 @@ export type Rules = {
 	strikeTime: number,
 	stopDistance: number,
 	lead: number?, -- from deciding to swing until the swing starts
+	lungeSettle: number?, -- the lunge is over this long before the hit
 	followUp: { link: number, windUp: number, holdMax: number, lunge: number },
+	counter: Counter?,
 }
+-- The swing that answers a hit taken right after one of its own: which attack, how fast it winds up, and for how long
+-- after a swing a hit brings it and does not flinch it
+export type Counter = { attack: number, windUp: number, window: number }
 export type Combos = { { number } }
 
 export type Swing = {
@@ -42,6 +47,7 @@ export type Swing = {
 	locked: boolean, -- it no longer turns
 	landed: boolean, -- the hit moment has passed
 	chasing: boolean, -- it is dashing after a player who rolled; see chases
+	counter: boolean?, -- it answers a hit; see counter
 }
 
 -- random gives a number from 0 up to, not including, 1
@@ -75,10 +81,15 @@ local function make(combo: { number }, step: number, now: number, hold: number, 
 	})
 end
 
--- The data of the attack this swing makes. A follow-up in a combo winds up faster and lunges less.
+-- The data of the attack this swing makes. A follow-up in a combo winds up faster and lunges less, and a counter
+-- winds up in its own time.
 function EnemySwing.attackOf<T>(swing: Swing, attacks: { T & Attack }, rules: Rules): T & Attack
 	local attack = attacks[swing.attack]
-	if swing.step == 1 then
+	if swing.counter and rules.counter then
+		local counter: any = table.clone(attack :: any)
+		counter.windUp = rules.counter.windUp
+		return counter
+	elseif swing.step == 1 then
 		return attack
 	end
 	local follow: any = table.clone(attack :: any)
@@ -104,6 +115,15 @@ function EnemySwing.start(
 	local own = if attacks then attacks[combo[1]] else nil
 	local holdMax = if own and own.holdMax then own.holdMax else rules.holdMax
 	return make(combo, 1, now + (rules.lead or 0), random() * holdMax, aimX, aimZ)
+end
+
+-- The quick swing that answers a hit: one attack, no hold. Only with rules.counter.
+function EnemySwing.counter(dx: number, dz: number, facingX: number, facingZ: number, now: number, rules: Rules): Swing
+	local counter = rules.counter :: Counter
+	local aimX, aimZ = aim(dx, dz, facingX, facingZ)
+	local swing = table.clone(make({ counter.attack }, 1, now + (rules.lead or 0), 0, aimX, aimZ))
+	swing.counter = true
+	return table.freeze(swing)
 end
 
 function EnemySwing.hasNext(swing: Swing): boolean
@@ -177,10 +197,11 @@ function EnemySwing.advances(swing: Swing, now: number, attack: Attack, rules: R
 	return now < EnemySwing.hitAt(swing, attack) - rules.lungeTime
 end
 
--- How much of the lunge is done, 0 to 1, eased
+-- How much of the lunge is done, 0 to 1, eased. It is over lungeSettle before the hit, because other screens see the
+-- body a little late, and it must have arrived there when the blade does.
 function EnemySwing.lungeShare(swing: Swing, now: number, attack: Attack, rules: Rules): number
 	local from = EnemySwing.hitAt(swing, attack) - rules.lungeTime
-	local t = math.clamp((now - from) / rules.lungeTime, 0, 1)
+	local t = math.clamp((now - from) / (rules.lungeTime - (rules.lungeSettle or 0)), 0, 1)
 	return t * t * (3 - 2 * t)
 end
 

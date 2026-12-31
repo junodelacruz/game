@@ -90,13 +90,14 @@ in `combos`.
    that a client hearing of it late still shows the whole wind-up.
 2. It raises the sword during `windUp`, then holds it for a random time up to `holdMax`. Meanwhile it runs after its
    target, down to `stopDistance`, so backing away does not get out of reach.
-3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward in the last
-   `lungeTime`. The lunge stops `stopDistance` short of the target, at walls and at ledges.
+3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward from
+   `lungeTime` to `lungeSettle` before the hit, so that the body has also arrived on screens that see it late. The lunge stops `stopDistance` short of the target, at walls and at ledges.
 4. The clip goes on `strikeTime` before the hit. The hit reaches every player in the arc, from where they are then.
-   The damage follows `lateWait` later, unless they [dodged in time](dodge.md#late-presses) or
+   The damage follows as soon as [their press can have arrived](dodge.md#late-presses), unless they [dodged in time](dodge.md#late-presses) or
    [blocked or parried](guard.md). A parry ends the swing and staggers the enemy. A defeat or flinch during
    that wait does not take the hit back.
-5. It recovers for `recovery`, then waits a random `pause`. In a combo, only the last swing does this; see below.
+5. It recovers for `recovery`, then waits a random `pause`. In a combo, only the last swing does this; see
+   [combos](#combos) and [the opening](#the-opening-after-an-attack).
 
 | Swordsman attack | Wind-up | Damage | Arc each side | Lunge | Can be flinched |
 | --- | --- | --- | --- | --- | --- |
@@ -116,14 +117,14 @@ and the server applies it.
 | Red sweep (`unblockable`) | 1.0 to 1.1 s | 25 | 10 | dodge (or get out of reach); a guard or parry does nothing |
 | Blue thrust (`undodgeable`) | 0.75 to 0.8 s | 20 | 12 | block or parry; a roll does not avoid it |
 
-- The three older attacks warn 0.6 to 0.95 s, 0.75 to 1.1 s and 0.95 to 1.3 s. All seven are equally likely.
+- The three older attacks warn 0.6 to 0.95 s, 0.75 to 1.1 s and 0.95 to 1.3 s. Each single attack is one choice of the list, beside the [combos](#combos).
 - The two special kinds cannot be flinched. Their warning is drawn by `TellView` (`tell` in `Config/AttackVfx`): a
   coloured cross on the sword tip and a ring that closes onto it as the blade arrives. Red with slanted arms: dodge.
   Blue with upright arms: guard. It is read from the attack's `kind`, so nothing extra is sent.
 - The blue thrust turns after its target until 0.14 s before the hit, ignores the roll's damage-free time, and also
   reaches a player up to 18 studs away who began a roll at most 0.8 s before the blade, with no wall between.
 - So that such a hit comes from the enemy, it dashes after that player from the start of the lunge until their damage
-  shows (`catchFollow`, 0.25 s after the blade), turning after them past its lock, and stays `stopDistance` away. Walls
+  shows (`catchFollow`, 0.21 s after the blade), turning after them past its lock, and stays `stopDistance` away. Walls
   and ledges still stop it. It only dashes after its target: another player it catches is hit where they are.
 - Each has a clip of its own, with `SlashStart` 3 frames before the hit. `hitTime` is the clip's hit frame, which only
   sets how fast the client plays it; when the server hits is `lead`, `windUp` and the hold.
@@ -136,18 +137,40 @@ and the server applies it.
 | Blue thrust | `127943393745239` | 20 | hilt drawn back at chest height |
 
 ### Combos
-An enemy type can chain attacks in `combos`. The Swordsman does not: its combos are single swings, because follow-ups
-made it feel faster than the player expects. With a longer combo, `link` after a hit the next attack starts, aimed anew.
-It winds up for `followUp.windUp` instead of its own time, holds up to `followUp.holdMax` and lunges at most
-`followUp.lunge`. Each swing is dodged, blocked and parried by itself.
+An enemy type can chain attacks in `combos` and `variedCombos` (issue #161). The Swordsman sometimes does: 4 of its 11
+choices with varied attacks, 2 of 6 without. **Set `comboAttacks` in `Config/Enemy` to false for single swings only.**
+`link` after a hit the next attack starts, aimed anew. It winds up for `followUp.windUp` instead of its own time, holds
+up to `followUp.holdMax` and lunges at most `followUp.lunge`. Each swing is dodged, blocked and parried by itself.
 
+| Combo | Varied attacks on | Off |
+| --- | --- | --- |
+| quick slash, sweep | yes | yes |
+| sweep, quick slash | yes | yes |
+| fast cut, sweep | yes | |
+| quick slash, sweep, thrust | yes | |
+
+- Hits come 0.7 to 0.75 s apart, each with 0.5 s of warning. That is more than `rearmTime`, so both can be parried, and
+  room for one hit of the player's in between, not two.
+- Follow-ups are normal attacks: a red or blue one could come while the roll is still cooling down.
+- A follow-up cannot be flinched. The first swing can, before its aim locks, as a single one.
 - The combo ends early when the target is out of reach (`startDistance` plus `followUp.lunge`), behind a wall or gone.
   The last swing then recovers in full.
-- A parry or a flinch ends it too.
+- A parry ends it too.
+
+### The opening after an attack
+Short, so that the player gets one hit, or two (issue #161):
+
+- `recovery` and `pause` are short.
+- Hit in its recovery, or up to `counter.window` (1.5 s) after its swing is over, it is not flinched and answers with a
+  counter: the quick slash, wound up in `counter.windUp` (0.5 s of warning with the lead) with no hold, as soon as it
+  can. A first player hit is free; a second one trades.
+- A parry earns the whole stagger: no counter comes out of it.
+- **`counterAttacks = false` in `Config/Enemy`** takes away the counter and the no-flinch time with it.
 
 ### Flinching
 A hit stops the enemy for `flinch.duration` and cancels a light swing whose aim has not locked. A heavy swing, a locked
-one and its recovery cannot be flinched. After a flinch ends, no other starts for `flinch.immunity`, so a combo cannot
+one and its recovery, a follow-up, a counter and the time after its swing ([the opening](#the-opening-after-an-attack))
+cannot be flinched. After a flinch ends, no other starts for `flinch.immunity`, so a combo cannot
 hold it still. Damage always applies.
 
 ### Health
@@ -195,7 +218,8 @@ tag off before destroying it.
 ### Adding a type
 1. Copy `src/shared/Config/Enemies/Swordsman.luau`. The file name and `id` are the type's name.
 2. Add it to the list in `src/shared/Enemy/EnemyRegistry.luau`. The tests check the values.
-3. Set `combos` to lists of the attacks' numbers, and `swing.followUp`. One attack alone is `{ { 1 } }`.
+3. Set `combos` to lists of the attacks' numbers, `swing.followUp` and, if it should counter, `swing.counter`. One
+   attack alone is `{ { 1 } }`.
 4. Set each attack's `effect` to the combo attack whose slash and swing sound it should have.
 
 There is no flinch clip yet: set `animations.flinch` once one is published.

@@ -53,7 +53,8 @@ dash label shows the meter while it is not full, red while broken.
 
 ### Late presses
 Guard presses use the same wait as [dodges](dodge.md#late-presses): the client sends the time of the press, the server
-counts it from then, never more than `lateWait` before it arrived, and judges each hit `lateWait` after it lands.
+counts it from then, never more than `lateWait` before it arrived, and judges each hit after the player's ping plus
+`lateMargin`, at most `lateWait`.
 
 ### Timing
 Times from the moment the blade arrives on your screen, which is the server's hit time (`EnemySwingView` plays the clip
@@ -61,14 +62,14 @@ from the server's clock). The attacks' contact frame is 9 of 30 fps (the thrust 
 
 | What | When |
 | --- | --- |
-| Parry: a new press | from `parryWindow` (0.2 s) before to `parryLate` (0.1 s) after |
+| Parry: a new press | from `parryWindow` (0.2 s) before to `parryLate` (0.06 s) after |
 | Block: the guard up | at the blade; a press after it only counts if it can parry |
 | Your own flash, sound and shake | at the blade, or at a late press (predicted by `GuardPredict`) |
-| Server judges | `lateWait` (0.15 s) after; a blow not yet answered waits `parryLate` more (0.25 s) |
+| Server judges | ping + `lateMargin` after, at most `lateWait`; a blow not yet answered waits `parryLate` more (0.12 to 0.21 s) |
 | Damage, the enemy's stagger, others' view | when the server has judged, plus the trip back |
 
-A late press must still reach the server within that wait: on a one-way delay up to 0.15 s every press in the window
-counts. The prediction can be wrong where the server refused the guard or the enemy was not quite in reach; the damage
+A late press must still reach the server within that wait: every press in the window counts unless it is held up more
+than `lateMargin` beyond the measured ping, or the one-way delay is over 0.15 s. The prediction can be wrong where the server refused the guard or the enemy was not quite in reach; the damage
 then shows that it went through.
 
 ### Animations

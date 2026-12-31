@@ -18,11 +18,13 @@ return {
 	distance = 12, -- out of an enemy swing's reach
 	duration = 0.5,
 	cooldown = 1, -- from the start of one roll to the start of the next
-	invulnerableTime = 0.25, -- from the start; the rest of the roll can be hit
+	-- From the start. The whole roll, so that a roll still on screen when the blade lands is never hit (issue #163).
+	invulnerableTime = 0.5,
 
-	-- A hit is held this long, so that a press that is still on its way can count. It counts from the time the client says
-	-- it pressed, never from longer ago than this. A cheater can dodge this late; a longer wait also delays damage.
+	-- A press counts from the time the client says it pressed, never from longer ago than lateWait. A hit is held for the
+	-- player's ping plus lateMargin, at most lateWait, so that a press still on its way can count (see HitWait).
 	lateWait = 0.15,
+	lateMargin = 0.06, -- for jitter and the frames on both sides
 
 	-- The speed at the start as a share of the average. It falls evenly to 2 minus this, so the distance stays the same.
 	startSpeed = 1.5,

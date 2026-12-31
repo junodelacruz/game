@@ -30,14 +30,35 @@ function AttackKinds.judge(kind: string?, invulnerable: boolean, guard: Outcome?
 	return if mayStillParry then "wait" else "hit"
 end
 
--- The definition to run: with varied on and a type that has variedCombos, those take the place of its combos
-function AttackKinds.definitionFor<T>(definition: T, varied: boolean): T
+export type Switches = { variedAttacks: boolean, comboAttacks: boolean, counterAttacks: boolean }
+
+-- The definition to run, as the switches in Config/Enemy say: variedCombos take the place of combos, combos of more
+-- than one attack are left out, and the counter is taken away. The same table when nothing changes.
+function AttackKinds.definitionFor<T>(definition: T, switches: Switches): T
 	local fields = definition :: any
-	if not varied or not fields.variedCombos then
+	local combos = if switches.variedAttacks and fields.variedCombos then fields.variedCombos else fields.combos
+	if not switches.comboAttacks then
+		local singles = {}
+		for _, combo in combos do
+			if #combo == 1 then
+				table.insert(singles, combo)
+			end
+		end
+		if #singles < #combos then
+			combos = table.freeze(singles)
+		end
+	end
+	local dropCounter = not switches.counterAttacks and fields.swing ~= nil and fields.swing.counter ~= nil
+	if combos == fields.combos and not dropCounter then
 		return definition
 	end
 	local copy = table.clone(fields)
-	copy.combos = fields.variedCombos
+	copy.combos = combos
+	if dropCounter then
+		copy.swing = table.clone(fields.swing)
+		copy.swing.counter = nil
+		table.freeze(copy.swing)
+	end
 	return (table.freeze(copy) :: any) :: T
 end
 

@@ -106,6 +106,23 @@ local COMBOS: Rule = {
 
 local OPTIONAL_COMBOS: Rule = { check = COMBOS.check, expected = COMBOS.expected, optional = true }
 
+local COUNTER: Rule = {
+	check = function(value)
+		if type(value) ~= "table" then
+			return false
+		end
+		local counter = value :: { [string]: unknown }
+		local attack = counter.attack
+		return isNumber(attack)
+			and (attack :: number) >= 1
+			and (attack :: number) % 1 == 0
+			and POSITIVE.check(counter.windUp)
+			and POSITIVE.check(counter.window)
+	end,
+	expected = "{ attack, windUp, window }",
+	optional = true,
+}
+
 local DEFINITION: Shape = {
 	variedCombos = OPTIONAL_COMBOS,
 	id = TEXT,
@@ -123,6 +140,8 @@ local DEFINITION: Shape = {
 		strikeTime = POSITIVE,
 		stopDistance = NOT_NEGATIVE,
 		lead = OPTIONAL_NOT_NEGATIVE,
+		lungeSettle = OPTIONAL_NOT_NEGATIVE,
+		counter = COUNTER,
 		followUp = { link = NOT_NEGATIVE, windUp = POSITIVE, holdMax = NOT_NEGATIVE, lunge = NOT_NEGATIVE },
 	},
 	attacks = { list = ATTACK },
@@ -139,6 +158,8 @@ local LIMITS = {
 	{ "swing.strikeTime", "swing.lockTime" }, -- or it would still turn while the blade moves
 	{ "swing.lockTime", "swing.lungeTime" },
 	{ "swing.lungeTime", "swing.followUp.windUp" },
+	{ "swing.lungeSettle", "swing.lungeTime" },
+	{ "swing.lungeTime", "swing.counter.windUp" },
 }
 
 -- The same, between a shared value and each attack's
@@ -232,13 +253,26 @@ local function checkLimits(definition: { [any]: any }, where: string, errors: { 
 		local combos = definition[field]
 		if COMBOS.check(combos) and #definition.attacks > 0 then
 			for index, combo in combos do
-				for _, attack in combo do
+				for step, attack in combo do
+					local data = definition.attacks[attack]
 					if attack > #definition.attacks then
 						table.insert(errors, `{where}: "{field}[{index}]" names an attack it does not have`)
+						break
+					elseif step > 1 and type(data) == "table" and data.kind ~= nil and KIND.check(data.kind) then
+						table.insert(errors, `{where}: "{field}[{index}]" follows up with a special attack`)
 						break
 					end
 				end
 			end
+		end
+	end
+	local counter = if type(definition.swing) == "table" then definition.swing.counter else nil
+	if counter and COUNTER.check(counter) then
+		local data = definition.attacks[counter.attack]
+		if not data then
+			table.insert(errors, `{where}: "swing.counter.attack" names an attack it does not have`)
+		elseif type(data) == "table" and data.kind ~= nil then
+			table.insert(errors, `{where}: "swing.counter.attack" is a special attack`)
 		end
 	end
 	-- Clients find a swing's effect and slash by its clip, so one clip cannot have two of either

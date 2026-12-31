@@ -50,6 +50,7 @@ type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
 -- A swing that reached a player, waiting to see if they dodged or guarded in time
 type PendingHit = {
 	at: number,
+	wait: number, -- how long after the blade this player's press may still arrive; see HitWait.forPing
 	player: Player,
 	humanoid: Humanoid,
 	damage: number,
@@ -404,6 +405,7 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 				toX = offset.X,
 				toZ = offset.Z,
 				at = EnemySwing.hitAt(swing, attack),
+				wait = HitWait.forPing(target:GetNetworkPing(), DodgeConfig.lateMargin, DodgeConfig.lateWait),
 				player = target,
 				humanoid = player.humanoid,
 				damage = attack.damage,
@@ -421,14 +423,14 @@ end
 -- Damages for the swings whose wait is over, unless the player answered the blade as its kind asks; see AttackKinds.
 -- The wait goes on even if the enemy is gone by then, because its blow had already landed.
 local function judgeHits(now: number)
-	local due, waiting = HitWait.split(pendingHits, now, DodgeConfig.lateWait)
+	local due, waiting = HitWait.split(pendingHits, now)
 	pendingHits = waiting
 	for _, hit in due do
 		local verdict = AttackKinds.judge(
 			hit.kind,
 			DodgeService.isInvulnerable(hit.player, hit.at),
 			GuardService.judge(hit.player, hit.at, hit.lookX, hit.lookZ, hit.toX, hit.toZ),
-			now < hit.at + DodgeConfig.lateWait + GuardConfig.parryLate
+			now < hit.at + hit.wait + GuardConfig.parryLate
 		)
 		if verdict == "parry" or verdict == "block" then
 			GuardService.report(hit.player, hit.attacker, verdict, hit.damage)
@@ -447,7 +449,7 @@ end
 local function findDefinition(model: Model): EnemyTypes.EnemyDefinition?
 	local id = model:GetAttribute(Config.typeAttribute)
 	local definition = if type(id) == "string" then EnemyRegistry.get(id) else nil
-	return if definition then AttackKinds.definitionFor(definition, Config.variedAttacks) else nil
+	return if definition then AttackKinds.definitionFor(definition, Config) else nil
 end
 
 local function add(instance: Instance)

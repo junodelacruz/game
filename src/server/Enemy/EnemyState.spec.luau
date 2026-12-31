@@ -86,6 +86,25 @@ local function swinging(): EnemyState.State
 	return (update(chasing(), 10, { ahead(1, 5) }))
 end
 
+-- One update with player 1 five studs ahead
+local function near5(state: EnemyState.State, now: number, settings: any): (EnemyState.State, { number })
+	return EnemyState.update(state, look(now, { ahead(1, 5) }), settings, HOME)
+end
+
+-- Its first swing, begun at 10, just after it landed
+local function landedSwing(settings: any): EnemyState.State
+	local state = near5(near5(EnemyState.new(settings), 0, settings), 10, settings)
+	return (near5(state, 10.6, settings))
+end
+
+local function countering(): any
+	local settings = table.clone(SETTINGS) :: any
+	settings.combos = { { 1 } }
+	settings.swing = table.clone(SETTINGS.swing)
+	settings.swing.counter = { attack = 1, windUp = 0.4, window = 1.5 }
+	return settings
+end
+
 local function returning(): EnemyState.State
 	return (update(chasing(), 1, {}, 30))
 end
@@ -428,6 +447,44 @@ return {
 		assert(parried.swing == nil, "still swinging")
 		local after, hits = EnemyState.update(parried, look(10.97, players), settings, HOME)
 		assert(after == parried and #hits == 0, "expected no second hit")
+	end,
+	["counter: hit in its recovery, it answers as soon as the swing is over, unflinched"] = function()
+		local settings = countering()
+		local state = landedSwing(settings)
+		state = EnemyState.damage(state, 10, 10.9, settings)
+		assert(state.punished and state.mode == "swing", "expected it to remember")
+		state = near5(state, 11.1, settings)
+		assert(state.mode == "chase" and state.nextSwingAt == 11.1, "expected no pause")
+		state = near5(state, 11.2, settings)
+		local swing = assert(state.swing, "expected the counter")
+		assert(swing.counter and swing.startedAt == 11.2 and not state.punished, "wrong swing")
+		local hit = EnemyState.damage(state, 10, 11.25, settings)
+		assert(hit.mode == "swing", "a counter cannot be flinched")
+		local _, hits = near5(hit, 11.6, settings)
+		assert(#hits == 1, "expected it to land")
+	end,
+	["counter: hit soon after its swing, it answers at once; later, it flinches"] = function()
+		local settings = countering()
+		local over = near5(landedSwing(settings), 11.1, settings)
+		assert(over.nextSwingAt == 12.1 and not over.punished, "the usual pause")
+		local soon = EnemyState.damage(over, 10, 11.5, settings)
+		assert(soon.mode == "chase" and soon.punished and soon.nextSwingAt == 11.5, "expected a counter")
+		local late = EnemyState.damage(over, 10, 12.7, settings)
+		assert(late.mode == "flinch" and not late.punished, "the window is over")
+	end,
+	["counter: a parry earns its whole stagger"] = function()
+		local settings = countering()
+		local state = EnemyState.damage(landedSwing(settings), 10, 10.9, settings)
+		state = EnemyState.parried(state, 10.95, 1.2)
+		assert(not state.punished and not state.openUntil, "no counter after a parry")
+	end,
+	["combo: a follow-up cannot be flinched"] = function()
+		local settings = table.clone(SETTINGS)
+		settings.combos = { { 1, 1 } }
+		local state = landedSwing(settings)
+		state = near5(state, 10.66, settings)
+		assert((state.swing :: any).step == 2, "expected the follow-up")
+		assert(EnemyState.damage(state, 10, 10.7, settings).mode == "swing", "flinched out of its combo")
 	end,
 	["two enemies on one player do not affect each other"] = function()
 		local players = { ahead(1, 5) }

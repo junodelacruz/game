@@ -19,17 +19,23 @@ local Swordsman: Types.EnemyDefinition = {
 	swing = {
 		startDistance = 6,
 		holdMax = 0.35,
-		pause = { min = 0.4, max = 1 },
+		-- Short, so that the opening after an attack is one hit, or two (issue #161)
+		pause = { min = 0.1, max = 0.5 },
 		lockTime = 0.2,
-		lungeTime = 0.3,
+		lungeTime = 0.35,
+		-- Its lunge is over this long before the blade: clients see the body a little late (issue #163)
+		lungeSettle = 0.08,
 		-- One frame more than from the clips' SlashStart to their hit, so the held pose stays short of the marker
 		strikeTime = 4 / 30,
 		stopDistance = 4,
 		-- A swing is announced this long before it starts, so that a client hearing of it late still shows all of its
 		-- wind-up, not a compressed one
 		lead = 0.1,
-		-- A swing that follows another in a combo: it starts link after the last hit, so hits come 0.35 to 0.4 s apart
-		followUp = { link = 0.05, windUp = 0.3, holdMax = 0.05, lunge = 5 },
+		-- A swing that follows another in a combo: it starts link after the last hit, so hits come 0.7 to 0.75 s apart.
+		-- That is time for one hit of the player's in between, and more than the guard's rearmTime, so each can be parried
+		followUp = { link = 0.2, windUp = 0.4, holdMax = 0.05, lunge = 5 },
+		-- Hit within window after a swing, it answers at once with the quick slash and is not flinched meanwhile
+		counter = { attack = 1, windUp = 0.4, window = 1.5 },
 	},
 
 	-- The clips move only the upper body, so its run or idle moves the legs. The first three are the player's swings. The reach is short, because the server sees players slightly in the past; the
@@ -40,7 +46,7 @@ local Swordsman: Types.EnemyDefinition = {
 			effect = 1,
 			hitTime = 9 / 30,
 			windUp = 0.5,
-			recovery = 0.5,
+			recovery = 0.4,
 			damage = 15,
 			hit = { range = 7, halfAngle = 50, maxHeight = 4 },
 			lunge = 8,
@@ -51,7 +57,7 @@ local Swordsman: Types.EnemyDefinition = {
 			effect = 2,
 			hitTime = 9 / 30,
 			windUp = 0.65,
-			recovery = 0.5,
+			recovery = 0.4,
 			damage = 15,
 			hit = { range = 7, halfAngle = 80, maxHeight = 4 },
 			lunge = 5,
@@ -62,7 +68,7 @@ local Swordsman: Types.EnemyDefinition = {
 			effect = 4,
 			hitTime = 11 / 30,
 			windUp = 0.85,
-			recovery = 0.8,
+			recovery = 0.65,
 			damage = 30,
 			hit = { range = 7, halfAngle = 30, maxHeight = 4 },
 			lunge = 10,
@@ -76,7 +82,7 @@ local Swordsman: Types.EnemyDefinition = {
 			hitTime = 12 / 30,
 			windUp = 0.4,
 			holdMax = 0.05,
-			recovery = 0.5,
+			recovery = 0.4,
 			damage = 10,
 			hit = { range = 7, halfAngle = 50, maxHeight = 4 },
 			lunge = 8,
@@ -89,7 +95,7 @@ local Swordsman: Types.EnemyDefinition = {
 			hitTime = 33 / 30,
 			windUp = 1.1,
 			holdMax = 0.1,
-			recovery = 0.6,
+			recovery = 0.5,
 			damage = 20,
 			hit = { range = 7, halfAngle = 50, maxHeight = 4 },
 			lunge = 8,
@@ -103,7 +109,7 @@ local Swordsman: Types.EnemyDefinition = {
 			hitTime = 27 / 30,
 			windUp = 0.9,
 			holdMax = 0.1,
-			recovery = 0.7,
+			recovery = 0.6,
 			damage = 25,
 			hit = { range = 7, halfAngle = 80, maxHeight = 4 },
 			lunge = 10,
@@ -119,9 +125,9 @@ local Swordsman: Types.EnemyDefinition = {
 			lockTime = 0.14, -- it turns after its target almost until the blade moves
 			catchRange = 18,
 			catchTime = 0.8,
-			-- It dashes after a caught roll until the damage shows: Dodge lateWait plus Guard parryLate
-			catchFollow = 0.25,
-			recovery = 0.7,
+			-- It dashes after a caught roll until the damage shows: at most Dodge lateWait plus Guard parryLate
+			catchFollow = 0.21,
+			recovery = 0.6,
 			damage = 20,
 			hit = { range = 7, halfAngle = 30, maxHeight = 4 },
 			lunge = 12,
@@ -130,9 +136,10 @@ local Swordsman: Types.EnemyDefinition = {
 	},
 
 	-- What it does when it attacks: one of these is picked at random, each a list of attacks in order. Listing one twice
-	-- makes it twice as likely. Single swings only: follow-ups made it feel faster than it should (issue #141).
-	combos = { { 1 }, { 2 }, { 3 } },
-	variedCombos = { { 1 }, { 2 }, { 3 }, { 4 }, { 5 }, { 6 }, { 7 } },
+	-- makes it twice as likely. A combo's follow-ups are normal attacks, so that each can be rolled, blocked or parried.
+	-- The single swings come first; comboAttacks in Config/Enemy leaves out the rest.
+	combos = { { 1 }, { 1 }, { 2 }, { 3 }, { 1, 2 }, { 2, 1 } },
+	variedCombos = { { 1 }, { 2 }, { 3 }, { 4 }, { 5 }, { 6 }, { 7 }, { 1, 2 }, { 2, 1 }, { 4, 2 }, { 1, 2, 3 } },
 
 	flinch = { duration = 0.3, immunity = 2 },
 
