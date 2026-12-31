@@ -28,4 +28,5 @@ return {
 
 	maxVoices = 4, -- how many times one sound can overlap itself, with several players fighting
 	voiceTime = 1.1, -- how long a voice is busy: the longest sound
+	cutTime = 0.05, -- how fast a swing fades out when its enemy is defeated
 }

@@ -60,7 +60,8 @@ There are no remotes. All of this replicates by itself:
 - **The swing:** the server plays the type's `animations.attack.clip` on the enemy's `Animator`, so
   `Animator.AnimationPlayed` and the clip's markers fire on clients, as they do for other players. It is the player's
   first attack clip for now. It plays at half speed (`hitTime` / `windUp`) until the hit, so the time from `SlashStart` to
-  the hit is 0.2 s, not the 0.1 s of a player's.
+  the hit is 0.2 s, not the 0.1 s of a player's. `AttackVfx` draws the slash and plays the swing sound from it (see
+  [attack-vfx.md](attack-vfx.md#enemies)).
 - **`EnemySwing`:** a number on the model that goes up at the start of every swing, for anything that should not depend
   on the clip. The hit comes `windUp` seconds later. A new body has no value until its first swing.
 - **The model:** has the tag `Enemy` for as long as it exists. Each life is a new model, so listen to the tag.
@@ -84,6 +85,7 @@ tag off before destroying it.
 ### Adding a type
 1. Copy `src/shared/Config/Enemies/Swordsman.luau`. The file name and `id` are the type's name.
 2. Add it to the list in `src/shared/Enemy/EnemyRegistry.luau`. The tests check the values.
+3. An attack clip that is not one of the player's combo has no slash or swing sound yet: `AttackVfx` finds them by clip.
 
 ## Known limits
 - The server sees players slightly in the past, so someone who has just stepped out can still be hit. That is why the hit

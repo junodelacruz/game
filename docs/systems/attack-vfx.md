@@ -12,9 +12,11 @@ each combo attack, the hit, dust under the feet, sounds, and a light camera shak
 
 ## How it works
 - `AttackVfx`: watches the attack animations of every player's character. Roblox replicates them, so each client starts
-  the effects itself at the clip's `SlashStart` marker and the server sends nothing.
+  the effects itself at the clip's `SlashStart` marker and the server sends nothing. It does the same for the slash and
+  swing sound of enemies.
 - `SlashShape` (pure, with tests): the shape of a slash over time.
 - `SlashView`: draws it.
+- `SwingTiming` (pure, with tests): the timing of a swing whose clip plays slower until it hits.
 - `HitShape` (pure, with tests): the shapes of a hit over time, and which swing a hit belongs to.
 - `HitView`: draws the hit on the target.
 - `GlintView`: draws the glint on the sword's tip.
@@ -43,6 +45,16 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
 - Like the damage number, it shows as late as the server's answer: a slow connection makes the freeze late too.
 - `attacks` has the size of each attack's hit and the way it pushes. The finisher's is bigger.
 
+### Enemies
+- An enemy's swing has the slash and the swing sound of the combo attack whose clip it plays. It has no glint and no
+  dust.
+- Its clip plays slower until the hit, so the slash sweeps out slower too and is complete at the hit. After that it
+  fades at normal speed. The speed comes from the type's `hitTime` and `windUp`, because `AnimationTrack.Speed` does
+  not replicate. The sound is not slowed, because that would lower its pitch.
+- When the enemy is defeated or removed, its slash disappears and its sound fades out within `cutTime`. `TargetWatch`
+  says when, because an enemy is a damage target until its defeat.
+- Its swings are never matched to a hit on a target, so they cause no freeze, shake or hit effect.
+
 ### Dust
 - Running: there are no step markers. `DustVfx` reads the height of every player's feet each frame, so any run animation
   works, on every client. A step counts when the foot has been above `step.lift` and comes below `step.land`.
@@ -51,7 +63,7 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
 
 ### Sounds
 - A swing sounds from the attacker at `SlashStart`, and a hit from the target when its health drops. Every client plays
-  them itself, for every player.
+  them itself, for every player and enemy.
 - They use `AudioPlayer` and `AudioEmitter`, heard from the camera. Each sound has up to `maxVoices` players, so that
   several fights at once do not cut each other off.
 - How the sounds are designed and built: `docs/sound-style.md`.
@@ -78,7 +90,7 @@ Every effect has these layers.
 
 ### Rules
 - The slash follows the character during `reveal`, then stays where it is.
-- `reveal` must match the time from `SlashStart` to the hit, which is 3 frames in every clip.
+- `reveal` must match the time from `SlashStart` to the hit at normal speed, which is 3 frames in every clip.
 - A new run animation must lift its feet above `step.lift` and plant them below `step.land`, strafing included.
 - An attack added to the combo needs a shape in `slash.shapes`, a foot in `plants` (Dust), a size in
   `glint.scales` and a shake in `CameraShake`, in the same order.

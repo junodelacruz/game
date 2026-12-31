@@ -1,7 +1,9 @@
 --!strict
--- Starts the attack effects of every player's character on this client. Roblox replicates the attack animations, and
--- their markers say when to start. A hit shows when a target's health drops. The server sends nothing extra.
+-- Starts the attack effects of every player's character, and the slashes of enemies, on this client. Roblox replicates
+-- the attack animations, and their markers say when to start. A hit shows when a target's health drops. The server
+-- sends nothing extra.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -9,6 +11,8 @@ local Workspace = game:GetService("Workspace")
 local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local Config = require(ReplicatedStorage.Shared.Config.AttackVfx)
 local DustConfig = require(ReplicatedStorage.Shared.Config.Dust)
+local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
+local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
 local AttackAnimation = require(script.Parent.Parent.Attack.AttackAnimation)
 local TargetWatch = require(script.Parent.Parent.Attack.TargetWatch)
@@ -18,6 +22,7 @@ local GlintView = require(script.Parent.GlintView)
 local HitShape = require(script.Parent.HitShape)
 local HitView = require(script.Parent.HitView)
 local SlashView = require(script.Parent.SlashView)
+local SwingTiming = require(script.Parent.SwingTiming)
 
 local AttackVfx = {}
 
@@ -26,7 +31,8 @@ for attack, hit in AttackConfig.combo.hits do
 	attackOf[hit.clip] = attack
 end
 
--- The latest swing of each character. A hit is matched to one of them, because the server does not say who made it.
+-- The latest swing of each player's character. A hit is matched to one of them, because the server does not say who made
+-- it. Enemies are left out: they cannot damage targets, and one swinging nearby would take over a player's hit.
 type Swing = { attack: number, at: number, frozen: boolean }
 local latest: { [BasePart]: Swing } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -63,14 +69,53 @@ local function onHit(target: BasePart)
 	end
 end
 
-local function watchTarget(_model: Instance, root: BasePart): TargetWatch.Watcher
-	return {
-		healthChanged = function(damage)
-			if damage > 0 then
-				onHit(root)
-			end
-		end,
-	}
+type OnAttack = (attack: number) -> ()
+
+-- Calls started when the animator begins an attack of the combo, and the function of each marker when the clip gets
+-- there. Returns the function that stops it.
+local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [string]: OnAttack }): () -> ()
+	local connections: { RBXScriptConnection } = {}
+	-- The same track plays again at every attack, and its markers need connecting once
+	local known: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+	local played = animator.AnimationPlayed:Connect(function(track)
+		local animation = track.Animation
+		local attack = animation and attackOf[animation.AnimationId]
+		if not attack then
+			return
+		end
+		if started then
+			started(attack)
+		end
+		if known[track] then
+			return
+		end
+		known[track] = true
+		for marker, reached in markers do
+			local connection = track:GetMarkerReachedSignal(marker):Connect(function()
+				reached(attack)
+			end)
+			table.insert(connections, connection)
+		end
+	end)
+	table.insert(connections, played)
+
+	return function()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+	end
+end
+
+-- Returns the function that cuts it short
+local function slash(root: BasePart, attack: number, speed: number): () -> ()
+	local stopSound = AttackSound.swing(root, attack)
+	local stopSlash = if isNear(root.Position) then SlashView.play(root, attack, speed) else nil
+	return function()
+		stopSound()
+		if stopSlash then
+			stopSlash()
+		end
+	end
 end
 
 local function watchCharacter(character: Model)
@@ -78,33 +123,65 @@ local function watchCharacter(character: Model)
 	local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
 	local root = character:WaitForChild("HumanoidRootPart", math.huge) :: BasePart
 
-	-- The same track plays again at every attack, and its markers need connecting once
-	local known: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-	animator.AnimationPlayed:Connect(function(track)
-		local animation = track.Animation
-		local attack = animation and attackOf[animation.AnimationId]
-		if not attack then
-			return
-		end
+	watchAttacks(animator, function(attack)
 		local sword = character:FindFirstChild(Config.glint.sword)
 		if sword and sword:IsA("BasePart") and isNear(root.Position) then
 			GlintView.play(sword, attack)
 		end
-		if known[track] then
-			return
-		end
-		known[track] = true
-		track:GetMarkerReachedSignal(DustConfig.plantMarker):Connect(function()
+	end, {
+		[DustConfig.plantMarker] = function(attack)
 			DustVfx.plant(root, attack)
-		end)
-		track:GetMarkerReachedSignal(Config.startMarker):Connect(function()
+		end,
+		[Config.startMarker] = function(attack)
 			latest[root] = { attack = attack, at = os.clock(), frozen = false }
-			AttackSound.swing(root, attack)
-			if isNear(root.Position) then
-				SlashView.play(root, attack)
-			end
-		end)
+			slash(root, attack, 1)
+		end,
+	})
+end
+
+-- The slash and swing sound of an enemy. Returns the function that ends them, also in the middle of a swing.
+local function watchEnemy(model: Instance, root: BasePart): (() -> ())?
+	local id = model:GetAttribute(EnemyConfig.typeAttribute)
+	local definition = if type(id) == "string" then EnemyRegistry.get(id) else nil
+	if not definition then
+		return nil
+	end
+	local speed = SwingTiming.speedToHit(definition.animations.attack.hitTime, definition.attack.windUp)
+	local stopWatching: (() -> ())? = nil
+	local stopSlash: (() -> ())? = nil
+	-- In a thread of its own, because these can arrive after the root part
+	local waiting = task.spawn(function()
+		local humanoid = model:WaitForChild("Humanoid", math.huge) :: Humanoid
+		local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
+		stopWatching = watchAttacks(animator, nil, {
+			[Config.startMarker] = function(attack)
+				stopSlash = slash(root, attack, speed)
+			end,
+		})
 	end)
+
+	return function()
+		if stopWatching then
+			stopWatching()
+		else
+			task.cancel(waiting)
+		end
+		if stopSlash then
+			stopSlash()
+		end
+	end
+end
+
+-- An enemy is a target from its first moment until its defeat, so this also says when its swings must end
+local function watchTarget(model: Instance, root: BasePart): TargetWatch.Watcher
+	return {
+		healthChanged = function(damage)
+			if damage > 0 then
+				onHit(root)
+			end
+		end,
+		gone = if CollectionService:HasTag(model, EnemyConfig.tag) then watchEnemy(model, root) else nil,
+	}
 end
 
 local function watchPlayer(player: Player)

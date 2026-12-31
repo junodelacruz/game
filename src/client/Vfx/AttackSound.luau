@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.AttackSound)
@@ -10,7 +11,7 @@ local VoiceLogic = require(script.Parent.VoiceLogic)
 
 local AttackSound = {}
 
-type Voice = { player: AudioPlayer, wire: Wire, emitter: AudioEmitter? }
+type Voice = { player: AudioPlayer, wire: Wire, emitter: AudioEmitter?, cut: Tween? }
 type Sound = { asset: string, volume: number, voices: { Voice }, startedAt: { number } }
 
 local folder = Instance.new("Folder")
@@ -24,7 +25,7 @@ local function newVoice(sound: Sound): Voice
 	wire.SourceInstance = player
 	wire.Parent = player
 	player.Parent = folder
-	return { player = player, wire = wire, emitter = nil }
+	return { player = player, wire = wire, emitter = nil, cut = nil }
 end
 
 -- An emitter sounds from its parent. It is new for every play, because it is destroyed along with a character that leaves.
@@ -56,25 +57,45 @@ end
 local swings: { Sound } = {}
 local hits: { Sound } = {}
 
-local function play(sound: Sound?, at: BasePart)
+local function nothing() end
+
+-- Returns the function that cuts the sound short; it does nothing when the voice already plays something newer
+local function play(sound: Sound?, at: BasePart): () -> ()
 	local camera = Workspace.CurrentCamera
 	if not sound or sound.asset == "" or not camera then
-		return
+		return nothing
 	elseif (camera.CFrame.Position - at.Position).Magnitude > Config.maxDistance then
-		return
+		return nothing
 	end
 	local now = os.clock()
 	local index = VoiceLogic.choose(sound.startedAt, now, Config.voiceTime, Config.maxVoices)
 	local voice = sound.voices[index] or newVoice(sound)
 	sound.voices[index] = voice
 	sound.startedAt[index] = now
+	if voice.cut then
+		voice.cut:Cancel()
+		voice.cut = nil
+		voice.player.Volume = sound.volume
+	end
 	moveTo(voice, at)
+	local emitter = voice.emitter
 	voice.player.TimePosition = 0
 	voice.player:Play()
+
+	return function()
+		if voice.emitter ~= emitter or voice.cut then
+			return
+		end
+		-- A sound that ends in the middle clicks, so it fades out quickly
+		local cut = TweenService:Create(voice.player, TweenInfo.new(Config.cutTime), { Volume = 0 })
+		voice.cut = cut
+		cut:Play()
+	end
 end
 
-function AttackSound.swing(root: BasePart, attack: number)
-	play(swings[attack], root)
+-- Returns the function that cuts it short
+function AttackSound.swing(root: BasePart, attack: number): () -> ()
+	return play(swings[attack], root)
 end
 
 function AttackSound.hit(target: BasePart, attack: number)
