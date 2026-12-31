@@ -14,6 +14,15 @@ local function expect(state: GuardRules.State, hitAt: number, outcome: GuardRule
 end
 
 return {
+	["a guard that went up after its press counts the parry from the press"] = function()
+		local late = GuardRules.raise(GuardRules.new(), 10.15, true, REARM, 10)
+		expect(late, 10.19, "parry")
+		expect(late, 10.21, "block")
+		local lowered = GuardRules.lower(late, 10.16, 0.5)
+		expect(lowered, 10.21, "block")
+		local tooSoon = GuardRules.raise(lowered, 10.7, true, REARM)
+		expect(tooSoon, 10.71, "parry")
+	end,
 	["a press just before the hit parries, an older one blocks"] = function()
 		expect(raised(10), 10, "parry")
 		expect(raised(10), 10.19, "parry")

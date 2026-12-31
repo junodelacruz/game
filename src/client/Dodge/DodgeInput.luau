@@ -26,6 +26,7 @@ local STEP = "DodgeRoll"
 
 local player = Players.LocalPlayer
 local startedAt: number? = nil
+local stopRoll: (() -> ())? = nil -- while rolling
 
 local function roll(remote: RemoteEvent): ActionState.Verdict
 	local character = player.Character
@@ -72,6 +73,7 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 	local walkSpeed = humanoid.WalkSpeed
 
 	local function finish()
+		stopRoll = nil
 		RunService:UnbindFromRenderStep(STEP)
 		-- The clip ends by itself; only a roll cut off early needs stopping
 		if os.clock() - now < Config.duration then
@@ -82,6 +84,7 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 		CombatActions.finish(now)
 	end
 
+	stopRoll = finish
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Input.Value, function()
 		local elapsed = os.clock() - now
 		if elapsed >= Config.duration or humanoid.Health <= 0 or not root:IsDescendantOf(workspace) then
@@ -91,6 +94,13 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 		humanoid.WalkSpeed = DodgeRules.speed(elapsed, Config.distance, Config.duration, Config.startSpeed)
 	end)
 	return "start"
+end
+
+-- Ends a roll under way, for a stagger. The cooldown still counts from its start.
+function DodgeInput.stop()
+	if stopRoll then
+		stopRoll()
+	end
 end
 
 -- Waits for the server's remote, so start it last

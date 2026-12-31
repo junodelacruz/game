@@ -189,10 +189,7 @@ local function keyTarget(): (Model?, Types.NpcDefinition?)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = humanoid and humanoid.RootPart
 	local camera = workspace.CurrentCamera
-	local busy = CombatActions.isAttacking()
-		or CombatActions.isCharging()
-		or CombatActions.isRolling()
-		or CombatActions.isGuarding()
+	local busy = CombatActions.isBusy()
 	local alive = humanoid ~= nil and humanoid.Health > 0
 	if not InteractionLogic.offersKey(talkBy == "key", session ~= nil, alive, busy) or not root or not camera then
 		return nil, nil

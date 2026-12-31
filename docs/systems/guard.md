@@ -23,6 +23,9 @@ the swing and leaves the enemy open (issue #86).
 - It needs combat mode, the sword in the hand, a living character on the ground and not typing.
 - The guard covers `halfAngle` each side of the way the character faces, which follows the camera.
 - A guarding character stands still. It can attack or dodge at once; a key still held raises the guard again after.
+- The client raises the guard at once and does not ask again, so the server remembers a raise that arrives during a
+  swing's tail and applies it when the swing is free, if the key is still down (`GuardQueue`). The parry window counts
+  from the press.
 - A new press gives up a [charge](attack.md#charged-slash); a key held from before does not.
 - It can cut a swing's recovery short, not its wind-up or strike. See the [cancel table](combat-actions.md).
 - A blocked hit does no damage, also from the heavy thrust.
@@ -43,7 +46,8 @@ A guard cannot be held forever. The server keeps a meter of `meter.max` (100) fo
 | Guard down | +`regen` (25) per second, from `regenDelay` (1 s) after it came down or took a blow |
 
 Empty, the guard breaks: the blow that emptied it is still blocked, then the character is staggered for `breakStagger`
-(0.8 s), unable to move, attack or roll, and cannot guard until `breakCooldown` (3 s) after the break. A bar above the
+(0.8 s), unable to move, attack, roll or talk. A swing, charge or roll under way is stopped, its hit does not land
+and the combo starts over. The character cannot guard until `breakCooldown` (3 s) after the break. A bar above the
 dash label shows the meter while it is not full, red while broken.
 
 ### Late presses
@@ -76,7 +80,7 @@ In `ReplicatedStorage.GuardRemotes`, created by the server.
 
 | Remote | Direction | Payload | Server checks |
 | ------ | --------- | ------- | ------------- |
-| `Guard` | client to server | raised (boolean), time of the press or release, whether it is a new press | finite time, clamped to the last `lateWait`; to raise: combat mode, alive, sword in hand, not rolling or mid-swing |
+| `Guard` | client to server | raised (boolean), time of the press or release, whether it is a new press | finite time, clamped to the last `lateWait`; to raise: combat mode, alive, sword in hand, not rolling; mid-swing it waits |
 | `GuardResult` | server to all | defender, attacker's root part, `"block"`, `"parry"` or `"broken"` (no attacker) | none |
 
 The meter reaches its owner as the player attributes `GuardMeter` and `GuardBrokenAt` (server clock).

@@ -126,6 +126,14 @@ return {
 		end
 		assert(DodgeConfig.duration <= CombatConfig.buffer.attack, "the roll outlasts a click")
 	end,
+	["a stagger, a swing, a roll and a guard are all busy"] = function()
+		local staggered = ActionState.startStagger(ActionState.new(), 0.8, 10)
+		assert(ActionState.isBusy(staggered, 10.5), "free while staggered")
+		assert(not ActionState.isBusy(staggered, 10.8), "busy after the stagger")
+		assert(ActionState.isBusy(attacking(HIT, 10), 10.1), "free while swinging")
+		assert(ActionState.isBusy(ActionState.startRoll(ActionState.new(), 0.5, 10), 10.1), "free while rolling")
+		assert(ActionState.isBusy(ActionState.startGuard(ActionState.new(), 10), 11), "free while guarding")
+	end,
 	["a stagger lets nothing through until it is over"] = function()
 		local state = ActionState.startStagger(ActionState.new(), 0.8, 10)
 		for _, interrupt in { "attack", "dodge", "guard", "move" } do

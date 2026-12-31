@@ -7,7 +7,8 @@
 
 local GuardRules = {}
 
-export type Span = { from: number, to: number?, canParry: boolean }
+-- pressed is set when the guard went up later than the key; the parry window counts from the key
+export type Span = { from: number, to: number?, canParry: boolean, pressed: number? }
 export type State = {
 	spans: { Span }, -- oldest first; only the last can be open (to == nil)
 	pressedAt: number?, -- the latest press of the key
@@ -28,17 +29,19 @@ local function with(spans: { Span }, pressedAt: number?): State
 end
 
 -- The guard goes up. fresh is a new press of the key, not a held key raising it again after a swing or a roll; only
--- that can parry, and only if the press before it was at least rearm earlier.
-function GuardRules.raise(state: State, at: number, fresh: boolean, rearm: number): State
+-- that can parry, and only if the press before it was at least rearm earlier. pressed is given when the guard only goes
+-- up after the press, because a swing was still under way.
+function GuardRules.raise(state: State, at: number, fresh: boolean, rearm: number, pressed: number?): State
 	local last = state.spans[#state.spans]
 	if last and not last.to then
 		return state
 	end
 	local from = if last and last.to then math.max(at, last.to) else at
-	local canParry = fresh and (state.pressedAt == nil or from - state.pressedAt >= rearm)
+	local press = pressed or from
+	local canParry = fresh and (state.pressedAt == nil or press - state.pressedAt >= rearm)
 	local spans = table.clone(state.spans)
-	table.insert(spans, table.freeze({ from = from, to = nil, canParry = canParry }))
-	return with(spans, if fresh then from else state.pressedAt)
+	table.insert(spans, table.freeze({ from = from, to = nil, canParry = canParry, pressed = pressed }))
+	return with(spans, if fresh then press else state.pressedAt)
 end
 
 -- The guard comes down, but not before it has been up for minHold
@@ -48,7 +51,9 @@ function GuardRules.lower(state: State, at: number, minHold: number): State
 		return state
 	end
 	local spans = table.clone(state.spans)
-	spans[#spans] = table.freeze({ from = last.from, to = math.max(at, last.from + minHold), canParry = last.canParry })
+	local span = table.clone(last)
+	span.to = math.max(at, last.from + minHold)
+	spans[#spans] = table.freeze(span)
 	return with(spans, state.pressedAt)
 end
 
@@ -58,7 +63,7 @@ end
 function GuardRules.judge(state: State, hitAt: number, parryWindow: number, parryLate: number): Outcome?
 	for _, span in state.spans do
 		if hitAt >= span.from and (not span.to or hitAt < span.to) then
-			return if span.canParry and hitAt - span.from <= parryWindow then "parry" else "block"
+			return if span.canParry and hitAt - (span.pressed or span.from) <= parryWindow then "parry" else "block"
 		end
 	end
 	for _, span in state.spans do

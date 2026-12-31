@@ -60,6 +60,11 @@ function ActionState.isAttacking(state: State, now: number): boolean
 	return phase == "windup" or phase == "strike" or phase == "recovery" or phase == "charge"
 end
 
+-- In the middle of something, so not free to do what needs both hands, such as talking
+function ActionState.isBusy(state: State, now: number): boolean
+	return ActionState.phase(state, now) ~= "idle"
+end
+
 function ActionState.allows(state: State, interrupt: Interrupt, now: number, cancels: Cancels): boolean
 	return cancels[ActionState.phase(state, now)][interrupt] == true
 end

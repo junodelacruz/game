@@ -220,19 +220,28 @@ function AttackService.onAttack(listener: (Player) -> ())
 	table.insert(listeners, listener)
 end
 
--- In a swing that cannot be left yet. A little less, because the next request can arrive early.
-function AttackService.isSwinging(player: Player): boolean
+-- When the latest swing can be left, in os.clock time; it may be past. Nil if there is none, also while charging,
+-- which the guard may cut. A little early, because the next request can arrive early.
+function AttackService.swingFreeAt(player: Player): number?
 	local state = states[player]
 	local last = state and state.last
 	if not state or not last then
-		return false -- also while charging, which the guard may cut
+		return nil
 	end
 	if state.freeAt then
-		return os.clock() < state.freeAt - Config.cooldownSlack
+		return state.freeAt - Config.cooldownSlack
 	end
 	local swing = Config.combo.hits[last.step]
 	local free = swing.chainAt or swing.recoverAt or swing.duration
-	return os.clock() - last.startedAt < free - Config.cooldownSlack
+	return last.startedAt + free - Config.cooldownSlack
+end
+
+-- A broken guard: nothing under way lands
+function AttackService.stagger(player: Player)
+	local state = states[player]
+	if state then
+		states[player] = AttackState.stagger(state)
+	end
 end
 
 function AttackService.dropCharge(player: Player)

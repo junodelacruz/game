@@ -36,6 +36,11 @@ function AttackState.cancel(state: State, afterRoll: AfterRoll): State
 	return table.freeze({ last = if last then table.freeze(last) else nil })
 end
 
+-- A broken guard drops the pending hit or charge, and the combo is over
+function AttackState.stagger(_: State): State
+	return AttackState.new()
+end
+
 -- A client's attack request. ready is whether the player may attack at all, and step is the attack of the combo the
 -- client asked for: anything it can send, where nothing means the first.
 -- The caller waits that step's hitTime, then calls land with the new state's swing.

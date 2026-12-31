@@ -14,6 +14,7 @@ local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
+local DodgeInput = require(script.Parent.Parent.Dodge.DodgeInput)
 local NpcInteraction = require(script.Parent.Parent.Interaction.NpcInteraction)
 local Typing = require(script.Parent.Parent.UI.Typing)
 local GuardAnimation = require(script.Parent.GuardAnimation)
@@ -149,6 +150,10 @@ function GuardInput.start()
 		if type(brokenAt) == "number" then
 			local left = brokenAt + Config.meter.breakStagger - Workspace:GetServerTimeNow()
 			if left > 0 then
+				-- First stop what is under way, or it would carry on and take the stagger's place
+				CombatActions.forget()
+				DodgeInput.stop()
+				AttackInput.stagger()
 				CombatActions.startStagger(left)
 			end
 		end
