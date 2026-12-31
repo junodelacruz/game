@@ -5,7 +5,7 @@
 
 local ActionState = {}
 
-export type Action = "attack" | "dodge" -- what a button asks for
+export type Action = "attack" | "dodge" | "guard" -- what a button asks for
 export type Interrupt = Action | "move"
 export type Phase = "idle" | "windup" | "strike" | "recovery" | "roll" | "guard" | "stagger"
 -- What became of a press the caller tried: it started, it may still later, or it never will
@@ -77,6 +77,11 @@ end
 
 function ActionState.startRoll(state: State, duration: number, now: number): State
 	return with({ kind = "roll", startedAt = now, endsAt = now + duration }, state.press)
+end
+
+-- Guarding has no end of its own; finish lowers it
+function ActionState.startGuard(state: State, now: number): State
+	return with({ kind = "guard", startedAt = now, endsAt = math.huge }, state.press)
 end
 
 -- Ends the action that started at startedAt. A later one is left alone, so a late cleanup cannot end it.

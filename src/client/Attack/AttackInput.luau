@@ -140,6 +140,14 @@ function AttackInput.roll(duration: number)
 	recovered = true
 end
 
+-- Stops the swing's return to the idle for a guard. The combo carries on.
+function AttackInput.interrupt()
+	if endSwing then
+		endSwing()
+		recovered = true
+	end
+end
+
 -- Waits for the server's remote, so start it last
 function AttackInput.start()
 	AttackAnimation.start()

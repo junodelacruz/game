@@ -22,6 +22,7 @@ local SLACK = { early = Config.cooldownSlack, late = Config.combo.lateSlack }
 local AttackService = {}
 
 local states: { [Player]: AttackState.State } = {}
+local listeners: { (Player) -> () } = {}
 
 local function allows(last: AttackState.Last?, step: unknown, now: number): boolean
 	return ComboRules.allows(last, step, now, Config.combo, SLACK)
@@ -74,6 +75,9 @@ local function onAttack(player: Player, step: unknown)
 		return
 	end
 	states[player] = state
+	for _, listener in listeners do
+		listener(player)
+	end
 
 	local swing = state.swing :: AttackState.Swing
 	local attack = Config.combo.hits[swing.step]
@@ -119,6 +123,23 @@ local function createRemotes()
 	attack.OnServerEvent:Connect(onAttack)
 
 	folder.Parent = ReplicatedStorage
+end
+
+-- Calls listener at the start of every accepted attack
+function AttackService.onAttack(listener: (Player) -> ())
+	table.insert(listeners, listener)
+end
+
+-- In a swing that cannot be left yet. A little less, because the next request can arrive early.
+function AttackService.isSwinging(player: Player): boolean
+	local state = states[player]
+	local last = state and state.last
+	if not last then
+		return false
+	end
+	local swing = Config.combo.hits[last.step]
+	local free = swing.chainAt or swing.recoverAt or swing.duration
+	return os.clock() - last.startedAt < free - Config.cooldownSlack
 end
 
 function AttackService.start()

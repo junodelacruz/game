@@ -19,6 +19,10 @@ local AttackService = require(script.Attack.AttackService)
 
 AttackService.start()
 
+local GuardService = require(script.Guard.GuardService)
+
+GuardService.start()
+
 local PlayerHealthService = require(script.PlayerHealth.PlayerHealthService)
 
 PlayerHealthService.start()

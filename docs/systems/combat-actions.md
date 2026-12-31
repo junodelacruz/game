@@ -20,21 +20,23 @@ Server checks are unchanged: see the remotes in [attack.md](attack.md#remotes) a
 ### Phases and the cancel table
 `cancels` in the config says, for each phase, whether an attack, a dodge or moving may start and cut it short.
 
-| Phase | When | Attack | Dodge | Move |
-| --- | --- | --- | --- | --- |
-| `idle` | nothing going on | yes | yes | yes |
-| `windup` | a swing before its `hitTime` | no | yes | no |
-| `strike` | from `hitTime` until `chainAt` (the finisher: `recoverAt`) | no | yes | no |
-| `recovery` | the rest of the swing | yes | yes | yes |
-| `roll` | the dodge roll | no | no | no |
-| `guard`, `stagger` | not used yet (#86) | no | no | no |
+| Phase | When | Attack | Dodge | Guard | Move |
+| --- | --- | --- | --- | --- | --- |
+| `idle` | nothing going on | yes | yes | yes | yes |
+| `windup` | a swing before its `hitTime` | no | yes | no | no |
+| `strike` | from `hitTime` until `chainAt` (the finisher: `recoverAt`) | no | yes | no | no |
+| `recovery` | the rest of the swing | yes | yes | yes | yes |
+| `roll` | the dodge roll | no | no | no | no |
+| `guard` | [guarding](guard.md) | yes | yes | no | no |
+| `stagger` | not used yet | no | no | no | no |
 
 The table only says what may interrupt. The combo's timing, the roll's cooldown and conditions such as standing on
 the ground still apply.
 
 ### Early presses
 - A press that may not start yet waits `buffer` seconds: `attack` 0.6, long enough to last from the start of a swing
-  or a roll to its end, and `dodge` 0.2, so a press just before the cooldown ends still rolls.
+  or a roll to its end, `dodge` 0.2, so a press just before the cooldown ends still rolls, and `guard` 0.2 (a held key
+  raises the guard whenever it can anyway).
 - Only the latest press is remembered.
 - A press is dropped when the character cannot do it at all, such as attacking with the sword sheathed.
 - A click during the finisher is not remembered.
