@@ -14,6 +14,12 @@ local RULES: Footwork.Rules = {
 	whiff = { from = 0.3, to = 0.9 },
 	afterRoll = { from = 0.3, to = 1 },
 	heldGuard = 0.6,
+	stareChance = 0,
+	stareAfter = { min = 0.5, max = 0.5 },
+	stareTime = { min = 2, max = 2 },
+	stareBreakRange = 5.5,
+	stareAnswer = 0.6,
+	stareParryChance = 0.3,
 }
 
 local function zero(): number
@@ -64,6 +70,23 @@ return {
 			return 0.9
 		end)
 		assert(later.side == 1, "unexpected")
+	end,
+	["stare: it circles, then stands, and attacks when its time is up or the target comes close"] = function()
+		local rules = table.clone(RULES)
+		rules.stareChance = 1
+		local function stare(state: Footwork.State, now: number, distance: number): Footwork.State
+			return Footwork.step(state, now, { distance = distance, rested = true }, rules, zero)
+		end
+		local state = stare(Footwork.new(), 10, 8)
+		assert(state.stareFrom == 10.5 and state.waitUntil == 12.5 and not state.staring, "not planned")
+		state = stare(state, 10.5, 8)
+		assert(state.staring and not state.committed, "not staring")
+		assert(stare(state, 12, 8).staring, "it should go on standing")
+		local over = stare(state, 12.5, 8)
+		assert(over.committed and not over.staring, "it must not stall")
+		assert(stare(state, 11, 5).committed, "the target came close")
+		local left = stare(state, 11, 20)
+		assert(not left.staring and left.waitUntil == nil, "too far to stare at")
 	end,
 	["afterSwing: it backs off and waits anew"] = function()
 		local state = Footwork.afterSwing(Footwork.commit(Footwork.new()), 10, RULES)

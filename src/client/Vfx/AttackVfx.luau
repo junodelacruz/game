@@ -71,11 +71,16 @@ local function findAttacker(target: BasePart, from: { [BasePart]: any }, reach: 
 	return if index then roots[index] else nil
 end
 
--- An enemy hit a player. Only the flash: no freeze, shake or sound.
+-- An enemy hit a player: the flash and that attack's hit sound, no freeze or shake. A blocked or parried blow takes no
+-- health, so it does not come here; GuardVfx has its sounds.
 local function onPlayerHit(target: BasePart)
 	local root = findAttacker(target, enemySwings, Config.hit.enemyMaxReach)
-	if root and isNear(target.Position) then
-		local swing = enemySwings[root]
+	if not root then
+		return
+	end
+	local swing = enemySwings[root]
+	AttackSound.hit(target, swing.attack)
+	if isNear(target.Position) then
 		local shape = if swing.shape then (Config.slash.named :: any)[swing.shape] else nil
 		HitView.play(target, root, swing.attack, shape and shape.push)
 	end

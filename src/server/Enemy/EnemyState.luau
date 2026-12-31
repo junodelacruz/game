@@ -281,6 +281,23 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 		if footwork ~= state.footwork then
 			local moved = table.clone(state)
 			moved.footwork = footwork
+			local rules, guard = settings.guard, state.guard
+			if rules and guard then
+				if footwork.staring and not state.footwork.staring then
+					-- Its guard goes up for the stare-off, unless it is still the player's turn
+					if not state.guardFrom or view.now >= state.guardFrom then
+						moved.guard = EnemyGuard.hold(guard, view.now, footwork.waitUntil :: number, rules)
+					end
+				elseif state.footwork.staring and not footwork.staring then
+					-- It comes down to attack, but not before it has answered a swing that is on its way
+					local answer = view.now
+					if target.attackedAgo then
+						answer += math.max(0, settings.footwork.stareAnswer - target.attackedAgo)
+					end
+					moved.guard = EnemyGuard.release(guard, view.now, answer, rules)
+				end
+				guarding = EnemyGuard.isBusy(moved.guard :: EnemyGuard.State, view.now)
+			end
 			state = make(moved)
 		end
 	end
@@ -555,6 +572,9 @@ function EnemyState.action(state: State, view: View, settings: Settings): Action
 			return "guard"
 		end
 		local footwork, rules = state.footwork, settings.footwork
+		if footwork and footwork.staring then
+			return "face"
+		end
 		if
 			target
 			and footwork
@@ -684,7 +704,11 @@ function EnemyState.threatened(
 	then
 		return state
 	end
-	local raised = EnemyGuard.react(guard, now, freeAt, rules, random)
+	local raised = if guard.stance
+			and EnemyGuard.isBusy(guard, now)
+			and settings.footwork
+		then EnemyGuard.readyParry(guard, now, settings.footwork.stareParryChance, rules, random)
+		else EnemyGuard.react(guard, now, freeAt, rules, random)
 	if raised == guard then
 		return state
 	end
@@ -720,6 +744,10 @@ function EnemyState.struck(
 		after.openUntil, after.punished = nil, nil
 	else
 		after.nextSwingAt = math.min(state.nextSwingAt or now, now)
+		if outcome == "block" and met.stance and settings.footwork then
+			-- Its stance comes down soon after, once the next hit of a combo has met it too
+			after.guard = EnemyGuard.release(met, now, now + settings.footwork.stareAnswer, rules)
+		end
 		if after.footwork then
 			after.footwork = Footwork.commit(after.footwork)
 		end

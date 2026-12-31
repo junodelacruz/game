@@ -13,6 +13,9 @@ return {
 	counterAttacks = true,
 	-- false turns off strafing, backing off and waiting for openings (issue #164): it walks in and attacks as before
 	footwork = true,
+	-- Enemies stand and move with the player's drawn sword clips, played by every client; false brings back the server's
+	-- plain run
+	swordMovement = true,
 	-- false leaves enemies without a guard of their own (issue #165)
 	enemyGuard = true,
 	-- false makes the guard breaking attacks ordinary ones (issue #165)

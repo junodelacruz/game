@@ -179,11 +179,11 @@ hold it still. Damage always applies.
 While it fights, an enemy with `footwork` in its type's file does not walk straight in (issue #164). **Set `footwork`
 in `Config/Enemy` to false for the old behaviour.** The rules are in `Footwork`.
 
-- Within `engageRange` (14 studs) and with a clear view it circles its target at `radius` (8), facing them, at half its
+- Within `engageRange` (16 studs) and with a clear view it circles its target at `radius` (8), facing them, at half its
   speed. It changes direction every 1 to 2.5 s, and at once at a wall or a ledge. The way it moves turns gradually
   (`acceleration`). Farther away it runs after them as before.
-- After its own swing it backs off to `retreatRadius` (11) for 0.7 s.
-- Once its pause is over it waits for an opening, at most `patience` (0.4 to 1.8 s), then goes in anyway, so a fight
+- After its own swing it backs off to `retreatRadius` (11) for 1.1 s.
+- Once its pause is over it waits for an opening, at most `patience` (1.5 to 3.5 s), then goes in anyway, so a fight
   cannot stall. Openings, from what the server sees:
 
 | Opening | When |
@@ -194,8 +194,22 @@ in `Config/Enemy` to false for the old behaviour.** The rules are in `Footwork`.
 | Stagger | the target is staggered |
 
 - A counter, and the answer to its own block or parry, do not wait.
-- Every client plays the enemy's run with the sword movement graph (forward, back, strafes; issue #78), from the way
-  the body moves against the way it faces. Nothing is sent for it.
+
+**Stare-offs.** A third of the waits (`stareChance` 0.35) are one instead: it circles 0.4 to 1.2 s, then stands behind
+its guard facing its target and waits 1.2 to 2.5 s. It reacts to what the target does:
+
+| The target | It |
+| --- | --- |
+| Swings at it | blocks, or with `stareParryChance` (30%) parries, and answers 0.6 s later |
+| Swings short, rolls, holds a guard | goes in (the openings above) |
+| Comes within `stareBreakRange` (5.5) | goes in |
+| Does nothing | goes in when the time is up |
+| Leaves `engageRange` | runs after them and drops it |
+
+### Its clips
+Enemies stand and move as a player with the sword drawn does (issues #78 and #164): every client plays the sword idle,
+and the sword movement graph (forward, back, strafes) from the way the body moves against the way it faces. Nothing is
+sent for it. **Set `swordMovement` in `Config/Enemy` to false for the server's plain run.**
 
 ### Its guard
 An enemy with `guard` in its type's file blocks and parries (issue #165). **Set `enemyGuard` in `Config/Enemy` to false

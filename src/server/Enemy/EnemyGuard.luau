@@ -28,6 +28,8 @@ export type State = {
 	from: number?, -- the guard is up from here
 	to: number?, -- until here
 	parry: boolean, -- the next blow in the window is parried
+	parryFrom: number?, -- where that window starts
+	stance: boolean?, -- it is held while the enemy waits for a move, not raised against a swing
 	readyAt: number, -- it cannot go up before
 }
 export type Outcome = "parry" | "block" | "break"
@@ -64,8 +66,43 @@ function EnemyGuard.react(state: State, now: number, freeAt: number, rules: Rule
 	end
 	local after = table.clone(state)
 	after.from, after.to = from, from + rules.holdTime
-	after.parry = roll < rules.parryChance
+	after.parry, after.parryFrom, after.stance = roll < rules.parryChance, from, nil
 	after.readyAt = from + rules.holdTime + rules.cooldown
+	return table.freeze(after)
+end
+
+-- Raised to wait behind until the given time. Not while it is up already or cooling down.
+function EnemyGuard.hold(state: State, now: number, untilTime: number, rules: Rules): State
+	local from = now + rules.reaction
+	if EnemyGuard.isBusy(state, now) or from < state.readyAt or untilTime <= from then
+		return state
+	end
+	local after = table.clone(state)
+	after.from, after.to = from, untilTime
+	after.parry, after.parryFrom, after.stance = false, nil, true
+	after.readyAt = untilTime + rules.cooldown
+	return table.freeze(after)
+end
+
+-- A swing at its stance: perhaps it means to parry this one, from after its reaction
+function EnemyGuard.readyParry(state: State, now: number, chance: number, rules: Rules, random: Random): State
+	if not state.stance or not EnemyGuard.isBusy(state, now) or random() >= chance then
+		return state
+	end
+	local after = table.clone(state)
+	after.parry, after.parryFrom = true, now + rules.reaction
+	return table.freeze(after)
+end
+
+-- A stance comes down at the given time, if it is not down sooner. Another guard is left alone.
+function EnemyGuard.release(state: State, now: number, at: number, rules: Rules): State
+	if not state.stance or not EnemyGuard.isBusy(state, now) or at >= (state.to :: number) then
+		return state
+	elseif at <= now then
+		return EnemyGuard.lower(state, now, rules)
+	end
+	local after = table.clone(state)
+	after.to, after.readyAt = at, at + rules.cooldown
 	return table.freeze(after)
 end
 
@@ -75,7 +112,7 @@ function EnemyGuard.lower(state: State, now: number, rules: Rules): State
 		return state
 	end
 	local after = table.clone(state)
-	after.from, after.to, after.parry = nil, nil, false
+	after.from, after.to, after.parry, after.stance = nil, nil, false, nil
 	after.readyAt = now + rules.cooldown
 	return table.freeze(after)
 end
@@ -95,7 +132,8 @@ function EnemyGuard.meet(state: State, now: number, damage: number, rules: Rules
 	if not EnemyGuard.isUp(state, now) then
 		return state, nil
 	end
-	if state.parry and now - (state.from :: number) <= rules.parryWindow then
+	local since = now - (state.parryFrom or state.from :: number)
+	if state.parry and since >= 0 and since <= rules.parryWindow then
 		return EnemyGuard.lower(state, now, rules), "parry"
 	end
 	local value = EnemyGuard.value(state, now, rules) - damage * rules.blockCost
