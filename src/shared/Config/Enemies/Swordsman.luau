@@ -21,8 +21,8 @@ local Swordsman: Types.EnemyDefinition = {
 		-- Only a little more reach than startDistance: the server sees players slightly in the past, so a longer one
 		-- would hit players who have already stepped out
 		hit = { range = 7, halfAngle = 50, maxHeight = 4 },
-		windUp = 0.6,
-		duration = 1.1,
+		windUp = 0.9,
+		duration = 1.4,
 		pause = 1,
 		damage = 15,
 	},

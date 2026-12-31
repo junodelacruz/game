@@ -34,3 +34,4 @@
 - **2026-12-30:** An enemy ignores players and takes no damage while it walks home, and arrives at full health, so nobody gets free hits on one that does not fight back. After 15 seconds it teleports home, so a stuck enemy cannot stay invulnerable (issue #51).
 - **2026-12-31:** Each life of an enemy is a new copy of the model the designer placed, also the first. A body that fell apart cannot be repaired, and this way every life starts the same (issue #51).
 - **2026-12-31:** The server plays enemy animations and sends no extra events for swings. Roblox replicates the clip and its markers, which already drive the effects of players' attacks (issue #51).
+- **2026-12-31:** The Swordsman winds up for 0.9 s, not 0.6 s. At 0.6 s a player had about 0.25 s to react, about as long as reacting takes, so stepping out was mostly luck (issue #51).
