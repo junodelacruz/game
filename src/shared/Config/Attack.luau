@@ -21,7 +21,7 @@ return {
 				clip = "rbxassetid://85422700110408",
 				duration = 26 / 30,
 				hitTime = 9 / 30,
-				chainAt = 14 / 30,
+				chainAt = 16 / 30,
 				damage = 20,
 				step = { { time = 4 / 30, distance = 0 }, { time = 10 / 30, distance = 2 } },
 			},
@@ -29,7 +29,7 @@ return {
 				clip = "rbxassetid://91039899268038",
 				duration = 26 / 30,
 				hitTime = 9 / 30,
-				chainAt = 14 / 30,
+				chainAt = 16 / 30,
 				damage = 20,
 				step = { { time = 5 / 30, distance = 0 }, { time = 9 / 30, distance = 0.5 } },
 			},
@@ -37,7 +37,7 @@ return {
 				clip = "rbxassetid://74925344728958",
 				duration = 27 / 30,
 				hitTime = 10 / 30,
-				chainAt = 15 / 30,
+				chainAt = 17 / 30,
 				damage = 20,
 				step = { { time = 1 / 30, distance = 0 }, { time = 8 / 30, distance = 2 } },
 			},
@@ -46,7 +46,7 @@ return {
 				duration = 32 / 30,
 				hitTime = 11 / 30,
 				damage = 35,
-				recoverAt = 18 / 30, -- nothing chains from it, so it says itself when moving may cut it short
+				recoverAt = 21 / 30, -- nothing chains from it, so it says itself when moving may cut it short
 				step = { { time = 5 / 30, distance = 0 }, { time = 12 / 30, distance = 3 } },
 			},
 		},
@@ -71,7 +71,7 @@ return {
 			fadeTime = 0.05,
 			duration = 21 / 30, -- also how long until the next attack; nothing chains from it
 			hitTime = 4 / 30,
-			recoverAt = 10 / 30, -- from here moving may cut it short
+			recoverAt = 12 / 30, -- from here moving may cut it short
 			step = { { time = 0, distance = 0 }, { time = 5 / 30, distance = 2 } },
 			effect = 1, -- which attack's slash, hit and sound a clip of its own gets
 		},

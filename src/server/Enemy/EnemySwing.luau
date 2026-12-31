@@ -21,6 +21,7 @@ export type Rules = {
 	lungeTime: number,
 	strikeTime: number,
 	stopDistance: number,
+	lead: number?, -- from deciding to swing until the swing starts
 	followUp: { link: number, windUp: number, holdMax: number, lunge: number },
 }
 export type Combos = { { number } }
@@ -92,7 +93,7 @@ function EnemySwing.start(
 ): Swing
 	local combo = combos[math.min(#combos, 1 + math.floor(random() * #combos))]
 	local aimX, aimZ = aim(dx, dz, facingX, facingZ)
-	return make(combo, 1, now, random() * rules.holdMax, aimX, aimZ)
+	return make(combo, 1, now + (rules.lead or 0), random() * rules.holdMax, aimX, aimZ)
 end
 
 function EnemySwing.hasNext(swing: Swing): boolean
@@ -112,7 +113,7 @@ end
 -- The next swing of the combo, aimed anew. Only for a swing that hasNext.
 function EnemySwing.follow(swing: Swing, dx: number, dz: number, now: number, rules: Rules, random: Random): Swing
 	local aimX, aimZ = aim(dx, dz, swing.aimX, swing.aimZ)
-	return make(swing.combo, swing.step + 1, now, random() * rules.followUp.holdMax, aimX, aimZ)
+	return make(swing.combo, swing.step + 1, now + (rules.lead or 0), random() * rules.followUp.holdMax, aimX, aimZ)
 end
 
 -- Drops the rest of the combo, so that this swing recovers in full

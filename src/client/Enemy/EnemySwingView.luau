@@ -33,8 +33,13 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 	end
 	local track: AnimationTrack? = nil
 	local step: RBXScriptConnection? = nil
+	local waiting: thread? = nil -- for a swing announced before it starts
 
 	local function stop()
+		if waiting then
+			task.cancel(waiting)
+			waiting = nil
+		end
 		if step then
 			step:Disconnect()
 			step = nil
@@ -84,10 +89,22 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 			end
 		end
 
-		track = current
-		current:Play(Config.clips.attackFadeInTime, 1, speed)
-		step = RunService.PreAnimation:Connect(sync)
-		sync()
+		local function begin()
+			track = current
+			current:Play(Config.clips.attackFadeInTime, 1, speed)
+			step = RunService.PreAnimation:Connect(sync)
+			sync()
+		end
+
+		local lead = startedAt - Workspace:GetServerTimeNow()
+		if lead > 0 then
+			waiting = task.delay(lead, function()
+				waiting = nil
+				begin()
+			end)
+		else
+			begin()
+		end
 	end
 
 	local changed = model:GetAttributeChangedSignal(Config.swingStartedAtAttribute):Connect(start)

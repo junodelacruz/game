@@ -51,6 +51,7 @@ local BOOLEAN: Rule = {
 	end,
 	expected = "true or false",
 }
+local OPTIONAL_NOT_NEGATIVE: Rule = { check = NOT_NEGATIVE.check, expected = NOT_NEGATIVE.expected, optional = true }
 local OPTIONAL_ASSET: Rule = { check = ASSET.check, expected = ASSET.expected, optional = true }
 
 local ATTACK: Shape = {
@@ -100,6 +101,7 @@ local DEFINITION: Shape = {
 		lungeTime = POSITIVE,
 		strikeTime = POSITIVE,
 		stopDistance = NOT_NEGATIVE,
+		lead = OPTIONAL_NOT_NEGATIVE,
 		followUp = { link = NOT_NEGATIVE, windUp = POSITIVE, holdMax = NOT_NEGATIVE, lunge = NOT_NEGATIVE },
 	},
 	attacks = { list = ATTACK },

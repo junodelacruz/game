@@ -86,7 +86,8 @@ looking around, and enemies calling each other (a swing's noise already draws ne
 The shared numbers are `swing` in the type's file, each attack's are in `attacks`, and which attacks come in a row are
 in `combos`.
 
-1. It picks one of the combos at random and makes its first attack.
+1. It picks one of the combos at random and makes its first attack. The swing starts `swing.lead` (0.1 s) after that, so
+   that a client hearing of it late still shows the whole wind-up.
 2. It raises the sword during `windUp`, then holds it for a random time up to `holdMax`. Meanwhile it runs after its
    target, down to `stopDistance`, so backing away does not get out of reach.
 3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward in the last
@@ -104,16 +105,14 @@ in `combos`.
 | Heavy thrust | 0.85 s | 30 | 30 | 10 | no |
 
 ### Combos
-`link` after a hit, the next attack of the combo starts, aimed anew. It winds up for `followUp.windUp` instead of its
-own time, holds up to `followUp.holdMax` and lunges at most `followUp.lunge`, so the Swordsman's hits come 0.35 to
-0.4 s apart. Each swing is dodged, blocked and parried by itself.
+An enemy type can chain attacks in `combos`. The Swordsman does not: its combos are single swings, because follow-ups
+made it feel faster than the player expects. With a longer combo, `link` after a hit the next attack starts, aimed anew.
+It winds up for `followUp.windUp` instead of its own time, holds up to `followUp.holdMax` and lunges at most
+`followUp.lunge`. Each swing is dodged, blocked and parried by itself.
 
 - The combo ends early when the target is out of reach (`startDistance` plus `followUp.lunge`), behind a wall or gone.
   The last swing then recovers in full.
 - A parry or a flinch ends it too.
-- The Swordsman's combos are slash and sweep in twos or a three; the heavy thrust only comes alone.
-- A parry needs a new press at least `rearmTime` (0.5 s) after the last, so two hits in a row cannot both be parried
-  by pressing twice. Parry the first, which ends the combo, or keep the guard held.
 
 ### Flinching
 A hit stops the enemy for `flinch.duration` and cancels a light swing whose aim has not locked. A heavy swing, a locked

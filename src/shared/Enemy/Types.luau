@@ -38,6 +38,7 @@ export type EnemyDefinition = {
 		lungeTime: number, -- before the hit it lunges
 		strikeTime: number, -- before the hit the held clip goes on
 		stopDistance: number, -- the lunge stops this far from its target
+		lead: number?, -- a swing starts this long after it is decided, so clients hear of it in time
 		-- A swing that follows another in a combo
 		followUp: {
 			link: number, -- from the last hit until it starts

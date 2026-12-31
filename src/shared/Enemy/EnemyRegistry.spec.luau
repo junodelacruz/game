@@ -26,6 +26,13 @@ return {
 			assert(follow.link + follow.windUp > DodgeConfig.lateWait, `{definition.id}: follows up too fast`)
 		end
 	end,
+	["registered enemies: they swing once at a time (issue #141)"] = function()
+		for _, definition in EnemyRegistry.definitions do
+			for _, combo in definition.combos do
+				assert(#combo == 1, `{definition.id}: has a follow-up`)
+			end
+		end
+	end,
 	["Config/Enemies: every file is registered under its file name"] = function()
 		local files = fs.readDir("src/shared/Config/Enemies")
 		for _, file in files do

@@ -457,10 +457,10 @@ return {
 		-- One for each attack of the combo: how long the hit freezes the attacker, how big it is, and which way it knocks
 		-- things, from the attacker's point of view (right, up, back)
 		attacks = {
-			{ freeze = 0.07, scale = 1, push = Vector3.new(-1, -0.4, -0.5) },
-			{ freeze = 0.07, scale = 1, push = Vector3.new(1, 0.1, -0.5) },
-			{ freeze = 0.07, scale = 1, push = Vector3.new(-0.7, 1, -0.5) },
-			{ freeze = 0.1, scale = 1.35, push = Vector3.new(0, 0.2, -1) },
+			{ freeze = 0.05, scale = 1, push = Vector3.new(-1, -0.4, -0.5) },
+			{ freeze = 0.05, scale = 1, push = Vector3.new(1, 0.1, -0.5) },
+			{ freeze = 0.05, scale = 1, push = Vector3.new(-0.7, 1, -0.5) },
+			{ freeze = 0.05, scale = 1.35, push = Vector3.new(0, 0.2, -1) },
 		},
 		towardAttacker = 0.9, -- from the middle of the target
 		height = 0.4,
