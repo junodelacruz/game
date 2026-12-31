@@ -81,7 +81,8 @@ Without a path it stands still and tries again. The server owns its physics, so 
 There are no remotes. All of this replicates by itself:
 
 - **The swing:** the server plays the attack's `clip` on the enemy's `Animator`, so `Animator.AnimationPlayed` and the
-  clip's markers fire on clients, as they do for other players. The clips are the player's own for now. The speed changes
+  clip's markers fire on clients, as they do for other players. The clips are the player's swings without the legs, so the
+  run or idle moves them; each attack's `effect` says which of the player's attacks it looks and sounds like. The speed changes
   replicate, so `SlashStart` fires when the held pose lets go, and `AttackVfx` draws the slash and plays the swing sound
   from it (see [attack-vfx.md](attack-vfx.md#enemies)).
 - **`EnemySwing`:** a number on the model that goes up at the start of every swing, for anything that should not depend
@@ -107,14 +108,14 @@ tag off before destroying it.
 ### Adding a type
 1. Copy `src/shared/Config/Enemies/Swordsman.luau`. The file name and `id` are the type's name.
 2. Add it to the list in `src/shared/Enemy/EnemyRegistry.luau`. The tests check the values.
-3. An attack clip that is not one of the player's combo has no slash or swing sound yet: `AttackVfx` finds them by clip.
+3. Set each attack's `effect` to the combo attack whose slash and swing sound it should have.
 
 There is no flinch clip yet: set `animations.flinch` once one is published.
 
 ## Known limits
 - The server sees players slightly in the past, so someone who has just got out can still be hit. That is why the hit
   reaches only 1 stud farther than `startDistance`, and the lunge does the rest.
-- The clips step 2 or 3 studs, so the feet slide on a longer lunge.
+- The lunge plays the run faster, which does not match the ground exactly.
 - A client owns its character's physics, so an exploiter can avoid every hit. This must be fixed before enemies give
   rewards.
 - A target that it cannot reach, such as a player on a ledge without a ramp, keeps it standing there, and the player in

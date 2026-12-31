@@ -27,11 +27,11 @@ local Swordsman: Types.EnemyDefinition = {
 		stopDistance = 4,
 	},
 
-	-- The player's own clips for now. The reach is short, because the server sees players slightly in the past; the
+	-- The clips are the player's swings without the legs, so its run or idle moves them. The reach is short, because the server sees players slightly in the past; the
 	-- lunge is what stops them walking away.
 	attacks = {
 		{ -- quick diagonal slash
-			clip = "rbxassetid://85422700110408",
+			clip = "rbxassetid://109847993873548",
 			effect = 1,
 			hitTime = 9 / 30,
 			windUp = 0.5,
@@ -42,7 +42,7 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = true,
 		},
 		{ -- wide level sweep
-			clip = "rbxassetid://91039899268038",
+			clip = "rbxassetid://138234817161006",
 			effect = 2,
 			hitTime = 9 / 30,
 			windUp = 0.65,
@@ -53,7 +53,7 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = true,
 		},
 		{ -- heavy thrust
-			clip = "rbxassetid://128438980939180",
+			clip = "rbxassetid://108133055352364",
 			effect = 4,
 			hitTime = 11 / 30,
 			windUp = 0.85,
