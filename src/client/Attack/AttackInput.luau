@@ -9,7 +9,9 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.Attack)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
 local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
+local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
 local CombatMovement = require(script.Parent.Parent.Movement.CombatMovement)
 local Typing = require(script.Parent.Parent.UI.Typing)
@@ -21,12 +23,9 @@ local AttackInput = {}
 local STEP = "AttackSwing"
 
 local player = Players.LocalPlayer
-local combo: AttackLogic.State = { buffered = false }
+local last: AttackLogic.Last? = nil -- the latest attack of the combo
 local endSwing: ((fadeTime: number?) -> ())? = nil
 local recovered = false -- moving cut the last swing short
-local blocked = false -- by a roll
-local queued = false -- a click made while blocked
-local attackRemote: RemoteEvent? = nil
 
 -- How much of a step fits before a wall or a dummy
 local function clearDistance(character: Model, root: BasePart, direction: Vector3, distance: number): number
@@ -38,8 +37,8 @@ local function clearDistance(character: Model, root: BasePart, direction: Vector
 	return if hit then math.clamp(hit.Distance - Config.stepClearance, 0, distance) else distance
 end
 
-local function nextStep(last: AttackLogic.Last?, now: number): number?
-	return ComboRules.next(last, now, Config.combo)
+local function nextStep(latest: AttackLogic.Last?, now: number): number?
+	return ComboRules.next(latest, now, Config.combo)
 end
 
 local function canAttack(character: Model, humanoid: Humanoid): boolean
@@ -53,23 +52,23 @@ local function canAttack(character: Model, humanoid: Humanoid): boolean
 	})
 end
 
--- Starts an attack if a click, this one or a waiting one, may have one now
-local function attack(remote: RemoteEvent, clicked: boolean)
+-- Starts the next attack of the combo, if the character may
+local function attack(remote: RemoteEvent): ActionState.Verdict
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not character or not humanoid or not root or not root:IsA("BasePart") then
-		return
+		return "drop"
 	end
 
 	local now = os.clock()
-	local last = combo.last
-	local state, step =
-		AttackLogic.advance(combo, clicked, canAttack(character, humanoid), now, nextStep, #Config.combo.hits)
-	combo = state
+	local previous = last
+	local verdict, step =
+		AttackLogic.decide(canAttack(character, humanoid), previous, now, nextStep, #Config.combo.hits)
 	if not step then
-		return
+		return verdict
 	end
+	last = { step = step, startedAt = now }
 	-- The last swing is still playing when attacks chain
 	if endSwing then
 		endSwing()
@@ -77,12 +76,12 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 
 	local hit = Config.combo.hits[step]
 	local moved = 0
-	CombatMovement.setLocked(true)
+	CombatActions.startAttack(hit, now)
 	local fadeInTime = AttackLogic.fadeInTime(
 		step,
 		-- A character that has moved off is out of the last pose, however soon the click comes
-		if recovered then math.huge elseif last then now - last.startedAt else 0,
-		if last then Config.combo.hits[last.step] else nil,
+		if recovered then math.huge elseif previous then now - previous.startedAt else 0,
+		if previous then Config.combo.hits[previous.step] else nil,
 		Config.fadeInTime,
 		Config.lateFadeInTime
 	)
@@ -92,7 +91,7 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 	local function finish(fadeTime: number?)
 		endSwing = nil
 		RunService:UnbindFromRenderStep(STEP)
-		CombatMovement.setLocked(false)
+		CombatActions.finish(now)
 		AttackAnimation.stop(fadeTime)
 	end
 	endSwing = finish
@@ -103,17 +102,9 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 			or character:GetAttribute(SwordConfig.drawnAttribute) ~= true
 			or not root:IsDescendantOf(workspace)
 		if cancelled then
-			combo = { last = combo.last, buffered = false }
+			CombatActions.forget()
 			finish()
 			return
-		end
-
-		-- A waiting click goes first: the finisher's can only start on the frame its swing ends
-		if combo.buffered then
-			attack(remote, false)
-			if endSwing ~= finish then
-				return
-			end
 		end
 
 		local elapsed = os.clock() - now
@@ -128,31 +119,25 @@ local function attack(remote: RemoteEvent, clicked: boolean)
 
 		if elapsed >= hit.duration then
 			finish()
-		elseif AttackLogic.canRecover(elapsed, hit :: any, CombatMovement.isMoving(), combo.buffered) then
+		-- Not while a click is waiting, because the swing is what it chains from
+		elseif CombatMovement.isMoving() and CombatActions.allows("move") and not CombatActions.isWaiting("attack") then
 			recovered = true
 			finish(Config.recoverFadeTime)
 		end
 	end)
 
 	remote:FireServer(step)
+	return "start"
 end
 
--- Stops the swing under way, and the combo starts again
-function AttackInput.cancel()
+-- Stops the swing under way for a roll. The combo carries on; see ComboRules.afterRoll.
+function AttackInput.roll(duration: number)
 	if endSwing then
 		endSwing()
 	end
-	combo = { buffered = false }
-	recovered = false
-end
-
--- No attack starts while blocked. One click is kept and attacks when that ends.
-function AttackInput.setBlocked(value: boolean)
-	blocked = value
-	if not value and queued and attackRemote then
-		queued = false
-		attack(attackRemote, true)
-	end
+	last = ComboRules.afterRoll(last, os.clock(), Config.combo, duration)
+	-- The character has rolled out of the last pose
+	recovered = true
 end
 
 -- Waits for the server's remote, so start it last
@@ -171,13 +156,11 @@ function AttackInput.start()
 	binding.Parent = action
 	context.Parent = ReplicatedStorage
 
-	attackRemote = remote
+	CombatActions.register("attack", function()
+		return attack(remote)
+	end)
 	action.Pressed:Connect(function()
-		if blocked then
-			queued = true
-		else
-			attack(remote, true)
-		end
+		CombatActions.press("attack")
 	end)
 end
 

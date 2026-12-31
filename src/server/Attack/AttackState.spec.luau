@@ -24,13 +24,15 @@ local function swingStep(state: AttackState.State): number
 end
 
 return {
-	["a cancelled swing cannot land, and the combo restarts"] = function()
+	["a rolled out swing cannot land, and the combo carries on"] = function()
 		local state = attack(AttackState.new(), 10, 1)
 		local swing = assert(state.swing, "expected a swing")
-		local cancelled = AttackState.cancel(state)
-		local _, landed = AttackState.land(cancelled, swing, true)
+		local rolled = AttackState.cancel(state, function(last)
+			return ComboRules.afterRoll(last, 10.1, COMBO, 0.5)
+		end)
+		local _, landed = AttackState.land(rolled, swing, true)
 		assert(not landed, "the hit must be lost")
-		assert(swingStep(attack(cancelled, 10.1, 1)) == 1, "expected step 1 at once")
+		assert(swingStep(attack(rolled, 10.6, 2)) == 2, "expected step 2 as the roll ends")
 	end,
 	["starts a swing"] = function()
 		assert(swingStep(attack(AttackState.new(), 10, 1)) == 1, "expected step 1")
