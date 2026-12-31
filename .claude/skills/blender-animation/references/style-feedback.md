@@ -36,6 +36,8 @@ Add to this file when the user gives feedback that should apply to later animati
   - **A standing attack needs leg movement and a step.** An upper-body-only plan was sent back for this. Feet stay planted because the game pushes the root forward along `ADVANCE`.
   - The running version keys only the chest, head and arms, over the run's own legs.
   - Accepted: the running version fails head nod (29°) and bob (0.88 studs), because the body straightens out of the run's lean to swing.
+- The dodge roll, v1 (`animations/make_roll_v1.py`): a 0.5 s shoulder roll, curled tight like a cannonball, with the free arm guarding the head.
+  - Accepted: it fails hip tilt, head nod and head bob, as any tumble does, and the guard arm sits 23% inside the torso or head.
 - Both runs are tuned for `WalkSpeed` 20. A higher `WalkSpeed` speeds up both leg cycles, so lengthen `CYCLE` to match.
 
 ## Record
@@ -46,6 +48,7 @@ One row after each approval, to see whether rounds are going down.
 | Draw and sheathe, v2 | not counted | Grip moved to where the sword really is in Studio |
 | Sheathe, v3 (#95) | 1 | The return from the grip to the side takes 4 frames longer (0.83 s in all), because the arm whipped back |
 | Combo attack 1, v3 (#50) | 4 | Wind-up eases in slower so the sword feels heavy (strike 2 frames later); follow-through and chain pose back to the key-pose height once feet could rotate again |
+| Dodge roll, v1 (#79) | 4 | A tight cannonball tuck, and the left forearm braced across the face from before the roll to the landing |
 | Combo attacks 1 to 4, combo v1 (#50) | 2 (after 4 on an attack 2 that was dropped) | Nothing between the first motion shown and the approved one. The dropped version was built from descriptions; this one from videos of the user doing the attacks |
 | | | Accepted: with two hands on the handle, the left hand overlaps the right forearm (attacks 3 and 4, up to 0.47) |
 
