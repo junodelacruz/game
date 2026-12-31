@@ -14,3 +14,7 @@ CombatModeService.start()
 local AttackService = require(script.Attack.AttackService)
 
 AttackService.start()
+
+local PlayerHealthService = require(script.PlayerHealth.PlayerHealthService)
+
+PlayerHealthService.start()
