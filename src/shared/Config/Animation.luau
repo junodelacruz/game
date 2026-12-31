@@ -44,11 +44,15 @@ return {
 		bodyFadeTime = 0.4, -- the idle or run changes to or from the sword's over this long
 	},
 
-	-- Played once over the start and the end of a clicked run, with the sword sheathed and outside combat
+	-- Played once over the start and the end of a clicked run, outside combat
 	runTransition = {
 		start = "rbxassetid://123784559401484", -- 0.3 s
 		stop = "rbxassetid://117199390174125", -- 0.5 s; markers SkidStart and SkidEnd
 		priority = "Movement", -- over Animate's run and idle
+		-- With the sword drawn. They move only the hips and legs, so the sword idle and run keep the arms and body.
+		startDrawn = "rbxassetid://131929114208138", -- 0.3 s
+		stopDrawn = "rbxassetid://92777421797526", -- 0.5 s; markers SkidStart and SkidEnd
+		drawnPriority = "Action", -- over the sword idle and run, which are Movement
 		fadeTime = 0.1, -- seconds
 	},
 

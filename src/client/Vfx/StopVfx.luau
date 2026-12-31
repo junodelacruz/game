@@ -22,7 +22,11 @@ local function watchCharacter(character: Model)
 
 	animator.AnimationPlayed:Connect(function(track)
 		local animation = track.Animation
-		if not animation or animation.AnimationId ~= AnimationConfig.runTransition.stop or known[track] then
+		if
+			not animation
+			or (animation.AnimationId ~= AnimationConfig.runTransition.stop and animation.AnimationId ~= AnimationConfig.runTransition.stopDrawn)
+			or known[track]
+		then
 			return
 		end
 		known[track] = true
