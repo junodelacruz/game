@@ -6,6 +6,7 @@
 export type EnemyAttack = {
 	clip: string,
 	effect: number, -- the combo attack whose slash and swing sound it has
+	slash: string?, -- a shape in AttackVfx.slash.named, in place of the effect's
 	hitTime: number, -- when the clip hits, at normal speed
 	windUp: number, -- from the start of the swing until it hits, without the random hold
 	recovery: number, -- from the hit until the swing is over

@@ -145,6 +145,37 @@ return {
 			},
 		},
 
+		-- Shapes for enemy attacks whose clips the combo's do not match, named by the attack's slash in its type's
+		-- file. Its effect still gives the sound and the hit flash. Fitted to the blade tip in the exported poses.
+		named = {
+			-- Red sweep: level, from the right of the swinger to its left
+			sweepLeft = {
+				kind = "arc",
+				center = Vector3.new(0, 0.4, -0.5),
+				radius = 7,
+				from = 105,
+				to = -90,
+				pitch = 10,
+				roll = -4,
+				bank = 25,
+				width = 2.3,
+				peak = 0.6,
+			},
+			-- Delayed cut: straight down. roll 90 stands the arc up, so 90 degrees is overhead and 0 straight ahead
+			overhead = {
+				kind = "arc",
+				center = Vector3.new(0.7, 0, -0.5),
+				radius = 7,
+				from = 105,
+				to = -10,
+				pitch = 0,
+				roll = 90,
+				bank = 30,
+				width = 2.3,
+				peak = 0.6,
+			},
+		},
+
 		-- The layers, back to front. A ribbon fills the lane from-to of the shape's width: 0 is the outer edge of an
 		-- arc and 1 the inner, and a thrust is centred on 0. The form is split into strands that lie edge to edge
 		-- until they shrink, so it comes apart along its length. tears are the joints where a ribbon breaks across,

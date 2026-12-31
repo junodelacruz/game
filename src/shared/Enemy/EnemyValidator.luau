@@ -54,6 +54,8 @@ local BOOLEAN: Rule = {
 local OPTIONAL_NOT_NEGATIVE: Rule = { check = NOT_NEGATIVE.check, expected = NOT_NEGATIVE.expected, optional = true }
 local OPTIONAL_ASSET: Rule = { check = ASSET.check, expected = ASSET.expected, optional = true }
 
+local OPTIONAL_TEXT: Rule = { check = TEXT.check, expected = TEXT.expected, optional = true }
+
 local KIND: Rule = {
 	check = function(value)
 		return value == "unblockable" or value == "undodgeable"
@@ -65,6 +67,7 @@ local OPTIONAL_POSITIVE: Rule = { check = POSITIVE.check, expected = POSITIVE.ex
 
 local ATTACK: Shape = {
 	kind = KIND,
+	slash = OPTIONAL_TEXT,
 	holdMax = OPTIONAL_NOT_NEGATIVE,
 	lockTime = OPTIONAL_POSITIVE,
 	catchRange = OPTIONAL_POSITIVE,
@@ -238,8 +241,9 @@ local function checkLimits(definition: { [any]: any }, where: string, errors: { 
 			end
 		end
 	end
-	-- Clients find a swing's effect by its clip, so one clip cannot have two
+	-- Clients find a swing's effect and slash by its clip, so one clip cannot have two of either
 	local effects: { [string]: unknown } = {}
+	local slashes: { [string]: unknown } = {}
 	for index, attack in definition.attacks do
 		if type(attack) == "table" and type(attack.clip) == "string" then
 			local effect = effects[attack.clip]
@@ -247,6 +251,11 @@ local function checkLimits(definition: { [any]: any }, where: string, errors: { 
 				table.insert(errors, `{where}: "attacks[{index}]" shares a clip but not its effect`)
 			end
 			effects[attack.clip] = attack.effect
+			local slash = attack.slash or false
+			if slashes[attack.clip] ~= nil and slashes[attack.clip] ~= slash then
+				table.insert(errors, `{where}: "attacks[{index}]" shares a clip but not its slash`)
+			end
+			slashes[attack.clip] = slash
 		end
 	end
 	for index, attack in definition.attacks do

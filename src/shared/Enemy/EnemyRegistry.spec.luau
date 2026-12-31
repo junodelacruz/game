@@ -69,6 +69,19 @@ return {
 			end
 		end
 	end,
+	["registered enemies: every slash an attack names is in AttackVfx (issue #154)"] = function()
+		-- Read as text: the config uses Roblox types, which Lune does not have
+		local config = fs.readFile("src/shared/Config/AttackVfx.luau")
+		local named = assert(string.match(config, "named = (%b{})"), "AttackVfx has no named shapes")
+		for _, definition in EnemyRegistry.definitions do
+			for index, attack in definition.attacks do
+				if attack.slash then
+					local found = string.find(named, "%f[%w]" .. attack.slash .. " = {")
+					assert(found, `{definition.id}: attack {index} names no slash "{attack.slash}"`)
+				end
+			end
+		end
+	end,
 	["registered enemies: the switch leaves only normal attacks (issue #154)"] = function()
 		for _, definition in EnemyRegistry.definitions do
 			for _, combo in definition.combos do

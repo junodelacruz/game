@@ -34,9 +34,13 @@ local release = AttackConfig.charge.release
 attackOf[release.clip] = attackOf[release.clip] or release.effect
 local dash = AttackConfig.dash
 attackOf[dash.clip] = attackOf[dash.clip] or dash.effect
+local slashOf: { [string]: string } = {} -- enemy clips whose slash has a shape of its own
 for _, definition in EnemyRegistry.definitions do
 	for _, attack in definition.attacks do
 		attackOf[attack.clip] = attack.effect
+		if attack.slash then
+			slashOf[attack.clip] = attack.slash
+		end
 	end
 end
 
@@ -94,7 +98,7 @@ local function onHit(target: BasePart)
 	end
 end
 
-type OnAttack = (attack: number) -> ()
+type OnAttack = (attack: number, clip: string) -> ()
 
 -- Calls started when the animator begins an attack of the combo, and the function of each marker when the clip gets
 -- there. Returns the function that stops it.
@@ -104,13 +108,14 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 	local known: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	local played = animator.AnimationPlayed:Connect(function(track)
 		local animation = track.Animation
-		local attack = animation and attackOf[animation.AnimationId]
+		local clip = if animation then animation.AnimationId else ""
+		local attack = attackOf[clip]
 		-- A clip held still is a pose, such as the guard's, not an attack
 		if not attack or track.Speed == 0 then
 			return
 		end
 		if started then
-			started(attack)
+			started(attack, clip)
 		end
 		if known[track] then
 			return
@@ -118,7 +123,7 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 		known[track] = true
 		for marker, reached in markers do
 			local connection = track:GetMarkerReachedSignal(marker):Connect(function()
-				reached(attack)
+				reached(attack, clip)
 			end)
 			table.insert(connections, connection)
 		end
@@ -133,9 +138,9 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 end
 
 -- Returns the function that cuts it short
-local function slash(root: BasePart, attack: number): () -> ()
+local function slash(root: BasePart, attack: number, shape: string?): () -> ()
 	local stopSound = AttackSound.swing(root, attack)
-	local stopSlash = if isNear(root.Position) then SlashView.play(root, attack) else nil
+	local stopSlash = if isNear(root.Position) then SlashView.play(root, attack, shape) else nil
 	return function()
 		stopSound()
 		if stopSlash then
@@ -182,9 +187,9 @@ local function watchEnemy(model: Instance, root: BasePart): () -> ()
 		local humanoid = model:WaitForChild("Humanoid", math.huge) :: Humanoid
 		local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
 		stopWatching = watchAttacks(animator, nil, {
-			[Config.startMarker] = function(attack)
+			[Config.startMarker] = function(attack, clip)
 				enemySwings[root] = { attack = attack, at = os.clock() }
-				stopSlash = slash(root, attack)
+				stopSlash = slash(root, attack, slashOf[clip])
 			end,
 		})
 	end)

@@ -85,6 +85,7 @@ local Swordsman: Types.EnemyDefinition = {
 		{ -- delayed cut: raised long, to catch an early answer
 			clip = "rbxassetid://106778136999329",
 			effect = 1,
+			slash = "overhead",
 			hitTime = 33 / 30,
 			windUp = 1.1,
 			holdMax = 0.1,
@@ -97,6 +98,7 @@ local Swordsman: Types.EnemyDefinition = {
 		{ -- red sweep: goes through a guard
 			clip = "rbxassetid://88744043349071",
 			effect = 2,
+			slash = "sweepLeft",
 			kind = "unblockable",
 			hitTime = 27 / 30,
 			windUp = 0.9,
