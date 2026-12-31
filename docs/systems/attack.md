@@ -1,8 +1,9 @@
 # Attack
 
 **Owner:** junodelacruz
-**Code:** `src/server/Attack/`, `src/client/Attack/`, `src/shared/Attack/`
-**Config:** `src/shared/Config/Attack.luau`, `src/shared/Config/TrainingDummy.luau`
+**Code:** `src/server/Attack/`, `src/server/Combat/`, `src/client/Attack/`, `src/shared/Attack/`
+**Config:** `src/shared/Config/Attack.luau`, `src/shared/Config/TrainingDummy.luau`,
+`src/shared/Config/Damageable.luau`
 **Studio tags:** `TrainingDummy` on a Model in `Workspace`
 
 ## Purpose
@@ -16,7 +17,9 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 - `AimMath`: the yaw and flat direction of a facing, used by both sides.
 - `ComboRules` (shared, with tests): which attack of the combo may start, and when.
 - `AttackService`: checks each request and, the step's `hitTime` later, damages what is inside the arc.
-- `DummyState` (pure, with tests) and `DummyService`: dummy health and refilling.
+- `DamageTargets`: everything attacks can damage (see [Damage targets](#damage-targets)). Its bookkeeping is in
+  `TargetRegistry`, pure and with tests.
+- `DummyState` (pure, with tests) and `DummyService`: dummy health and refilling. Each dummy is a damage target.
 - `AttackLogic` (client): the pure rules of when a click attacks, which step it is and how far the step forward has
   gone, with tests.
 - `AttackInput` (client): left click, stepping forward, and telling the server.
@@ -38,9 +41,20 @@ chains a combo of four attacks ending in a finisher (issue #50). Visual effects 
 - The hit is decided `hitTime` after the request, from where the attacker is and faces then. Sheathing or dying before
   that cancels it. Leaving combat does not.
 - The arc is flat: `range` studs and `halfAngle` degrees each side of the facing, up to `maxHeight` studs up or down,
-  measured between root parts. It hits every dummy inside.
+  measured between root parts. It hits every damage target inside.
 - A dummy's health is full again `refillDelay` after the last hit, or `emptyRefillDelay` after reaching 0. An empty
   dummy takes nothing more.
+
+### Damage targets
+`AttackService` does not know what it hits. Any server system can make a model a target:
+
+1. Set the attributes `TargetHealth` and `TargetMaxHealth` on it, and keep them up to date.
+2. Call `DamageTargets.register(model, damage)`. A hit calls `damage(amount, attacker)`, where `attacker` is the
+   Player. The system keeps the health and decides what the hit does.
+3. Call `DamageTargets.unregister(model)` when it can no longer be damaged or is removed.
+
+Registering adds the tag `Damageable` and unregistering removes it, so never add it in Studio. The attributes come
+first because clients react to the tag. A target can be hit while it is in `Workspace` and has a `PrimaryPart`.
 
 ### Animation
 Each attack's `clip` is in `combo` in the config:
@@ -70,8 +84,9 @@ To add a dummy, no code changes are needed:
 4. Add the tag `TrainingDummy` to the model (and `Outlined` for the outline).
 5. Put it inside a `CombatArea`, or it cannot be attacked from close by.
 
-The Humanoid's own health is not used; the server keeps the dummy's in the attributes `DummyHealth` and
-`DummyMaxHealth`.
+The Humanoid's own health is not used; the server keeps the dummy's in the attributes `TargetHealth` and
+`TargetMaxHealth`. It also sets the old `DummyHealth` and `DummyMaxHealth`, only until the client stops reading them
+(issue #51).
 
 ## Remotes
 In `ReplicatedStorage.AttackRemotes`, created by the server.
