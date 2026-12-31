@@ -11,6 +11,8 @@ return {
 		windup = { attack = false, dodge = true, guard = false, move = false }, -- a swing before its hit
 		strike = { attack = false, dodge = true, guard = false, move = false }, -- from the hit until the swing can be left
 		recovery = { attack = true, dodge = true, guard = true, move = true }, -- returning to the idle
+		-- Holding the attack button. A dodge or a new press of the guard key gives the charge up.
+		charge = { attack = false, dodge = true, guard = true, move = false },
 		roll = { attack = false, dodge = false, guard = false, move = false },
 		guard = { attack = true, dodge = true, guard = false, move = false },
 		-- Not used yet

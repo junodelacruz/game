@@ -19,6 +19,17 @@ local function attack(state: AttackState.State, now: number, step: unknown?): At
 	return AttackState.request(state, true, step, now, allows)
 end
 
+local function longEnough(held: number): boolean
+	return held >= 0.1
+end
+
+local function release(state: AttackState.State, now: number): (AttackState.State, number?)
+	local function after(at: number): AttackState.Last
+		return ComboRules.afterCharge(at, COMBO, 0.6)
+	end
+	return AttackState.release(state, true, now, longEnough, after, 0.4)
+end
+
 local function swingStep(state: AttackState.State): number
 	return assert(state.swing, "expected a swing").step
 end
@@ -83,5 +94,47 @@ return {
 		local _, hit = AttackState.land(respawned, swing, true)
 		assert(not hit, "expected no hit")
 		assert(attack(respawned, 10.2) == respawned, "expected the cooldown to remain")
+	end,
+	["a held swing becomes a charge and does not land"] = function()
+		local state = attack(AttackState.new(), 10, 1)
+		local swing = assert(state.swing, "expected a swing")
+		local charging = AttackState.charge(state, true, 10.2, longEnough)
+		assert(charging.chargeFrom == 10, "not charging")
+		local _, landed = AttackState.land(charging, swing, true)
+		assert(not landed, "the swing still landed")
+	end,
+	["a charge is refused too soon, without a swing or when not ready"] = function()
+		local state = attack(AttackState.new(), 10, 1)
+		assert(AttackState.charge(state, true, 10.05, longEnough) == state, "too soon")
+		assert(AttackState.charge(state, false, 10.2, longEnough) == state, "not ready")
+		local landed = AttackState.land(state, assert(state.swing, "expected a swing"), true)
+		assert(AttackState.charge(landed, true, 10.4, longEnough) == landed, "it had hit already")
+	end,
+	["letting go swings and says how long it was held"] = function()
+		local charging = AttackState.charge(attack(AttackState.new(), 10, 1), true, 10.2, longEnough)
+		local released, held = release(charging, 12)
+		assert(held == 2, "wrong hold time")
+		local _, landed = AttackState.land(released, assert(released.swing, "expected a swing"), true)
+		assert(landed, "the slash must land")
+		assert(released.freeAt == 12.4, "when it may be cut short")
+		assert(attack(released, 12.3, 1) == released, "attacked during the slash")
+		assert(swingStep(attack(released, 12.7, 1)) == 1, "expected a new combo")
+		assert(AttackState.charge(released, true, 12.01, longEnough) == released, "a slash was charged again")
+	end,
+	["letting go without a charge does nothing"] = function()
+		local state = attack(AttackState.new(), 10, 1)
+		local after, held = release(state, 12)
+		assert(after == state and held == nil, "released a swing that never charged")
+	end,
+	["a roll or the guard drops the charge"] = function()
+		local charging = AttackState.charge(attack(AttackState.new(), 10, 1), true, 10.2, longEnough)
+		local rolled = AttackState.cancel(charging, function(last)
+			return ComboRules.afterRoll(last, 10.5, COMBO, 0.5)
+		end)
+		for _, state in { rolled, AttackState.dropCharge(charging), AttackState.respawn(charging) } do
+			local _, held = release(state, 11)
+			assert(held == nil, "the charge survived")
+			assert(swingStep(attack(state, 11, 1)) == 1, "expected a new combo")
+		end
 	end,
 }

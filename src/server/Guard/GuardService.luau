@@ -54,6 +54,7 @@ local function onGuard(player: Player, raised: unknown, claimed: unknown, fresh:
 	elseif mayRaise(player) then
 		local state = states[player] or GuardRules.new()
 		states[player] = GuardRules.raise(state, at, fresh == true, Config.rearmTime)
+		AttackService.dropCharge(player)
 	end
 end
 
