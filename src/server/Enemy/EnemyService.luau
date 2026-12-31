@@ -17,8 +17,10 @@ local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local GuardService = require(script.Parent.Parent.Guard.GuardService)
+local AttackService = require(script.Parent.Parent.Attack.AttackService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
+local Detection = require(script.Parent.Detection)
 local HitWait = require(script.Parent.Parent.Combat.HitWait)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
 local EnemyBody = require(script.Parent.EnemyBody)
@@ -39,6 +41,7 @@ type Enemy = {
 	swings: number, -- started by this body
 	lunged: number, -- the share of the current swing's lunge already taken
 	body: EnemyBody.Body?, -- none from shortly after a defeat until the respawn
+	decidedAt: number?, -- when it last looked around
 }
 
 type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
@@ -64,6 +67,11 @@ local bodies: { [Model]: Enemy } = {}
 local created = 0
 local generator = Random.new()
 
+-- What enemies can hear, by UserId
+local running: { [number]: boolean } = {}
+local noisyAt: { [number]: number } = {} -- the last swing or roll
+local sampled: { [number]: Vector3 } = {}
+
 local function random(): number
 	return generator:NextNumber()
 end
@@ -79,6 +87,23 @@ local function findLivingPlayers(): { LivingPlayer }
 		end
 	end
 	return living
+end
+
+-- From the positions the server sees, so a client cannot just claim to stand still
+local function sampleRunning(deltaTime: number)
+	local positions: { [number]: Vector3 } = {}
+	for _, player in findLivingPlayers() do
+		local position = player.root.Position
+		local last = sampled[player.id]
+		running[player.id] = last ~= nil
+			and Detection.isRunning(position.X - last.X, position.Z - last.Z, deltaTime, Config.detection)
+		positions[player.id] = position
+	end
+	sampled = positions
+end
+
+local function makeNoise(player: Player)
+	noisyAt[player.UserId] = os.clock()
 end
 
 local function findPlayer(id: number?, living: { LivingPlayer }): LivingPlayer?
@@ -99,13 +124,29 @@ local function look(enemy: Enemy, root: BasePart, living: { LivingPlayer }, now:
 	local players = {}
 	for _, player in living do
 		local offset = player.root.Position - position
-		table.insert(players, { id = player.id, dx = offset.X, dy = offset.Y, dz = offset.Z })
+		local noise = noisyAt[player.id]
+		table.insert(players, {
+			id = player.id,
+			dx = offset.X,
+			dy = offset.Y,
+			dz = offset.Z,
+			running = running[player.id],
+			fighting = noise ~= nil and now - noise <= Config.detection.hearing.noiseTime,
+		})
 	end
+
+	-- The limit keeps a slow frame from filling the meter at once
+	local deltaTime = math.min(now - (enemy.decidedAt or now), Config.updateInterval * 3)
+	enemy.decidedAt = now
 
 	local seen: { [number]: boolean } = {} -- several rules can ask about the same player, and rays are not free
 	return {
 		random = random,
 		now = now,
+		x = position.X,
+		y = position.Y,
+		z = position.Z,
+		deltaTime = deltaTime,
 		homeDistance = Route.distance(home.X, home.Y, home.Z, Config.path.waypointHeight),
 		facingX = facingX or 0,
 		facingZ = facingZ or -1,
@@ -127,6 +168,16 @@ local function setCombat(enemy: Enemy, id: number?, active: boolean)
 	end
 end
 
+local function showAwareness(body: EnemyBody.Body, state: EnemyState.State)
+	if Config.detection.instant then
+		return
+	end
+	-- Rounded, so that it is not sent for changes too small to see
+	local meter = math.floor((state.meter or 0) * 50 + 0.5) / 50
+	body.model:SetAttribute(Config.detectionAttribute, meter)
+	body.model:SetAttribute(Config.awarenessAttribute, Detection.awareness(state.mode, state.target ~= nil))
+end
+
 -- Makes a new state the current one and shows what changed. The one place that does.
 local function apply(enemy: Enemy, state: EnemyState.State)
 	local previous = enemy.state
@@ -142,6 +193,7 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	if not body then
 		return
 	end
+	showAwareness(body, state)
 	if state.health ~= previous.health then
 		body.model:SetAttribute(DamageableConfig.healthAttribute, state.health)
 	end
@@ -226,8 +278,17 @@ local function spawnBody(enemy: Enemy)
 	model:SetAttribute(DamageableConfig.maxHealthAttribute, enemy.definition.maxHealth)
 	model:SetAttribute(DamageableConfig.healthAttribute, enemy.state.health)
 	CollectionService:AddTag(model, Config.tag)
-	DamageTargets.register(model, function(amount)
-		apply(enemy, EnemyState.damage(enemy.state, amount, os.clock(), enemy.definition))
+	showAwareness(body, enemy.state)
+	DamageTargets.register(model, function(amount, attacker)
+		local state = EnemyState.damage(enemy.state, amount, os.clock(), enemy.definition)
+		local character = attacker.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		-- A hit tells it who is there, unless the hit did nothing
+		if state ~= enemy.state and root and root:IsA("BasePart") then
+			local at = root.Position
+			state = EnemyState.alert(state, attacker.UserId, { x = at.X, y = at.Y, z = at.Z }, Config.detection)
+		end
+		apply(enemy, state)
 	end)
 end
 
@@ -273,8 +334,11 @@ local function act(
 	local state = enemy.state
 	local action = EnemyState.action(state, view, enemy.definition)
 	local target = findPlayer(state.target, living)
+	local point = state.lastSeen
+	local lastSeen = if point then Vector3.new(point.x, point.y, point.z) else nil
 	if action == "chase" and target then
-		EnemyBody.walkTo(body, target.root.Position, view.now)
+		-- With a detection meter it only knows where it last saw or heard them
+		EnemyBody.walkTo(body, lastSeen or target.root.Position, view.now)
 	elseif action == "home" then
 		EnemyBody.walkTo(body, enemy.homeRoot, view.now)
 	elseif action == "swing" and state.swing then
@@ -283,6 +347,15 @@ local function act(
 		local offset = target.root.Position - body.root.Position
 		local x, z = AimMath.horizontal(offset.X, offset.Z)
 		EnemyBody.standFacing(body, x or view.facingX, z or view.facingZ)
+	elseif action == "goSee" and lastSeen then
+		EnemyBody.walkTo(body, lastSeen, view.now)
+	elseif action == "watch" and lastSeen then
+		local offset = lastSeen - body.root.Position
+		local x, z = AimMath.horizontal(offset.X, offset.Z)
+		EnemyBody.standFacing(body, x or view.facingX, z or view.facingZ)
+	elseif action == "look" then
+		local angle = math.rad(view.now * Config.detection.lookTurnRate)
+		EnemyBody.standFacing(body, math.cos(angle), math.sin(angle))
 	else
 		local x, z = AimMath.horizontal(enemy.home.LookVector.X, enemy.home.LookVector.Z)
 		EnemyBody.standFacing(body, x or view.facingX, z or view.facingZ)
@@ -304,7 +377,7 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 
 	local view = look(enemy, body.root, living, now)
 	local previous = enemy.state
-	local state, hits = EnemyState.update(previous, view, enemy.definition, Config.home)
+	local state, hits = EnemyState.update(previous, view, enemy.definition, Config.home, Config.detection)
 	apply(enemy, state)
 	for _, id in hits do
 		local player = findPlayer(id, living)
@@ -420,6 +493,12 @@ local function onUntagged(instance: Instance)
 end
 
 function EnemyService.start()
+	AttackService.onAttack(makeNoise)
+	DodgeService.onDodge(makeNoise)
+	Players.PlayerRemoving:Connect(function(player)
+		noisyAt[player.UserId] = nil
+		running[player.UserId] = nil
+	end)
 	CollectionService:GetInstanceAddedSignal(Config.tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(Config.tag):Connect(onUntagged)
 	for _, instance in CollectionService:GetTagged(Config.tag) do
@@ -427,7 +506,13 @@ function EnemyService.start()
 	end
 
 	local elapsed = 0
+	local sinceSample = 0
 	RunService.Heartbeat:Connect(function(deltaTime)
+		sinceSample += deltaTime
+		if sinceSample >= Config.detection.hearing.sampleTime then
+			sampleRunning(sinceSample)
+			sinceSample = 0
+		end
 		judgeHits(os.clock())
 		elapsed += deltaTime
 		local due = elapsed >= Config.updateInterval

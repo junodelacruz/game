@@ -4,6 +4,10 @@
 --
 -- idle -> chase <-> swing, then return -> idle once it gives up. A hit can stop it for a moment, in flinch. Damage can
 -- defeat it in any of them except return.
+--
+-- With a detection meter (see Detection) noticing takes time: idle -> suspicious -> investigate -> chase, and an enemy
+-- that loses its target goes to search before it returns.
+local Detection = require("./Detection")
 local EnemySwing = require("./EnemySwing")
 local Perception = require("./Perception")
 local TargetChoice = require("./TargetChoice")
@@ -11,7 +15,17 @@ local TargetChoice = require("./TargetChoice")
 local EnemyState = {}
 
 export type TargetId = TargetChoice.TargetId
-export type Mode = "idle" | "chase" | "swing" | "flinch" | "return" | "defeated"
+export type Mode =
+	"idle"
+	| "suspicious"
+	| "investigate"
+	| "chase"
+	| "swing"
+	| "flinch"
+	| "search"
+	| "return"
+	| "defeated"
+export type Point = { x: number, y: number, z: number }
 
 export type State = {
 	mode: Mode,
@@ -23,11 +37,18 @@ export type State = {
 	flinchImmuneUntil: number?, -- no flinch starts before this
 	returningSince: number?, -- set exactly while returning
 	defeatedAt: number?, -- set exactly while defeated
+	-- Only with a detection meter:
+	meter: number?, -- from 0 to 1; nil is 0
+	lastSeen: Point?, -- where it last saw or heard somebody
+	lookUntil: number?, -- it has got to lastSeen and looks around until then
+	giveUpAt: number?, -- when it stops investigating or searching, even if it never got there
+	wary: boolean?, -- walking home from a look around, so it still notices players and can be hurt
 }
 
 -- What the body does: stand at home, go to the target, stand and face the target, face the swing's aim, go home.
--- A flinching body faces its target too.
-export type Action = "stand" | "chase" | "face" | "swing" | "home"
+-- A flinching body faces its target too. With a detection meter it also turns to what it noticed (watch), goes there
+-- (goSee) and looks around (look).
+export type Action = "stand" | "chase" | "face" | "swing" | "home" | "watch" | "goSee" | "look"
 
 -- An enemy type; see shared/Enemy/Types
 export type Settings = {
@@ -55,6 +76,11 @@ export type View = {
 	players: { TargetChoice.Candidate }, -- every living player, near or not
 	hasLineOfSight: (id: TargetId) -> boolean, -- only called when the answer matters
 	random: EnemySwing.Random,
+	-- Where it is, and the seconds since it last decided; only a detection meter needs them
+	x: number?,
+	y: number?,
+	z: number?,
+	deltaTime: number?,
 }
 
 local NOBODY: { TargetId } = table.freeze({})
@@ -102,6 +128,8 @@ local function chaseOrReturn(state: State, target: TargetId?, nextSwingAt: numbe
 		nextSwingAt = nextSwingAt,
 		flinchImmuneUntil = state.flinchImmuneUntil,
 		returningSince = if target then nil else now,
+		meter = if target then state.meter else nil,
+		lastSeen = if target then state.lastSeen else nil,
 	})
 end
 
@@ -154,11 +182,8 @@ local function updateSwing(
 	return make(swinging), hits
 end
 
--- Brings a living enemy up to date. Also returns the players its swing hits now, each to be damaged once.
-function EnemyState.update(state: State, view: View, settings: Settings, home: Home): (State, { TargetId })
-	if state.mode == "defeated" then
-		return state, NOBODY
-	end
+-- An enemy that notices players at once
+local function updateInstant(state: State, view: View, settings: Settings, home: Home): (State, { TargetId })
 	if state.returningSince then
 		if view.homeDistance <= home.arrivalRadius or view.now >= state.returningSince + home.returnTimeout then
 			return make({ mode = "idle", health = settings.maxHealth, nextSwingAt = state.nextSwingAt }), NOBODY
@@ -205,6 +230,8 @@ function EnemyState.update(state: State, view: View, settings: Settings, home: H
 			target = id,
 			swing = swing,
 			flinchImmuneUntil = state.flinchImmuneUntil,
+			meter = state.meter,
+			lastSeen = state.lastSeen,
 		}),
 			NOBODY
 	end
@@ -212,6 +239,213 @@ function EnemyState.update(state: State, view: View, settings: Settings, home: H
 		return state, NOBODY
 	end
 	return chaseOrReturn(state, id, state.nextSwingAt, view.now), NOBODY
+end
+
+local function pointOf(view: View, player: TargetChoice.Candidate): Point
+	return { x = (view.x or 0) + player.dx, y = (view.y or 0) + player.dy, z = (view.z or 0) + player.dz }
+end
+
+local function samePoint(a: Point?, b: Point?): boolean
+	if not a or not b then
+		return a == b
+	end
+	return a.x == b.x and a.y == b.y and a.z == b.z
+end
+
+-- An alerted enemy: keeps track of its target, fights as always, and searches once it has lost them
+local function updateAlerted(
+	state: State,
+	view: View,
+	settings: Settings,
+	home: Home,
+	rules: Detection.Rules
+): (State, { TargetId })
+	local target = chooseTarget(state, view, settings)
+	local noted = state
+	if target then
+		local sensed =
+			Detection.sense({ target }, view.facingX, view.facingZ, settings.sight, rules, view.hasLineOfSight)
+		local seen = sensed.seen ~= nil
+		local heard = sensed.ran ~= nil or sensed.fought ~= nil
+		local meter = Detection.hold(state.meter or 0, seen, heard, view.deltaTime or 0, rules)
+		local lastSeen = if seen or heard or not state.lastSeen then pointOf(view, target) else state.lastSeen
+		if meter ~= state.meter or not samePoint(lastSeen, state.lastSeen) then
+			local changed = table.clone(state)
+			changed.meter, changed.lastSeen = meter, lastSeen
+			noted = make(changed)
+		end
+	end
+
+	local after, hits = updateInstant(noted, view, settings, home)
+	if after.mode == "chase" and (after.meter or 0) <= 0 then
+		local searching = table.clone(after)
+		searching.mode = "search"
+		searching.meter = rules.investigateAt
+		searching.lookUntil = nil
+		searching.giveUpAt = view.now + rules.search.timeout
+		return make(searching), hits
+	end
+	return after, hits
+end
+
+local function isThere(view: View, point: Point, rules: Detection.Rules): boolean
+	local dx, dz = point.x - (view.x or 0), point.z - (view.z or 0)
+	return math.sqrt(dx * dx + dz * dz) <= rules.arrivalRadius
+end
+
+-- Stops looking and walks home, still watching out
+local function calmDown(state: State, now: number): State
+	return make({
+		mode = "return",
+		health = state.health,
+		nextSwingAt = state.nextSwingAt,
+		flinchImmuneUntil = state.flinchImmuneUntil,
+		returningSince = now,
+		wary = true,
+	})
+end
+
+-- An enemy that has not found anybody: it fills its meter, looks into what it noticed and gives up again
+local function updateUnalerted(state: State, view: View, settings: Settings, home: Home, rules: Detection.Rules): State
+	local atHome = view.homeDistance <= home.arrivalRadius
+	local leashed = view.homeDistance > settings.leashDistance
+	if state.returningSince then
+		if atHome or view.now >= state.returningSince + home.returnTimeout then
+			return make({ mode = "idle", health = settings.maxHealth, nextSwingAt = state.nextSwingAt })
+		end
+		if not state.wary then
+			return state
+		end
+	end
+	if state.flinchUntil then
+		if view.now < state.flinchUntil then
+			return state
+		end
+		-- Hit by something that nobody can be named for
+		local after = table.clone(state)
+		after.flinchUntil = nil
+		if atHome then
+			after.mode = "idle"
+			return make(after)
+		end
+		return calmDown(state, view.now)
+	end
+	-- The one it was searching for has died or left
+	if state.target and not TargetChoice.find(state.target, view.players) then
+		return calmDown(state, view.now)
+	end
+	local looking = state.mode == "investigate" or state.mode == "search"
+	if leashed then
+		return if state.returningSince then state else chaseOrReturn(state, nil, state.nextSwingAt, view.now)
+	end
+
+	local floor = if looking then rules.suspiciousAt else 0
+	local sensed = Detection.sense(view.players, view.facingX, view.facingZ, settings.sight, rules, view.hasLineOfSight)
+	local before = state.meter or 0
+	local meter = Detection.step(before, sensed, view.deltaTime or 0, rules, floor)
+	local source = sensed.seen or sensed.fought or sensed.ran
+
+	local seen = sensed.seen
+	if seen and meter >= 1 then
+		return make({
+			mode = "chase",
+			health = state.health,
+			target = seen.id,
+			nextSwingAt = state.nextSwingAt,
+			flinchImmuneUntil = state.flinchImmuneUntil,
+			meter = 1,
+			lastSeen = pointOf(view, seen),
+		})
+	end
+
+	local mode: Mode = state.mode
+	if mode ~= "search" and meter >= rules.investigateAt then
+		mode = "investigate"
+	elseif (mode == "idle" or mode == "return") and meter >= rules.suspiciousAt then
+		mode = "suspicious"
+	elseif mode == "suspicious" and meter <= 0 then
+		if not atHome then
+			return calmDown(state, view.now)
+		end
+		mode = "idle"
+	end
+
+	local lastSeen = state.lastSeen
+	local lookUntil, giveUpAt = state.lookUntil, state.giveUpAt
+	local limits = if mode == "search" then rules.search else rules.investigate
+	if source and meter >= rules.suspiciousAt then
+		lastSeen = pointOf(view, source)
+		-- Something new to look into
+		lookUntil, giveUpAt = nil, view.now + limits.timeout
+	end
+	if mode == "investigate" or mode == "search" then
+		giveUpAt = giveUpAt or view.now + limits.timeout
+		-- Not while it can see somebody, because looking around would turn it away from them
+		if not lookUntil and not seen and lastSeen and isThere(view, lastSeen, rules) then
+			lookUntil = view.now + limits.lookTime
+		end
+		if view.now >= (giveUpAt :: number) or (lookUntil and view.now >= lookUntil) then
+			return calmDown(state, view.now)
+		end
+	end
+
+	local unchanged = mode == state.mode
+		and meter == before
+		and lookUntil == state.lookUntil
+		and giveUpAt == state.giveUpAt
+		and samePoint(lastSeen, state.lastSeen)
+	if unchanged then
+		return state
+	end
+	local after = table.clone(state)
+	after.mode, after.meter, after.lastSeen = mode, meter, lastSeen
+	after.lookUntil, after.giveUpAt = lookUntil, giveUpAt
+	if mode == "suspicious" or mode == "investigate" then
+		after.returningSince, after.wary = nil, nil
+	end
+	return make(after)
+end
+
+-- Brings a living enemy up to date. Also returns the players its swing hits now, each to be damaged once. Without
+-- detection rules, or with their instant switch on, it notices players at once.
+function EnemyState.update(
+	state: State,
+	view: View,
+	settings: Settings,
+	home: Home,
+	detection: Detection.Rules?
+): (State, { TargetId })
+	if state.mode == "defeated" then
+		return state, NOBODY
+	end
+	if not detection or detection.instant then
+		return updateInstant(state, view, settings, home)
+	end
+	local mode = state.mode
+	if mode == "swing" or (state.target and (mode == "chase" or mode == "flinch")) then
+		return updateAlerted(state, view, settings, home, detection)
+	end
+	return updateUnalerted(state, view, settings, home, detection), NOBODY
+end
+
+-- It now knows where this player is, as when they hit it. Does nothing without a detection meter.
+function EnemyState.alert(state: State, id: TargetId, at: Point, detection: Detection.Rules?): State
+	if
+		not detection
+		or detection.instant
+		or state.mode == "defeated"
+		or (state.mode == "return" and not state.wary)
+	then
+		return state
+	end
+	local mode = state.mode
+	local alerted = mode == "swing" or (state.target ~= nil and (mode == "chase" or mode == "flinch"))
+	local after = table.clone(state)
+	after.target = if alerted then state.target else id
+	after.mode = if mode == "swing" or mode == "flinch" then mode else "chase"
+	after.meter, after.lastSeen = 1, at
+	after.lookUntil, after.giveUpAt, after.returningSince, after.wary = nil, nil, nil, nil
+	return make(after)
 end
 
 -- A defeated enemy is as new once its delay is over
@@ -230,6 +464,10 @@ function EnemyState.action(state: State, view: View, settings: Settings): Action
 		return "home"
 	elseif state.mode == "flinch" then
 		return "face"
+	elseif state.mode == "suspicious" then
+		return "watch"
+	elseif state.mode == "investigate" or state.mode == "search" then
+		return if state.lookUntil then "look" else "goSee"
 	elseif state.mode == "chase" then
 		local target = TargetChoice.find(state.target, view.players)
 		return if target and canReach(target, view, settings) then "face" else "chase"
@@ -266,7 +504,7 @@ end
 
 -- At 0 health it is defeated. Nothing hurts it once it is, nor on its way home, where it does not fight back.
 function EnemyState.damage(state: State, amount: number, now: number, settings: Settings): State
-	if state.mode == "defeated" or state.mode == "return" or not (amount > 0) then
+	if state.mode == "defeated" or (state.mode == "return" and not state.wary) or not (amount > 0) then
 		return state
 	end
 	local health = math.max(0, state.health - amount)
@@ -280,6 +518,7 @@ function EnemyState.damage(state: State, amount: number, now: number, settings: 
 		damaged.swing = nil
 		damaged.flinchUntil = now + settings.flinch.duration
 		damaged.flinchImmuneUntil = now + settings.flinch.duration + settings.flinch.immunity
+		damaged.returningSince, damaged.wary = nil, nil
 	end
 	return make(damaged)
 end
