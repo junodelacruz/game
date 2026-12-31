@@ -7,7 +7,7 @@ local SETTINGS = {
 	startClipTime = 0.3,
 	stopDistance = 3,
 	stopSpeed = 0.2,
-	arrivedDistance = 0.5,
+	stopShort = 1,
 }
 
 local function input(overrides)
@@ -71,26 +71,18 @@ end
 
 tests["it brakes near the destination"] = function()
 	local state, speed, event = step("running", { remaining = 3 })
-	assert(state.phase == "stopping" and event == "stop", "state.phase == 'stopping' and event == 'stop'")
+	assert(state.phase == "stopping" and event == "stop", "starts stopping")
 	close(speed, 1)
-	state, speed, event = step("stopping", { remaining = 0.75 })
-	assert(state.phase == "stopping" and event == nil, "state.phase == 'stopping' and event == nil")
+	state, speed, event = step("stopping", { remaining = 1.5 })
+	assert(state.phase == "stopping" and event == nil, "keeps stopping")
 	close(speed, 0.5)
-	local _, slowest = step("stopping", { remaining = 0.05 * 12 })
-	assert(slowest >= 0.2, "slowest >= 0.2")
+	local _, slowest = step("stopping", { remaining = 0.2 })
+	close(slowest, 0.2)
 end
 
-tests["arriving leaves the stop clip playing"] = function()
-	local state, speed, event = step("stopping", { remaining = 0.2 })
-	assert(
-		state.phase == "idle" and event == nil and speed == 1,
-		"state.phase == 'idle' and event == nil and speed == 1"
-	)
-	state, speed, event = step("stopping", { remaining = 1, moving = false })
-	assert(
-		state.phase == "idle" and event == nil and speed == 1,
-		"state.phase == 'idle' and event == nil and speed == 1"
-	)
+tests["stopping leaves the stop clip playing"] = function()
+	local state, speed, event = step("stopping", { remaining = 1, moving = false })
+	assert(state.phase == "idle" and event == nil and speed == 1, "done once it stands")
 end
 
 tests["a held destination is not braked for"] = function()

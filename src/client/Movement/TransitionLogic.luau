@@ -25,7 +25,7 @@ export type Settings = {
 	startClipTime: number,
 	stopDistance: number,
 	stopSpeed: number,
-	arrivedDistance: number,
+	stopShort: number,
 }
 
 TransitionLogic.initial = { phase = "idle", startedAt = 0 } :: State
@@ -42,7 +42,8 @@ function TransitionLogic.step(state: State, input: Input, settings: Settings): (
 	local phase = state.phase
 	local braking = remaining <= settings.stopDistance and not input.held
 	-- Constant deceleration: the speed goes with the square root of the distance left
-	local brakeSpeed = math.clamp(math.sqrt(remaining / settings.stopDistance), settings.stopSpeed, 1)
+	local left = math.max(remaining - settings.stopShort, 0) / (settings.stopDistance - settings.stopShort)
+	local brakeSpeed = math.clamp(math.sqrt(left), settings.stopSpeed, 1)
 
 	if phase == "idle" then
 		-- The stop clip may still be playing its end, so moving again cuts it off
@@ -62,8 +63,8 @@ function TransitionLogic.step(state: State, input: Input, settings: Settings): (
 		if not braking then
 			return { phase = "running", startedAt = input.now }, 1, "cancel"
 		end
-		-- There, or stopped short of it: leave the clip to finish standing up
-		if remaining <= settings.arrivedDistance or not input.moving then
+		-- It has stopped: leave the clip to finish standing up. The speed stays low until then, or it would lurch
+		if not input.moving then
 			return IDLE, 1, nil
 		end
 		return state, brakeSpeed, nil
