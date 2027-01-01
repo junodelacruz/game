@@ -1,0 +1,113 @@
+"""Put a Roblox KeyframeSequence, such as the video converter's, on the rig, so it can be cleaned up and checked.
+Dump it in Studio with dump_keyframes.luau, save what it prints as a .json, then:
+  blender --background --factory-startup ../assets/rig_working.blend --python-exit-code 1 --python import_keyframes.py -- clip.json clip.blend
+Options: --yaw DEG turns the whole clip (the converter faces the character however the camera saw it).
+--smooth N averages each pose over N frames each side, against jitter. --ground moves the whole clip up or down
+until the lowest point of the first frame stands on the floor. --sword draws the sword. Hands are always kept still:
+the hand has no joint. The clip plays once at 30 fps, and export_rbxmx.py exports it."""
+import bpy, json, math, os, sys
+from mathutils import Matrix, Quaternion, Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
+import check_sword, style, sword
+from rig import REST, RIG
+
+FPS = 30
+
+
+def sample(keys, t):
+    """(position, quaternion) at time t from [(time, position, quaternion)], held past the ends."""
+    if t <= keys[0][0]: return keys[0][1], keys[0][2]
+    for (a, p, q), (b, r, s) in zip(keys, keys[1:]):
+        if t <= b:
+            u = (t - a) / (b - a)
+            return p.lerp(r, u), q.slerp(s, u)
+    return keys[-1][1], keys[-1][2]
+
+
+def smooth(frames, width):
+    """Average each (position, quaternion) with `width` neighbours on each side."""
+    out = []
+    for i, (_, q) in enumerate(frames):
+        near = frames[max(0, i - width):i + width + 1]
+        total = [0.0] * 4
+        for _, r in near:
+            sign = 1 if q.dot(r) >= 0 else -1
+            total = [t + sign * c for t, c in zip(total, r)]
+        out.append((sum((p for p, _ in near), Vector()) / len(near), Quaternion(total).normalized()))
+    return out
+
+
+def tracks(data, yaw=0.0, width=0):
+    """{part: [(position, quaternion) on each frame]} from the dumped keyframes."""
+    keys = {}
+    for k in sorted(data["keyframes"], key=lambda k: k["t"]):
+        for part, c in k["poses"].items():
+            m = Matrix((c[3:6], c[6:9], c[9:12]))
+            keys.setdefault(part, []).append((k["t"], Vector(c[:3]), m.to_quaternion()))
+    end = round(max(k["t"] for k in data["keyframes"]) * FPS)
+    out = {p: [sample(v, f / FPS) for f in range(end + 1)] for p, v in keys.items()}
+    for p in ("LeftHand", "RightHand"): out.pop(p, None)
+    if width: out = {p: smooth(v, width) for p, v in out.items()}
+    turn = Quaternion((0, 1, 0), math.radians(yaw))             # about the root's up axis
+    root = out.get("HumanoidRootPart", [(Vector(), Quaternion())] * (end + 1))
+    out["HumanoidRootPart"] = [(turn @ p, turn @ q) for p, q in root]
+    return out, end
+
+
+def apply(arm, clip, frame):
+    """Pose and key the rig as `clip` is at `frame`: the reverse of export_rbxmx.transforms."""
+    torso = sum(sword.bounds(bpy.data.objects["UpperTorso_Geo"]), Vector()) / 2
+    to_world = Matrix.Translation(torso) @ sword.TO_BLENDER @ Matrix.Translation(-REST["UpperTorso"])
+
+    def joint(part):
+        p, q = clip[part][frame] if part in clip else (Vector(), Quaternion())
+        return Matrix.Translation(p) @ q.to_matrix().to_4x4()
+
+    placed = {"HumanoidRootPart": joint("HumanoidRootPart")}
+    poses = {}                                                  # armature-space matrix of each bone
+    for part, (parent, c0, c1) in RIG.items():
+        placed[part] = placed[parent] @ Matrix.Translation(c0) @ joint(part) @ Matrix.Translation(-Vector(c1))
+        moved = to_world @ placed[part] @ Matrix.Translation(-REST[part]) @ to_world.inverted()
+        bone = arm.data.bones[part]
+        poses[part] = arm.matrix_world.inverted() @ moved @ arm.matrix_world @ bone.matrix_local
+        above = bone.parent
+        rest, now = bone.matrix_local, poses[part]
+        if above:
+            rest = above.matrix_local.inverted() @ rest
+            held = poses.get(above.name, above.matrix_local)    # a bone outside RIG stays at rest
+            now = held.inverted() @ now
+        pb = arm.pose.bones[part]
+        pb.rotation_mode = "QUATERNION"
+        pb.matrix_basis = rest.inverted() @ now
+        pb.keyframe_insert("location", frame=frame)
+        pb.keyframe_insert("rotation_quaternion", frame=frame)
+
+
+def lowest(names):
+    return min(v.z for n in names for v in check_sword.verts(bpy.data.objects[n + "_Geo"])[0])
+
+
+def main(args):
+    src, out = args[0], os.path.abspath(args[1])
+    if os.path.exists(out): raise SystemExit(f"{out} exists: not overwriting")
+    yaw = float(args[args.index("--yaw") + 1]) if "--yaw" in args else 0.0
+    width = int(args[args.index("--smooth") + 1]) if "--smooth" in args else 0
+    with open(src, encoding="utf-8") as f: clip, end = tracks(json.load(f), yaw, width)
+    sc = bpy.context.scene; arm = bpy.data.objects["Armature"]
+    for o in bpy.data.objects:
+        if o.animation_data: o.animation_data_clear()
+    sc.render.fps, sc.frame_start, sc.frame_end = FPS, 0, end
+    for f in range(end + 1): apply(arm, clip, f)
+    if "--ground" in args:
+        sc.frame_set(0); bpy.context.view_layer.update()
+        lift = style.FLOOR - lowest(list(RIG))
+        clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for p, q in clip["HumanoidRootPart"]]
+        # the root has no bone, so lifting it means posing every part again
+        for f in range(end + 1): apply(arm, clip, f)
+    if "--sword" in args: sc["sword"] = True
+    bpy.ops.wm.save_as_mainfile(filepath=out)
+    print("IMPORTED", out, end + 1, "frames")
+
+
+if __name__ == "__main__":
+    main(sys.argv[sys.argv.index("--") + 1:])

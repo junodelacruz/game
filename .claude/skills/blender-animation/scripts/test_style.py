@@ -149,6 +149,14 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.fails("head nod", 0, 10, -10),
                          "FAIL head nod: frames 0.5 and 1, Parts, changes 20.000 deg (limit 8)")
 
+    def test_fall_only_goes_down(self):
+        self.assertEqual(style.only_down([(3, 5), (2, 3), (2.1, 3), (0.5, 0.6)]), 0)
+        self.assertAlmostEqual(style.only_down([(3, 5), (2, 3), (3, 4), (0.5, 0.6)]), 0.85)  # back up: dancing
+
+    def test_stance_checks_are_not_asked_during_a_fall(self):
+        found = style.skip_falls({("head nod", "Head"): [(0, 0), (5, 2), (12, 60)], ("gap", "a/b"): [(12, 1)]}, [(10, 20)])
+        self.assertEqual(found, {("head nod", "Head"): [(0, 0), (5, 2)], ("gap", "a/b"): [(12, 1)]})
+
 
 if __name__ == "__main__":
     unittest.main()

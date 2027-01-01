@@ -133,4 +133,9 @@ assert any(f.startswith("FAIL sword below floor: frame 0, Sword/floor") for f in
 pose()
 blade.constraints.clear(); blade.matrix_basis = Matrix.Translation((1.5, 0, 0)) @ blade.matrix_basis
 assert any(f.startswith("FAIL sword clipping: frame 0, Sword/") for f in style.judge(check_style.measure_sword(blade, 0, 0)))
+pose("LeftFoot", move=(0, -1.0, 0))
+assert any(f.startswith("FAIL below floor: frame 0, LeftFoot") for f in failures()), "a foot through the floor"
+assert check_style.falls("3:overhead;30-90:falls") == [(30, 90)]
+pose()
+assert not style.judge(check_style.measure_intent(None, "0-0:falls"))
 print("STYLE TESTS passed")

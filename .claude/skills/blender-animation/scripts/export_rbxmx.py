@@ -6,29 +6,15 @@ Markers are named moments that code can wait for with AnimationTrack:GetMarkerRe
 
 The rig file's shoulder pivot is 0.19 studs higher than the StarterCharacter's, so copying rotations would shift the arm.
 This works from where each part must end up, and Studio's own joint positions. Copied from StarterCharacter: if the
-character changes, update RIG.
+character changes, update rig.py.
 
 An attack that turns the sword in the fist (sc["sword_turn"], see sword.py) also gets a pose for the sword, under RightHand."""
 import bpy, os, sys
 from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import sword
+from rig import REST, RIG
 
-# part: (parent, joint seen from the parent's centre, joint seen from the part's centre). Parents come first.
-RIG = {
-    "LowerTorso": ("HumanoidRootPart", (0, -1, 0), (0, -.199972, 0)),
-    "UpperTorso": ("LowerTorso", (0, .200025, 0), (0, -.799986, 0)),
-    "Head": ("UpperTorso", (0, .800017, 0), (0, -.586, 0)),
-}
-for side, x in (("Left", -1), ("Right", 1)):
-    RIG |= {
-        side + "UpperArm": ("UpperTorso", (x, .563017, 0), (-.5 * x, .394327, 0)),
-        side + "LowerArm": (side + "UpperArm", (0, -.334165, 0), (0, .258579, 0)),
-        side + "Hand": (side + "LowerArm", (0, -.500929, 0), (0, .125045, 0)),
-        side + "UpperLeg": ("LowerTorso", (.5 * x, -.199972, 0), (0, .420782, 0)),
-        side + "LowerLeg": (side + "UpperLeg", (0, -.401, 0), (0, .3791, 0)),
-        side + "Foot": (side + "LowerLeg", (0, -.547157, 0), (0, .10194, 0)),
-    }
 SWORD = "StarterSword"                                          # the sword's name in Studio, which its pose must have
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = os.path.abspath(ARGS[0])
@@ -42,8 +28,6 @@ if KEYED - set(RIG): raise SystemExit(f"RIG does not cover {sorted(KEYED - set(R
 if any(not 0 <= f <= sc.frame_end for f, _ in MARKERS): raise SystemExit("a marker is outside the animation")
 
 move = lambda v: Matrix.Translation(Vector(v))
-REST = {"HumanoidRootPart": Vector()}                           # part centres at rest, seen from the root
-for part, (parent, c0, c1) in RIG.items(): REST[part] = REST[parent] + Vector(c0) - Vector(c1)
 torso = sum(sword.bounds(bpy.data.objects["UpperTorso_Geo"]), Vector()) / 2
 to_world = Matrix.Translation(torso) @ sword.TO_BLENDER @ move(-REST["UpperTorso"])
 

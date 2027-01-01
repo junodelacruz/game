@@ -36,6 +36,28 @@ Scripts build each animation from tuning values, check it, render it and export 
 9. **Hand over** the Studio import steps from rig-and-export.md. Wait for the asset ID.
 10. **Wire it up** on a new branch from an up-to-date `main`: add the ID to `src/shared/Config/Animation.luau`. `CustomAnimations` handles every folder listed in `slots`, so do not add a second script for those. Update the tests, `docs/systems/character.md` and `docs/assets.md`. Run stylua, selene, `lune run tests/run` and `rojo build`, then give the user the Studio test steps.
 
+## From a reference video
+For any motion that has a body in it the user can film (finisher, death, emote, hit reaction), **ask for a video before the first draft**. Motion invented from a description is what costs rounds: a hand-invented stagger "looks like hes dancing".
+
+First, for either way below:
+- Watch every part of it at 4 frames a second or more (`ffmpeg -i in.mp4 -vf "fps=4,scale=320:-1,tile=5x5" sheet_%02d.png`). If it is footage from a commercial game, stop and tell the user.
+- Write the beats with their times (wind-up, strike, hold, pull, fall) and the facing. Agree them in the plan.
+- Videos of people stay in `animations/reference/videos/`, which git ignores. Never commit them.
+
+**Reference-first, by hand.** Key the reference's main poses on the beats, then build as above. Change what the game needs (speed of the strike, a readable silhouette from the combat camera) and keep the rest. For a pose that will not pass, search instead of editing by hand: build many random variants of that one pose headless in parallel and score them on the checks.
+
+**Converter** (Studio's `generate_animation_from_video`):
+1. Make a copy with **one person in frame** (`-vf crop=...`) and only the beats wanted (`-ss`/`-t`). It uploads the video to Roblox, so ask the user first.
+2. The file's folder must be an approved upload directory (Assistant Settings > MCP Permissions). Only the user changes that; do not move the file somewhere approved instead.
+3. It returns a `KeyframeSequence`. If the result names a published asset, tell the user. Run `scripts/dump_keyframes.luau` on it with `execute_luau` and save the JSON it returns.
+4. Import it, then check it and fix it like any other clip:
+   ```sh
+   "$BLENDER" --background --factory-startup <skill>/assets/rig_working.blend --python-exit-code 1 --python <skill>/scripts/import_keyframes.py -- clip.json clip_v1.blend --ground --sword --smooth 2 --yaw 0
+   ```
+   It knows nothing of the sword: set the sword arm and `sword_turn` from the video. Clean up in a make script that opens the imported file, so each fix can be repeated.
+
+Show a video result as reference and render side by side, on the same beats. The checks apply to it in full. Neither way is finished until it has been seen in Studio: [try a draft without uploading](references/rig-and-export.md#trying-a-draft-in-studio).
+
 ## Comparing
 A GIF is only made of animations that passed `check_style.py`; stills and `.png` sheets are always made, to find faults with. A script of your own that makes GIFs must call `gate.require(blend, ...)` first. Do not work around a refusal: fix the animation, or show the user the failing frame as a still and ask. In a `compare_sheet.py` GIF, name the row of the animation already in the game with `--approved <label>`.
 `stills.py` renders chosen frames of a `.blend`, and `compare_sheet.py` puts folders of frames in one image, a row for each label and view:
@@ -55,13 +77,15 @@ FAIL gap: frame 13.5, LeftUpperArm/UpperTorso, 0.512 studs (limit 0.05, over it 
 
 Slight body clipping prints `WARN` and blocks nothing; heavy clipping, and an arm turning while inside the body, `FAIL`. It covers arm flips (`arm whip`, `arm wander`, `arm through body`), an elbow bent the wrong way, declared poses, hand rotation, sideways hip shift and tilt, head nod and bob, gaps at the joints, clipping and the drawn sword. The limits are in `style.py`, set from the approved animations; how each is meant is in style-feedback.md. **Do not raise a limit or change an approved animation to get a pass.** Show the user the frame and ask.
 
-**Declare what each version is meant to show.** In the make script, set `sc["intent"]` to `"frame:name"` pairs joined by `;`: `overhead` (each holding hand above the head and over it, the blade above it from the combat camera) and `sword seen` (at least half the blade not behind the body from the combat camera), and over a range, `13-20:cut down` (the blade drops without drifting sideways) and `1-20:edge leads` (the sharp, convex side of the blade goes first). Declare `edge leads` over every swing that cuts, not a thrust. `check_style.py -- "6-11:edge leads"` asks it of a clip that does not declare it. Add a measure to `INTENTS` in `check_style.py`, with a test, when a plan names a pose these do not cover.
+**Declare what each version is meant to show.** In the make script, set `sc["intent"]` to `"frame:name"` pairs joined by `;`: `overhead` (each holding hand above the head and over it, the blade above it from the combat camera) and `sword seen` (at least half the blade not behind the body from the combat camera), and over a range, `13-20:cut down` (the blade drops without drifting sideways) and `1-20:edge leads` (the sharp, convex side of the blade goes first). Declare `edge leads` over every swing that cuts, not a thrust. `check_style.py -- "6-11:edge leads"` asks it of a clip that does not declare it. Add a measure to `INTENTS` in `check_style.py`, with a test, when a plan names a pose these do not cover. Declare `"20-90:falls"` on a death or knockdown, from where the body starts to drop to the last frame: the hips and head may not come back up, and over those frames hip shift, hip tilt, head nod and head bob are not asked. A stagger before it is still judged.
+
+**Before showing anything**, run the checks again on the exact files being shown, after any merge from `main` too, and fix every `FAIL`. "The same as the approved version" is not a reason to show a failure. Check a fix against the user's words, not only the checks: a pose changed to pass `sword seen` once broke "pull rapidly straight". The checks print only the worst frame for each part, so rerun after each fix.
 
 Look at the front and side views as well as the combat camera. Passing does not replace looking at the renders:
 - A gap is only found when the two parts of a joint are apart. A wedge that opens while they still touch elsewhere passes.
 - Knees, elbows and ankles overlap by design, so they have no clipping check.
 
-`check_loop.py` and `check_idle.py` still print measurements (feet, seam, lag) without failing the build. After changing the style checks, run `test_style.py` and `test_check_style.py`.
+`check_loop.py` and `check_idle.py` still print measurements (feet, seam, lag) without failing the build. After changing the style checks, run `test_style.py`, `test_check_style.py` and `test_import.py`.
 
 ## Holding the sword
 For an animation played with the sword drawn, add `sc["sword"] = True` in the make script's `main()`, before it saves. Then:

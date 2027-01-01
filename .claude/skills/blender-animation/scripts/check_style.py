@@ -122,6 +122,8 @@ def measure_body(first, last):
         add("head bob", "Head/LowerTorso", f, head.translation.z - hips.translation.z)
 
         posed = {n: Part(n) for n in names}
+        for n in names:
+            add("below floor", n, f, style.FLOOR - posed[n].low.z)
         for a, b in JOINTS:
             add("gap", f"{a}/{b}", f, gap(posed[a], posed[b]))
         for check, name, others in CLIPS:
@@ -197,7 +199,19 @@ def cut_down(blade, posed):
 
 
 INTENTS = {"overhead": overhead, "sword seen": sword_seen}
-OVER_FRAMES = {"cut down": (cut_down, style.straight_down)}      # "13-20:cut down"
+def heights(blade, posed):
+    """(hips height, head height) now, for only_down to compare over a fall."""
+    return tuple((posed[n].low.z + posed[n].high.z) / 2 for n in ("LowerTorso", "Head"))
+
+
+# "13-20:cut down", "30-90:falls". A fall needs no sword
+OVER_FRAMES = {"cut down": (cut_down, style.straight_down), "falls": (heights, style.only_down)}
+
+
+def falls(intents):
+    """[(first, last)] of each declared fall."""
+    return [tuple(int(x) for x in f.split("-")) for f, name in (i.split(":") for i in intents.split(";") if i)
+            if name == "falls"]
 
 
 def edge_leads(blade, first, last):
@@ -241,12 +255,16 @@ def measure_intent(blade, intents):
 def main():
     sc = bpy.context.scene
     found = measure_body(sc.frame_start, sc.frame_end)
+    extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []     # "6-11:edge leads" to ask more
+    intents = ";".join(filter(None, [sc.get("intent")] + extra))
+    found = style.skip_falls(found, falls(intents))
+    blade = None
     if sc.get("sword"):                                  # the sheathed sword is not checked (issue #58)
         blade = sword.attach()
         found.update(measure_sword(blade, *sword.held(sc)))
-        extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []     # "6-11:edge leads" to ask more
-        intents = ";".join(filter(None, [sc.get("intent")] + extra))
-        if intents: found.update(measure_intent(blade, intents))
+    elif intents:
+        intents = ";".join(i for i in intents.split(";") if i.endswith(":falls"))
+    if intents: found.update(measure_intent(blade, intents))
     clip = sc.get("clip_bones")                          # layer_clip.py: only these bones come from the clip
     if clip:
         body = {k: v for k, v in found.items() if not style.concerns(k, clip)}

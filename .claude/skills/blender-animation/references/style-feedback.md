@@ -3,6 +3,9 @@
 Add to this file when the user gives feedback that should apply to later animations.
 
 ## What the user likes
+- **Their approved clips, modified modestly for weight**: arm rotations, footing and timing kept, weight added from the hips, chest turn and crouch. Prefer this to a new motion.
+- Motion that follows a video of them doing it (combo 1 to 4: 2 rounds, against 4 on a clip built from descriptions).
+- A finisher's sword pull is "rapidly STRAIGHT". A death does not just drop: the enemy stays up a while, staggers, then collapses.
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly, as `SHOULDER_OUT` does.
 - **Slight clipping between the character's own body parts is fine** (limbs, torso, head). Fix it only when it is easy to see in the game view at in-game speed, or a part passes well into or through another. Do not change an approved pose to remove slight clipping.
@@ -79,6 +82,13 @@ Add a row when the user rejects something a check could have caught, or when you
 | "The overhand doesnt go straight down": it ended out to the side | Declare `"13-20:cut down"` on an overhead cut |
 | Big new poses and slower timing were rejected: "they look off, unnatural and unrealistic... the originals are better off kept" | Change an approved clip by layering on it: arm rotations, footing and timing stay, and weight comes from the hips, chest turn and crouch |
 | The dash's "sharp side isn't front facing throughout the swing": the script aimed the edge only while the blade turned fast, so wind-ups and turnarounds drifted up to 31° | Declare `"1-20:edge leads"` over the whole swing and fix by rolling the sword about its own blade (`sc["sword_turn"]`), which leaves the path alone. The sharp side is the convex one (mesh -X, the same in Studio) |
+| A death with a hand-invented stagger: "it just looks like hes dancing" | Ask for a video first; declare `falls` from the first drop |
+| A body part sank through the floor and nothing measured it | `below floor` |
+| Check results from before a merge were reported, after new checks had arrived | Rerun on the files being shown |
+| A failing check was called "same as approved" and the clip offered for approval | Only an accepted failure may be shown, named as such |
+| Enemy clips were rendered without their sword, which pointed at the player in game | Set `sc["sword"]` on enemy clips too |
+| A clip that looked fine in Blender: the stagger was too small in game | See it in Studio before asking for approval |
+| A re-export kept the old file, which was then recorded (`export_rbxmx.py` does not overwrite) | Give each export a new name |
 | A key pose change the camera cannot see: it looks along the character's facing, so leaning forward or back barely shows | Make differences in height, width, torso turn and where the sword is on screen |
 
 ## What the build fails on
@@ -103,6 +113,7 @@ Add a row when the user rejects something a check could have caught, or when you
 | Leg inside torso | 75% | 72% (roll) |
 | Leg inside the other leg | warn 15%, fail 50% | 10% |
 | Head inside upper torso | warn 20%, fail 50% | 9% |
+| A body part below the floor | 0.30 studs | 0.24 (combo lunges) |
 | Drawn sword into the body or floor | any | none |
 
 Hips and head are judged on how much they change, so a constant lean or head tilt passes: the sword idle holds its hips 0.10 studs and 2° toward the sword side.

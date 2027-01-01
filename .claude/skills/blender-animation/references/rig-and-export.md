@@ -42,6 +42,9 @@ The run looks slower in the editor than in the GIF, because only the game speeds
 
 **Set IDs from code only.** Editing them in `Animate` or in Avatar Settings > Custom Clips did not work. Keep Animation Packs on Standard R15 and Clips on Player Choice.
 
+## Trying a draft in Studio
+No upload is needed. Put the exported `.rbxmx` in a temporary folder under the main folder's `src/shared` (Rojo syncs it as a `KeyframeSequence`) and set the config id to `KeyframeSequenceProvider:RegisterKeyframeSequence(sequence)`. Record it with video capture, then remove the folder and restore the main folder (docs/WORKFLOW.md section 7). For a death: Roblox switches the avatar's joints off at death and respawns after about 3 s, which cuts a longer clip off.
+
 ## Studio test
 Run `rojo serve`, connect, press Play, and paste this in the Command Bar (client view). For movement, right-click far away straight after:
 ```lua

@@ -29,6 +29,7 @@ LIMITS = {
     "arm through body": (15, "deg in one frame"),  # an arm still turning while over the "arm in body" limit: a flip
     "sword clipping": (0, "intersecting face pairs"),
     "sword below floor": (0, "studs"),
+    "below floor": (0.30, "studs"),          # a body part sunk into the floor; approved lunges reach 0.24
 }
 # Body clipping is tolerated up to here: over its LIMITS value is a WARN, which blocks nothing; over this it FAILs.
 # The worst approved arm overlap is 0.47 (combo attack 3's hands). Legs keep their one limit, 0.75
@@ -37,6 +38,9 @@ HEAVY = {"arm in body": 0.50, "arm in arm": 0.50, "leg in leg": 0.50, "head in t
 CHANGE = {"hip shift", "hip tilt", "head nod", "head bob"}
 # While running, the sheathed sword already sits inside these parts (issue #58), so the blade has to cross them
 # as it comes off or goes onto the back. Only near the swap, and only over a run
+# A fall is declared with "a-b:falls". It may not come back up, and over those frames the stance checks are not asked
+FALL_EXEMPT = {"hip shift", "hip tilt", "head nod", "head bob"}
+FALL_BOUNCE = 0.15                          # studs the hips or head may rise again
 SWAP_PARTS = {"Head", "LowerTorso", "LeftUpperLeg", "LeftLowerLeg"}
 SWAP_FRAMES = 3
 
@@ -116,6 +120,23 @@ def straight_down(samples):
     hands, blades, heights = zip(*samples)
     sideways = max(max(hands) - min(hands), max(blades) - min(blades))
     return max(0.0, sideways - 0.6, 1.5 - (heights[0] - heights[-1]))
+
+
+def only_down(samples):
+    """Studs a fall comes back up beyond FALL_BOUNCE. samples: (hips height, head height) on each frame. A body that
+    rises again reads as dancing."""
+    risen = 0.0
+    for heights in zip(*samples):
+        low = heights[0]
+        for h in heights:
+            low = min(low, h); risen = max(risen, h - low)
+    return max(0.0, risen - FALL_BOUNCE)
+
+
+def skip_falls(measurements, falls):
+    """The stance checks without the samples inside a fall. falls: [(first, last frame)]."""
+    return {k: [s for s in v if not (k[0] in FALL_EXEMPT and any(a <= s[0] <= b for a, b in falls))]
+            for k, v in measurements.items()}
 
 
 def split_swap(measurements, swap):
