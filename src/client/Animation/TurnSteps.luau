@@ -18,7 +18,6 @@ function TurnSteps.new(animator: Animator, root: BasePart): (deltaTime: number, 
 	local tracks: { [TurnStepLogic.Way]: AnimationTrack } = {}
 	local ids: { [TurnStepLogic.Way]: string } = { left = SETTINGS.left, right = SETTINGS.right }
 	for way, id in ids do
-		-- Empty until the clip is published
 		if id ~= "" then
 			local animation = Instance.new("Animation")
 			animation.AnimationId = id

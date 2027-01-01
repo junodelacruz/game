@@ -23,8 +23,8 @@ return {
 
 	-- Steps played over the sword idle while a standing character is turned; legs and hips only. Rules: TurnStepLogic
 	swordTurn = {
-		left = "", -- empty until published
-		right = "",
+		left = "rbxassetid://113546089253608",
+		right = "rbxassetid://121012431043028",
 		priority = "Action", -- over the sword idle, which is Movement
 		fadeTime = 0.12, -- seconds
 		authoredRate = 150, -- degrees a second the clips are made for
