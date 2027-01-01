@@ -37,7 +37,8 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Hit reaction animation, `stagger_upper` (`80774824910768`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Hit reaction animation, `parried` (`126839801886897`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Hit reaction animation, `stagger`, full body (`84257472352937`), not used | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Dash swing combo animation, `dash_combo` (`71339984644158`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Dash swing combo animation, `dash_combo` (`71339984644158`), no longer used | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Dash swing combo animation, `dash_combo_v2` (`124964730946675`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Charge hold animation, `charge_hold` (`84322741706612`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Charged release combo animation, `release_combo` (`99796618075329`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword attack while running animation (`99156996817801`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |

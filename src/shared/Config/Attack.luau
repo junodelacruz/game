@@ -125,7 +125,7 @@ return {
 		distanceSlack = 6,
 
 		-- A two-handed rising cut on a long lunge, then a full turn into a spin slash (issue #169)
-		clip = "rbxassetid://71339984644158",
+		clip = "rbxassetid://124964730946675",
 		fadeTime = 0.05,
 		duration = 33 / 30,
 		hitTime = 7 / 30, -- the first hit's
