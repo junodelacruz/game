@@ -8,6 +8,8 @@ frames where it is buried in the torso. --intent "0-150:reacts;150-245:falls" de
 --hold F keeps the pose of frame F to the end, for a body that has landed but still jitters.
 --steady A-B turns the body evenly from its facing at frame A to its facing at frame B, where the converter
 mistook front for back.
+--splice other.json C-D A-B takes the legs from frames C to D of another clip (holding D), over frames A to B of this one
+(a kneel the converter lost here but caught there), eased in and out, with the body lowered onto them.
 --smooth N averages each pose over N frames each side, against jitter. --ground moves the whole clip up or down
 until the lowest point of the first frame stands on the floor. --floor lifts any frame that sinks through the floor,
 as a converted fall does. --sword draws the sword. Hands are always kept still:
@@ -79,6 +81,7 @@ def drift(clip, share):
     return out
 
 
+SINK = 0.2                       # studs --floor lets a part stay sunk; lifting it all out makes a landing bounce
 BURIED = 0.4                     # share of a forearm or hand inside the torso that --clear-arms acts on
 STEP, MOST = 5, 60               # degrees
 
@@ -95,6 +98,32 @@ def steady(clip, first, last):
         pivot = p + q @ hips[f][0]                              # turn about the hips, not the root
         root[f] = (pivot + turn @ (p - pivot), turn @ q)
     return {**clip, "HumanoidRootPart": root}
+
+
+LEGS = [s + p for s in ("Left", "Right") for p in ("UpperLeg", "LowerLeg", "Foot")]
+RAMP_IN, RAMP_OUT = 8, 14                                        # frames
+
+
+def weight(f, first, last):
+    """How much of the spliced clip shows on frame f: eases in from `first`, and out after `last`."""
+    w = max(0.0, min(1.0, (f - first) / RAMP_IN, 1 - (f - last) / RAMP_OUT))
+    return w * w * (3 - 2 * w)
+
+
+def splice(arm, clip, other, source, first, last, end):
+    """Give `clip` the legs of `other` from its frames `source` (from, to), over frames first..last, and stand it on them."""
+    out = {p: list(v) for p, v in clip.items()}
+    for f in range(first, min(end, last + RAMP_OUT) + 1):
+        w = weight(f, first, last)
+        for part in LEGS:
+            if part not in other: continue
+            p, q = out[part][f]
+            r, s = other[part][min(source[0] + f - first, source[1], len(other[part]) - 1)]
+            out[part][f] = (p.lerp(r, w), q.slerp(s, w))
+        apply(arm, out, f); bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+        p, q = out["HumanoidRootPart"][f]
+        out["HumanoidRootPart"][f] = (p + Vector((0, (style.FLOOR - lowest(LEGS)) * w, 0)), q)
+    return out
 
 
 def ease(values, width=4):
@@ -191,6 +220,12 @@ def main(args):
         if o.animation_data: o.animation_data_clear()
     sc.render.fps, sc.frame_start, sc.frame_end = FPS, 0, end
     for f in range(end + 1): apply(arm, clip, f)
+    if "--splice" in args:
+        i = args.index("--splice")
+        with open(args[i + 1], encoding="utf-8") as f: other, _ = tracks(json.load(f), 0.0, width)
+        first, last = (int(x) for x in args[i + 3].split("-"))
+        clip = splice(arm, clip, other, [int(x) for x in args[i + 2].split("-")], first, last, end)
+        for f in range(end + 1): apply(arm, clip, f)
     if "--ground" in args:
         sc.frame_set(0); bpy.context.view_layer.update()
         lift = style.FLOOR - lowest(list(RIG))
@@ -202,7 +237,7 @@ def main(args):
         lifts = []
         for f in range(end + 1):
             sc.frame_set(f); bpy.context.view_layer.update()
-            lifts.append(max(0.0, style.FLOOR - lowest(list(RIG))))
+            lifts.append(max(0.0, style.FLOOR - SINK - lowest(list(RIG))))
         clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for (p, q), lift in zip(clip["HumanoidRootPart"], ease(lifts, 2))]
         for f in range(end + 1): apply(arm, clip, f)
     if "--sword" in args: sc["sword"] = True

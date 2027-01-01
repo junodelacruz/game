@@ -61,4 +61,6 @@ moved = import_keyframes.drift({p: [(Vector(), Quaternion()), (Vector((2, -1, 4)
 assert (moved["LowerTorso"][1][0] - Vector((1, -1, 2))).length < 1e-6
 eased = import_keyframes.ease([0, 0, 0, 6, 0, 0, 0], 2)
 assert eased[3] >= 6 and 0 < eased[0] < eased[3], eased
+w = [import_keyframes.weight(f, 10, 30) for f in (10, 14, 18, 30, 37, 44)]
+assert w[0] == 0 and 0 < w[1] < w[2] == w[3] == 1 and 0 < w[4] < 1 and w[5] == 0, w
 print("test_import passed")
