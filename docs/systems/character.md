@@ -80,7 +80,7 @@ makes the character pop.
 of 12.8 or more. Below that they slide. Changing `HipHeight` without resizing the legs also makes them slide.
 `SwordAnimation` sets the sword run's speed the same way: `speed / 16 * 1.25 / (HipHeight / 2)`.
 
-To make or change an animation, use the `blender-animation` skill in `.claude/skills/`.
+To make or change an animation, use the `animation` skill in `.claude/skills/`. It works live in an open Blender.
 
 ## Studio setup
 Each place needs its own copy of the model: Dev, and both Test places.

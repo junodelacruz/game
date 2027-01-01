@@ -21,4 +21,4 @@
   - systems/player-health.md: player max health, and healing outside combat
   - systems/sword.md: carrying, drawing and sheathing the sword, its template and remotes
 
-Skills with step-by-step guides are in `.claude/skills/`: `blender-animation`, `weapon-model` and `vfx`.
+Skills with step-by-step guides are in `.claude/skills/`: `animation`, `weapon-model` and `vfx`.

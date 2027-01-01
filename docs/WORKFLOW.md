@@ -27,7 +27,7 @@ How we build this game together. Both developers follow this document. Update it
 | Simple props and blockouts                         | Build in Studio with parts                                                 |
 | Custom 3D models (free)                            | Roblox's built-in mesh generator in Studio                                 |
 | Cleaning up or optimizing a mesh                   | Blender (Blender MCP optional, for Claude-driven cleanup and batch export) |
-| Character animation                                | Roblox Animation Editor; Waspes free tier as an option                     |
+| Character animation                                | Blender, live through the Blender MCP: the `animation` skill               |
 | Design notes, references, decisions                | Markdown files in `docs/`                                                  |
 | Task tracking                                      | GitHub Issues                                                              |
 | Formatting and linting                             | StyLua and Selene (installed through Rokit)                                |

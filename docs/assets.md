@@ -57,7 +57,7 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Parry animation, `parry` (`70882801489713`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Block hit animation, `block_hit` (`94524339611509`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Guard break animation, `guard_break` (`122177827456041`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Animation rig (`rig_working.blend` in the `blender-animation` skill) | Official Roblox rig, imported into Blender | Downloaded from Roblox | Publicly shared by Roblox | junodelacruz | 2026-12-26 |
+| Animation rig (`rig_working.blend` in the `animation` skill) | Official Roblox rig, imported into Blender | Downloaded from Roblox | Publicly shared by Roblox | junodelacruz | 2026-12-26 |
 | Starter sword model (`StarterSword.fbx` and its palette) | Original, made in Blender from concept art | `assets/sword/build_sword.py` | Original | junodelacruz | 2026-12-26 |
 | Finisher animation, `finisher_execute` (`94820640636118`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Finished enemy animation, `finisher_executed` (`90726515985275`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
