@@ -68,8 +68,8 @@ judges a hit:
 
 ### Animation and effects
 The clip (`Roll/Dodge`) is a shoulder roll, curled tight, with the left arm guarding the head. It is as long as
-`duration`, so change them together. It is made by `animations/make_roll_v1.py`, which git ignores; see the
-`blender-animation` skill. Its markers `TakeOff` and `Land` kick up dust. One sound covers the whole roll, built by
+`duration`, so change them together. To change it, use the
+`animation` skill. Its markers `TakeOff` and `Land` kick up dust. One sound covers the whole roll, built by
 `assets/sounds/dodge/build_dodge_sounds.py`.
 
 ## Remotes
