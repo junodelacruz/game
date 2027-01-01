@@ -6,9 +6,8 @@ return {
 	remotes = { folder = "FinisherRemotes", finisher = "Finisher" }, -- in ReplicatedStorage, created by the server
 	key = "G", -- an Enum.KeyCode name
 
-	-- When an enemy may be finished: "stagger", while its full stagger meter (or broken guard) holds it helpless, or
-	-- "lowHealth", while its health is at most lowHealthShare of its maximum
-	trigger = "stagger",
+	-- An enemy may be finished while its full stagger meter (or broken guard) holds it helpless, and also while its
+	-- health is at most this share of its maximum; 0 leaves only the first
 	lowHealthShare = 0.25,
 
 	range = 8, -- between root parts, to start one

@@ -11,18 +11,15 @@ export type Target = {
 	finishing: boolean?, -- one is under way
 }
 
-export type Rules = {
-	trigger: string,
-	lowHealthShare: number,
-}
+export type Rules = { lowHealthShare: number }
 
 -- Until when it may be finished, in the time of now; math.huge while nothing says when it ends. Nil if it may not.
 function FinisherRules.openUntil(target: Target, now: number, rules: Rules): number?
 	if target.mode == "defeated" or target.mode == "return" or target.finishing or target.health <= 0 then
 		return nil
 	end
-	if rules.trigger == "lowHealth" then
-		return if target.health <= target.maxHealth * rules.lowHealthShare then math.huge else nil
+	if target.health <= target.maxHealth * rules.lowHealthShare then
+		return math.huge
 	end
 	local untilTime = target.brokenUntil
 	return if untilTime and now < untilTime then untilTime else nil

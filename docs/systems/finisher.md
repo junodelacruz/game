@@ -20,10 +20,10 @@ finisher.
 - `FinisherCamera` with `FinisherShot` (with tests), `ImpactFrames` with `ImpactShape` (with tests).
 
 ## Rules
-- **Trigger** (`trigger` in the config, still to be decided by the designer):
-  - `"stagger"` (default): while a full stagger meter or a broken guard holds the enemy helpless (2 s for the
-    swordsman, its `stagger.stunTime`). A stun from one heavy hit does not count.
-  - `"lowHealth"`: while its health is at most `lowHealthShare` of its maximum.
+- **Trigger**, either of:
+  - a full stagger meter or a broken guard holds the enemy helpless (the swordsman's `stagger.stunTime`, 2 s). A stun
+    from one heavy hit does not count;
+  - its health is at most `lowHealthShare` (a quarter) of its maximum, whatever it is doing.
 - A cue `G FINISH` shows over the nearest open enemy within `range`, in combat with the sword in the hand. `G` asks.
 - The attacker is moved to `distance` in front of the enemy and locked for `duration`. Enemy hits that land meanwhile
   do nothing, and the server refuses attacks, rolls and guards.
