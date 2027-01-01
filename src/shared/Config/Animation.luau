@@ -30,7 +30,7 @@ return {
 		authoredRate = 150, -- degrees a second the clips are made for
 		startRate = 30, -- a slower turn starts no step
 		stopRate = 15, -- and a step goes on until the turn is slower than this
-		minSpeed = 0.7, -- limits of the playback speed
+		minSpeed = 0.4, -- limits of the playback speed
 		maxSpeed = 2.2,
 		smoothTime = 0.05, -- seconds the measured turn rate is averaged over
 	},
