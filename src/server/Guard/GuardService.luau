@@ -49,7 +49,7 @@ end
 -- Makes a new meter the current one and shows it to the player
 local function setMeter(player: Player, meter: StaggerMeter.State)
 	meters[player] = meter
-	player:SetAttribute(METER.valueAttribute, math.ceil(meter.value))
+	player:SetAttribute(METER.valueAttribute, math.floor(meter.value))
 end
 
 local function isImmune(player: Player, now: number): boolean
