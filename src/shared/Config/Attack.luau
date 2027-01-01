@@ -18,7 +18,7 @@ return {
 	combo = {
 		hits = {
 			{ -- diagonal, upper right to lower left
-				clip = "rbxassetid://85422700110408",
+				clip = "rbxassetid://135136507416662",
 				duration = 26 / 30,
 				hitTime = 9 / 30,
 				chainAt = 16 / 30,
@@ -26,7 +26,7 @@ return {
 				step = { { time = 4 / 30, distance = 0 }, { time = 10 / 30, distance = 2 } },
 			},
 			{ -- level, left to right, with hardly any step
-				clip = "rbxassetid://91039899268038",
+				clip = "rbxassetid://108904588630730",
 				duration = 26 / 30,
 				hitTime = 9 / 30,
 				chainAt = 16 / 30,
@@ -34,7 +34,7 @@ return {
 				step = { { time = 5 / 30, distance = 0 }, { time = 9 / 30, distance = 0.5 } },
 			},
 			{ -- two-handed, lower right to upper left
-				clip = "rbxassetid://74925344728958",
+				clip = "rbxassetid://130439569838233",
 				duration = 27 / 30,
 				hitTime = 10 / 30,
 				chainAt = 17 / 30,
@@ -42,7 +42,7 @@ return {
 				step = { { time = 1 / 30, distance = 0 }, { time = 8 / 30, distance = 2 } },
 			},
 			{ -- the finisher, a lunging two-handed thrust
-				clip = "rbxassetid://128438980939180",
+				clip = "rbxassetid://127117862549744",
 				duration = 32 / 30,
 				hitTime = 11 / 30,
 				damage = 35,
