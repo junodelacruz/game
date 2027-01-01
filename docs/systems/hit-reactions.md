@@ -6,17 +6,17 @@ back when it is parried. A flinch is for the eye only (see [enemies](enemy.md#fl
 stagger is a stun, below.
 
 ## How it works
-The clips and limits are in `Config/Reactions`; which one plays is in `ReactionRules` (shared, with tests).
+The clips and limits are in `Config/Reactions`, the clips' keys in `assets/animation/reactions`; which one plays is in `ReactionRules` (shared, with tests).
 
 | Who | When | Clip | Legs |
 | --- | ---- | ---- | ---- |
 | Player | A blow gets through under `heavyDamage` (30) | `front`, `left` or `right` | Left alone |
-| Player | A heavy blow stuns them (25 or more) | `stagger`, slowed to the stun | Left alone |
+| Player | A heavy blow stuns them (25 or more) | `stagger`, stretched to the stun | Left alone |
 | Enemy | It flinches from a hit under `heavyDamage` (35) | `front`, `left` or `right` | Keyed; it stands |
-| Enemy | A heavy blow stuns it (35 or more) | `stagger`, slowed to the stun | Left alone |
-| Enemy | Its blow is parried | `parried`, slowed to `parryRecovery` | Keyed; it stands |
-| Enemy | A full charge reaches it | `stagger`, slowed to `charge.recovery`; no stun | Left alone |
-| Player | An enemy parries their blow | `parried`, slowed to `enemyParry.recovery` | Keyed until they move, roll or guard |
+| Enemy | A heavy blow stuns it (35 or more) | `stagger`, stretched to the stun | Left alone |
+| Enemy | Its blow is parried | `parried`, as long as `parryRecovery` | Keyed; it stands |
+| Enemy | A full charge reaches it | `stagger`, sped up to `charge.recovery`; no stun | Left alone |
+| Player | An enemy parries their blow | `parried`, sped up to `enemyParry.recovery` | Keyed until they move, roll or guard |
 
 - **Side:** where the attacker is from the one hit. Within `frontHalfAngle` of the facing is the front; anything else,
   also from behind, is the nearer side.

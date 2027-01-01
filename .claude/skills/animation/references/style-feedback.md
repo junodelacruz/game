@@ -74,6 +74,7 @@ One row after each approval, to see whether rounds are going down.
 | Combo attacks 2 to 4, live in Blender (#216) | 1 | Nothing. Accepted: up to 30% of an arm part in the body where both hands hold the sword, and back toes that drag |
 | Charge hold, charged release and dash swing, live in Blender (#216) | 1 | Nothing. Accepted: feet that slide up to 0.36 studs in the lunges, and up to 34% arm overlap |
 | Guard raise, hold, block hit, parry and guard break, live in Blender (#216) | 1 | Nothing. Accepted: back foot slides up to 0.07 studs |
+| Flinches, stagger and parried, live in Blender (#216) | 1 | Nothing. Built without a video, from the approved guard clips |
 | Turn steps, left and right, v1 (#207) | 1 | Nothing |
 | Draw and sheathe, v2 | not counted | Grip moved to where the sword really is in Studio |
 | Sheathe, v3 (#95) | 1 | The return from the grip to the side takes 4 frames longer (0.83 s in all), because the arm whipped back |
