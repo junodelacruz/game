@@ -29,7 +29,8 @@ finisher.
   blade in the right hand meets the middle of the chest), walk
   in over `walk.time`, and are locked for `duration`. With a wall in the way they skip the walk. Enemy hits that land meanwhile
   do nothing, and the server refuses attacks, rolls and guards.
-- The enemy is held: nothing else hurts it. At `defeatTime` it is defeated and falls apart. If the attacker leaves or
+- The enemy is held: nothing else hurts it. At `defeatTime` it is defeated; its body stays lying (`EnemyBody.lieDead`) until the
+  respawn. With the placeholder clip it falls apart instead. If the attacker leaves or
   dies first, it recovers.
 
 ## Timeline (seconds from the start)
@@ -41,7 +42,7 @@ finisher.
 | to `pullTime` | The blade is held in |
 | `pullTime` 2.93 | It is pulled straight out along its own line: second flash and sound |
 | after | The attacker turns side-on, so the camera behind sees it, and slowly wipes the blade over the left forearm |
-| `defeatTime` 3.87 | The enemy falls apart |
+| `defeatTime` 3.87 | The enemy is defeated, on the ground where the pull left it, and stays until it respawns |
 | `duration` 5.27 | Control returns |
 
 The camera is not changed: the normal combat camera stays as the player has it. `CombatFacing` is suspended, so that

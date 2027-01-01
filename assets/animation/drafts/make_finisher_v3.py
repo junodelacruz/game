@@ -133,8 +133,15 @@ def executed(idle):
                  footR=kneel, blade=(-.65, .15, .75), head=(0, 9))
     slump = limp((-1.48, -.2, -4), (27, -4), (-2.3, 1.4, .7), (1.75, 1.25, .5), footL=foot(xl, zl - .1, 0, 0, 6),
                  footR=kneel, blade=(-.65, .2, .73), head=(0, 13))
+    # Dead: over forward from the knees onto the chest, and still
+    def flat_out(up, forward, pitch, chest, feet, fist, left, head):
+        P = limp((up, forward, -6), (chest, -4), fist, left, footL=foot(xl + .1, feet[0], feet[2], 80, 8),
+                 footR=foot(xr - .1, feet[1], feet[2], 80, -10), blade=(-.92, .12, .37), head=(0, head))
+        return {**P, "hips": (P["hips"][0], (pitch, -6, P["hips"][1][2])), "head": (min(80, HEAD + pitch * .6), 0, head)}
+    tip = flat_out(-1.65, .25, 40, 22, (-1.0, -1.15, 0), (-2.95, .95, 1.45), (1.9, .7, 1.4), 16)
+    down = flat_out(-2.0, .45, 84, 6, (-1.1, -1.25, 0), (-3.0, .6, 1.3), (2.1, .35, 1.7), 30)
     return [(0, reel), (12, sway), (24, reel), (36, sway), (HIT - 2, reel), (HIT + 2, struck), (58, hang), (PULL, sag),
-            (PULL + 6, yanked), (PULL + 18, knees), (PULL + 28, slump), (END, slump)]
+            (PULL + 6, yanked), (PULL + 18, knees), (PULL + 24, slump), (PULL + 32, tip), (PULL + 40, down), (END, down)]
 # ===========================================================================
 
 VECTORS = (("hips", 0), ("hips", 1))

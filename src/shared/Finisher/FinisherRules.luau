@@ -25,6 +25,12 @@ function FinisherRules.openUntil(target: Target, now: number, rules: Rules): num
 	return if untilTime and now < untilTime then untilTime else nil
 end
 
+-- Whether the defeated body stays, lying where its clip left it, instead of falling apart: only after a finisher, and
+-- only with a clip that lays it down (the placeholder leaves it standing)
+function FinisherRules.staysDown(wasFinished: boolean?, clip: string): boolean
+	return wasFinished == true and clip ~= ""
+end
+
 -- Whether a target dx, dy, dz away is near enough
 function FinisherRules.inReach(dx: number, dy: number, dz: number, range: number, maxHeight: number): boolean
 	return math.abs(dy) <= maxHeight and dx * dx + dz * dz <= range * range

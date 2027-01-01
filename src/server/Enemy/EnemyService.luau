@@ -273,7 +273,11 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	if state.mode == "defeated" then
 		DamageTargets.unregister(body.model)
 		EnemyBody.endSwing(body)
-		EnemyBody.fallApart(body)
+		if FinisherRules.staysDown(previous.finishing, FinisherConfig.clips.enemy) and body.humanoid.Health > 0 then
+			EnemyBody.lieDead(body)
+		else
+			EnemyBody.fallApart(body)
+		end
 		return
 	end
 
@@ -466,7 +470,8 @@ local function remove(enemy: Enemy)
 end
 
 local function updateDefeated(enemy: Enemy, now: number)
-	if not EnemyState.isVisible(enemy.state, now, Config.defeatedVisibleTime) then
+	local lying = enemy.body ~= nil and enemy.body.lying
+	if not lying and not EnemyState.isVisible(enemy.state, now, Config.defeatedVisibleTime) then
 		hideBody(enemy)
 	end
 	local state = EnemyState.respawn(enemy.state, now, enemy.definition)

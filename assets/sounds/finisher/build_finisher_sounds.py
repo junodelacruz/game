@@ -22,6 +22,9 @@ def hit(): # heavier and longer than the combo finisher's hit, with a held tail
         (shape(cut("squish_06",0,.6,1.1,.03),.03,.10,.14),.11,-7),                      # debris: it sinks further
         (shape(band(cut("sword-knife-clash-12",.02,.9,1.4),3800,13000),.02,.03,.18),.015,-18), # ring
         (shape(air(r,1.1,100,320),.012,.08,.22),0,-12),                                 # tail
+        # the pierce's low oomf: body blows slowed right down, kept where laptop speakers still carry them
+        (shape(band(dodge("thwack-02",0,.9,.55,.012),80,260),.012,.10,.20),0,4),
+        (shape(band(dodge("thwack-04",0,.9,.45,.012),70,180),.030,.12,.26),.02,1),
         ],-12,r)
 def pull(): # the blade out, then flicked clean
     r=np.random.default_rng(602)

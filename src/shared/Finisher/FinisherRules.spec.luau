@@ -30,6 +30,11 @@ return {
 			assert(FinisherRules.openUntil(target(broken), 10, RULES) == nil, "wrong")
 		end
 	end,
+	["only a finished enemy with a clip stays down"] = function()
+		assert(FinisherRules.staysDown(true, "rbxassetid://1"), "should stay")
+		assert(not FinisherRules.staysDown(true, ""), "the placeholder leaves it standing")
+		assert(not FinisherRules.staysDown(nil, "rbxassetid://1"), "an ordinary death falls apart")
+	end,
 	["reach is flat, with a height limit"] = function()
 		assert(FinisherRules.inReach(6, 0, 0, 6, 4), "wrong")
 		assert(not FinisherRules.inReach(5, 0, 5, 6, 4), "wrong")

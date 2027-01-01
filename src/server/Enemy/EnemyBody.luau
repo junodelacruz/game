@@ -36,6 +36,7 @@ export type Body = {
 	guarding: boolean, -- the guard is shown up
 	roll: AnimationTrack, -- the player's roll clip; clients add its dust and sound, see RollVfx
 	finished: AnimationTrack, -- what it does under a finisher
+	lying: boolean, -- dead from one, and left on the ground until the respawn
 }
 
 local function findHand(model: Model): SwordBuilder.Grip?
@@ -130,6 +131,7 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 		speed = definition.speed,
 		guard = {},
 		guarding = false,
+		lying = false,
 		roll = load(animator, DodgeConfig.clip, (Enum.AnimationPriority :: any)[DodgeConfig.clipPriority], false),
 		finished = load(
 			animator,
@@ -272,6 +274,30 @@ function EnemyBody.beFinished(body: Body, x: number, z: number)
 		speed = ReactionConfig.staggerLength / FinisherConfig.defeatTime
 	end
 	track:Play(FinisherConfig.clips.fadeTime, 1, speed)
+end
+
+-- The death under a finisher: the body stays as its clip leaves it, on the ground, until the respawn
+function EnemyBody.lieDead(body: Body)
+	body.lying = true
+	EnemyMover.stop(body.mover)
+	body.turn.Enabled = false
+	body.root.Anchored = true
+	-- The humanoid is left alive, because its death would break the joints and stop the clip
+	for _, descendant in body.model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.CanCollide = false -- the unseen standing root would block the way
+		end
+	end
+	body.idle:Stop()
+	body.run:Stop()
+	EnemyBody.stopReaction(body)
+	-- Holds the last pose: a clip that ran out would stand the body up again
+	task.delay(
+		math.max(0, FinisherConfig.duration - FinisherConfig.defeatTime - FinisherConfig.clips.fadeTime),
+		function()
+			body.finished:AdjustSpeed(0)
+		end
+	)
 end
 
 -- Shows a roll that takes duration
