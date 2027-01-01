@@ -138,19 +138,35 @@ return {
 				width = 2.3,
 				peak = 0.6,
 			},
+			-- Straight down the middle. roll 90 stands the arc up, so 90 degrees is overhead and 0 straight ahead
 			{
+				kind = "arc",
+				center = Vector3.new(0.1, 0, -0.5),
+				radius = 7,
+				from = 105,
+				to = -10,
+				pitch = 0,
+				roll = 90,
+				bank = 30,
+				width = 2.3,
+				peak = 0.6,
+			},
+		},
+
+		-- Shapes for the hits of the charged slash and the dash swing (Config/Attack), the finisher, and enemy attacks whose clips the combo's do not match,
+		-- named by the attack's slash. Its effect still gives the sound and the hit flash, which a shape's push, if it has one, points the
+		-- way its own blade goes. Fitted to the blade tip in the exported poses.
+		named = {
+			-- A spear of light from the sword hip to the target: the charged slash's second hit, the finisher's stab and the
+			-- enemies' thrusts
+			thrust = {
 				kind = "thrust",
 				start = Vector3.new(5, -1.7, 3),
 				stop = Vector3.new(0.3, -0.2, -10),
 				width = 1.6,
 				peak = 0.35,
+				push = Vector3.new(0, 0.2, -1),
 			},
-		},
-
-		-- Shapes for the dash swing's hits (Config/Attack) and for enemy attacks whose clips the combo's do not match,
-		-- named by the attack's slash. Its effect still gives the sound and the hit flash, which a shape's push, if it has one, points the
-		-- way its own blade goes. Fitted to the blade tip in the exported poses.
-		named = {
 			-- The dash swing's first hit: rising from the lower left to the upper right
 			rising = {
 				kind = "arc",
@@ -545,7 +561,7 @@ return {
 			{ freeze = 0.05, scale = 1, push = Vector3.new(-1, -0.4, -0.5) },
 			{ freeze = 0.05, scale = 1, push = Vector3.new(1, 0.1, -0.5) },
 			{ freeze = 0.05, scale = 1, push = Vector3.new(-0.7, 1, -0.5) },
-			{ freeze = 0.05, scale = 1.35, push = Vector3.new(0, 0.2, -1) },
+			{ freeze = 0.05, scale = 1.35, push = Vector3.new(0, -1, -0.5) },
 		},
 		towardAttacker = 0.9, -- from the middle of the target
 		height = 0.4,

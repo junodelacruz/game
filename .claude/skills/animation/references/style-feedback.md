@@ -13,6 +13,12 @@ these lines say about taste, and do not treat the old poses as fixed.
 - A stab and its pull run on one straight line, with the elbow on the same side all the way: "rapidly STRAIGHT".
 - A hurt body folds, clutches, and takes one or two small, heavy catch-steps. More steps "looks like hes dancing". Then the knees hit, it kneels for a moment, and it tips over.
 
+## The combo, charge and dash (approved 2027-01-01, #216, each at the first showing)
+- Each cut starts with the weight: sink onto the back leg, step, and let hips, chest, arm and blade unfold over the landing foot, which lands 1 frame before the hit.
+- Every attack starts from the pose the last one holds, so the chain never passes through the idle.
+- The user acted 2 to 3 times slower than the game. Keep the order, tighten the time, and keep the game's hit times.
+- No video is needed for a clip built from approved ones: the charge, release and dash reuse the combo's wind-up, cuts and the finisher's straight stab.
+
 ## What the user likes
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly.
@@ -58,6 +64,9 @@ One row after each approval, to see whether rounds are going down.
 | Animation | Review rounds | Changed from the first version shown to the approved one |
 | --- | --- | --- |
 | Finisher attacker, finished enemy, and death, live in Blender (#209, #194) | 1 (after 6 rejected or unfinished versions of the old workflow) | Nothing |
+| Combo attack 1, live in Blender (#216) | 1 | Nothing. Its `FootDown` moved from frame 9 to 8, where the foot lands |
+| Combo attacks 2 to 4, live in Blender (#216) | 1 | Nothing. Accepted: up to 30% of an arm part in the body where both hands hold the sword, and back toes that drag |
+| Charge hold, charged release and dash swing, live in Blender (#216) | 1 | Nothing. Accepted: feet that slide up to 0.36 studs in the lunges, and up to 34% arm overlap |
 | Turn steps, left and right, v1 (#207) | 1 | Nothing |
 | Draw and sheathe, v2 | not counted | Grip moved to where the sword really is in Studio |
 | Sheathe, v3 (#95) | 1 | The return from the grip to the side takes 4 frames longer (0.83 s in all), because the arm whipped back |
@@ -70,6 +79,8 @@ One row after each approval, to see whether rounds are going down.
 | Mistake | Instead |
 | --- | --- |
 | Arms flipped between poses, or an elbow bent the wrong way | Say where each elbow points on every arm key, and keep it on one side through a strike. Look from the front and side as well |
+| The free arm flipped 100° or more in a frame: its elbow direction was nearly in line with the arm, or the arm was almost straight | Keep the elbow direction across the arm and the arm bent. Give a free hand in the chest's space (`cL`), not the world's |
+| Arms came out uneven because they were keyed against an old chest | `controls.clip` keys the body first; keep `body_first` on |
 | A blade's sharp side drifted off the swing | The sharp side is the convex one. Give the edge direction on every key of a cut |
 | An overhead cut ended out to the side; a described overhead never went overhead | Compare the picture with the plan at each named pose |
 | The sword was hidden behind the body from the combat camera | Check that camera. It looks along the character's facing, so height, width, torso turn and the sword's place show; leaning forward barely does |

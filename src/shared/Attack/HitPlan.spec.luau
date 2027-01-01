@@ -1,4 +1,6 @@
 --!strict
+local fs = require("@lune/fs")
+
 local AttackConfig = require("../Config/Attack")
 local HitPlan = require("./HitPlan")
 
@@ -45,5 +47,23 @@ return {
 	["config: only the dash's spin hits all around"] = function()
 		local hits = AttackConfig.dash.hits
 		assert(hits[1].halfAngle < 180 and hits[2].halfAngle == 180, "dash angles")
+	end,
+	["config: every slash the player's hits name is in AttackVfx, and thrusts do not fall back to the combo's (issue #216)"] = function()
+		-- Read as text: the config uses Roblox types, which Lune does not have
+		local vfx = fs.readFile("src/shared/Config/AttackVfx.luau")
+		local named = assert(string.match(vfx, "named = (%b{})"), "AttackVfx has no named shapes")
+		local thrust = assert(string.match(named, "%f[%w]thrust = (%b{})"), "no thrust shape")
+		assert(string.find(thrust, 'kind = "thrust"', 1, true), "the thrust is not one")
+		for name, attack in { release = AttackConfig.charge.release, dash = AttackConfig.dash } :: { [string]: any } do
+			for index, hit in attack.hits do
+				if hit.slash then
+					assert(
+						string.find(named, "%f[%w]" .. hit.slash .. " = {"),
+						`{name} hit {index}: no slash {hit.slash}`
+					)
+				end
+			end
+		end
+		assert((AttackConfig.charge.release.hits[2] :: any).slash == "thrust", "the release's second hit is a thrust")
 	end,
 }

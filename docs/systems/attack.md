@@ -128,12 +128,14 @@ Each attack's `clip` is in `combo` in the config:
 1. A diagonal slash from the upper right to the lower left. The right foot steps.
 2. A level slash from left to right, with hardly any step.
 3. A rising slash from the lower right to the upper left, with both hands on the sword. The left foot steps.
-4. The finisher, a lunging thrust with both hands. The right foot steps.
+4. The last and heaviest: an overhead cut straight down with both hands, into a deep crouch. The right foot steps.
 
 - Each clip starts in the pose where the one before it is at `chainAt`, so chained attacks join up.
   After a late click the character is already back in the idle, so the clip fades in slower, up to `lateFadeInTime`.
 - An animation cannot move the character, so `AttackInput` moves it forward along the attack's `step`, which the
   clip's feet follow. It stops at walls and dummies.
+- All seven clips of the player's attacks are made by `assets/animation/combo` from videos of the attacks acted out
+  (issue #216).
 - A new clip must match its attack's `hitTime`, `chainAt` and `step`.
 - The hand never rotates, so the clips turn the sword in the fist: they have a pose named `StarterSword`, which moves
   the `SwordJoint` that `SwordBuilder` makes. A sword with another part name would not turn.

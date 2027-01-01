@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.Finisher)
 local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
+local VfxConfig = require(ReplicatedStorage.Shared.Config.AttackVfx)
 local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local ScreenPunch = require(script.Parent.Parent.Camera.ScreenPunch)
@@ -27,8 +28,10 @@ local FinisherWalk = require(script.Parent.FinisherWalk)
 
 local FinisherView = {}
 
--- The combo's fourth attack, whose thrust stands in for the clip and lends the effects
+-- The combo's fourth attack, which stands in for the clip and lends the sound and the size of the hit
 local FINISHER_ATTACK = #AttackConfig.combo.hits
+-- The finisher is a stab, so its slash and the way the hit flies are not that attack's
+local SLASH = "thrust"
 
 local function playClip(humanoid: Humanoid): AnimationTrack?
 	local animator = humanoid:FindFirstChildOfClass("Animator")
@@ -201,9 +204,9 @@ local function play(enemy: Model)
 		end
 		-- The placeholder clip brings its own slash
 		if Config.clips.player ~= "" then
-			SlashView.play(root, FINISHER_ATTACK)
+			SlashView.play(root, FINISHER_ATTACK, SLASH)
 		end
-		HitView.play(enemyRoot, root, FINISHER_ATTACK)
+		HitView.play(enemyRoot, root, FINISHER_ATTACK, VfxConfig.slash.named[SLASH].push)
 		if not AttackSound.finisher(enemyRoot, "hit") then
 			AttackSound.hit(enemyRoot, FINISHER_ATTACK)
 		end

@@ -8,7 +8,7 @@ return {
 		{ pitch = -0.35, yaw = 0.45, roll = 0.3, life = 0.2 },
 		{ pitch = 0.1, yaw = -0.55, roll = -0.3, life = 0.2 },
 		{ pitch = 0.45, yaw = 0.35, roll = 0.3, life = 0.2 },
-		{ pitch = 1, yaw = -0.4, roll = -0.6, life = 0.35 },
+		{ pitch = -1, yaw = -0.4, roll = -0.6, life = 0.35 },
 	},
 	named = {
 		block = { pitch = 0.5, yaw = -0.35, roll = -0.3, life = 0.22 },

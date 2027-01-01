@@ -41,7 +41,7 @@ return {
 				damage = 20,
 				step = { { time = 1 / 30, distance = 0 }, { time = 8 / 30, distance = 2 } },
 			},
-			{ -- the finisher, a lunging two-handed thrust
+			{ -- the last, a two-handed overhead cut straight down
 				clip = "rbxassetid://127117862549744",
 				duration = 32 / 30,
 				hitTime = 11 / 30,
@@ -98,6 +98,7 @@ return {
 					damage = 30,
 					marker = "SlashStart2",
 					effect = 4,
+					slash = "thrust",
 					range = 12,
 					halfAngle = 90,
 					maxHeight = 4,

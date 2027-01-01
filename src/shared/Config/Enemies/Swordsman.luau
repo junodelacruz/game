@@ -135,6 +135,7 @@ local Swordsman: Types.EnemyDefinition = {
 		{ -- heavy thrust
 			clip = "rbxassetid://108133055352364",
 			effect = 4,
+			slash = "thrust",
 			hitTime = 11 / 30,
 			windUp = 0.85,
 			recovery = 0.65,
@@ -188,6 +189,7 @@ local Swordsman: Types.EnemyDefinition = {
 		{ -- blue thrust: follows a roll
 			clip = "rbxassetid://127943393745239",
 			effect = 4,
+			slash = "thrust",
 			kind = "undodgeable",
 			hitTime = 20 / 30,
 			windUp = 0.65,
