@@ -323,3 +323,10 @@ Every type uses the same [hit reaction](hit-reactions.md) clips, which need the 
 - A target that it cannot reach, such as a player on a ledge without a ramp, keeps it standing there, and the player in
   combat, until the player moves or dies.
 - Enemies do not avoid each other. They can get in each other's way when they chase the same player.
+
+## Death
+With a clip in `Config/Death`, a defeated enemy staggers, drops to its knees, falls and lies until the respawn
+(`EnemyBody.die`); the player does the same from `client/Combat/DeathView`, and the server keeps the character's joints
+whole for it. Roblox switches an avatar's joints off at death anyway, so `KeepJoints` holds them on, and
+`Players.RespawnTime` is raised to cover the clip and `linger`. The clip is the ending of the finisher's, so both deaths look alike (issue #194). While `clip` is `""`,
+Roblox's normal death happens and the body falls apart. The clip is `assets/animation/finisher/death.py`.

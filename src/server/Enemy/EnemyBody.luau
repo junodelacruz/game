@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimationConfig = require(ReplicatedStorage.Shared.Config.Animation)
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
+local DeathConfig = require(ReplicatedStorage.Shared.Config.Death)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local FinisherConfig = require(ReplicatedStorage.Shared.Config.Finisher)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
@@ -13,6 +14,7 @@ local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
 local ClipSpeed = require(ReplicatedStorage.Shared.Enemy.ClipSpeed)
+local DeathRules = require(ReplicatedStorage.Shared.Death.DeathRules)
 local EnemyMover = require(script.Parent.EnemyMover)
 local HealingRules = require(script.Parent.Parent.PlayerHealth.HealingRules)
 local RigCheck = require(script.Parent.Parent.Character.RigCheck)
@@ -36,7 +38,8 @@ export type Body = {
 	guarding: boolean, -- the guard is shown up
 	roll: AnimationTrack, -- the player's roll clip; clients add its dust and sound, see RollVfx
 	finished: AnimationTrack, -- what it does under a finisher
-	lying: boolean, -- dead from one, and left on the ground until the respawn
+	dying: AnimationTrack?, -- the death clip, if there is one
+	lying: boolean, -- dead, and left on the ground until the respawn
 }
 
 local function findHand(model: Model): SwordBuilder.Grip?
@@ -151,6 +154,9 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 	for _, name in { "front", "left", "right", "stagger", "parried" } do
 		body.reactions[name] = load(animator, (ReactionConfig.enemy :: any)[name], reactionPriority, false)
 	end
+	if DeathRules.plays(DeathConfig.clip) then
+		body.dying = load(animator, DeathConfig.clip, (Enum.AnimationPriority :: any)[DeathConfig.priority], false)
+	end
 	body.idle:Play(0)
 	return body
 end
@@ -260,24 +266,24 @@ function EnemyBody.react(body: Body, name: string, speed: number?)
 	body.reactions[name]:Play(ReactionConfig.fadeTime, 1, speed or 1)
 end
 
--- Turns at once to a flat direction, one long, and plays its part of a finisher
+-- Turns to a flat direction, one long, and plays its part of a finisher
 function EnemyBody.beFinished(body: Body, x: number, z: number)
 	EnemyBody.stopReaction(body)
 	EnemyBody.setGuard(body, false)
 	EnemyBody.stopRoll(body)
-	EnemyBody.standFacing(body, x, z)
-	body.root.CFrame = CFrame.lookAlong(body.root.Position, Vector3.new(x, 0, z))
+	EnemyBody.standFacing(body, x, z) -- the turn takes a moment, which reads better than a snap
 	local track = body.finished
 	-- The placeholder is stretched until the defeat
 	local speed = 1
 	if FinisherConfig.clips.enemy == "" then
 		speed = ReactionConfig.staggerLength / FinisherConfig.defeatTime
 	end
-	track:Play(FinisherConfig.clips.fadeTime, 1, speed)
+	track:Play(FinisherConfig.clips.fadeInTime, 1, speed)
 end
 
--- The death under a finisher: the body stays as its clip leaves it, on the ground, until the respawn
-function EnemyBody.lieDead(body: Body)
+-- A death on a clip: the body stays as it leaves it, on the ground, until the respawn. The clip is frozen after
+-- holdAfter seconds.
+function EnemyBody.lieDead(body: Body, clip: AnimationTrack, holdAfter: number)
 	body.lying = true
 	EnemyMover.stop(body.mover)
 	body.turn.Enabled = false
@@ -292,12 +298,17 @@ function EnemyBody.lieDead(body: Body)
 	body.run:Stop()
 	EnemyBody.stopReaction(body)
 	-- Holds the last pose: a clip that ran out would stand the body up again
-	task.delay(
-		math.max(0, FinisherConfig.duration - FinisherConfig.defeatTime - FinisherConfig.clips.fadeTime),
-		function()
-			body.finished:AdjustSpeed(0)
-		end
-	)
+	task.delay(holdAfter, function()
+		clip:AdjustSpeed(0)
+	end)
+end
+
+-- The death outside a finisher
+function EnemyBody.die(body: Body, clip: AnimationTrack)
+	EnemyBody.setGuard(body, false)
+	EnemyBody.stopRoll(body)
+	clip:Play(DeathConfig.fadeTime)
+	EnemyBody.lieDead(body, clip, DeathRules.holdAfter(DeathConfig.length, 0, DeathConfig.fadeTime))
 end
 
 -- Shows a roll that takes duration

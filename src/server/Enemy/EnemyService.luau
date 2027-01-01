@@ -21,6 +21,7 @@ local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local FinisherConfig = require(ReplicatedStorage.Shared.Config.Finisher)
 local FinisherRules = require(ReplicatedStorage.Shared.Finisher.FinisherRules)
+local DeathRules = require(ReplicatedStorage.Shared.Death.DeathRules)
 local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
@@ -273,7 +274,16 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 		DamageTargets.unregister(body.model)
 		EnemyBody.endSwing(body)
 		if FinisherRules.staysDown(previous.finishing, FinisherConfig.clips.enemy) and body.humanoid.Health > 0 then
-			EnemyBody.lieDead(body)
+			-- The clip's own length, once it has loaded: a shorter one would run out and stand the body up
+			local length = body.finished.Length
+			local holdAfter = DeathRules.holdAfter(
+				if length > 0 then length else FinisherConfig.enemyLength,
+				FinisherConfig.defeatTime,
+				FinisherConfig.clips.fadeInTime
+			)
+			EnemyBody.lieDead(body, body.finished, holdAfter)
+		elseif body.dying and body.humanoid.Health > 0 then
+			EnemyBody.die(body, body.dying)
 		else
 			EnemyBody.fallApart(body)
 		end

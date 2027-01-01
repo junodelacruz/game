@@ -14,21 +14,25 @@ return {
 	maxHeight = 4,
 
 	distance = 4.8, -- the attacker stabs from this far in front of the enemy; the clips are made for it
-	-- The attacker starts this much farther back and walks in; the player's clip steps in place for that long
+	-- The attacker glides from where they stand to that spot, while the player's clip steps in place
 	aside = 1, -- and this far to their own left, so that the blade, in the right hand, meets the middle of the chest
-	walk = { distance = 3, time = 28 / 30, settle = 0.15 }, -- settle: how long it takes to get onto that line
-	duration = 158 / 30, -- the attacker is locked, and safe from enemies, this long
-	hitTime = 49 / 30, -- the blade arrives: impact frames, effects
-	pullTime = 88 / 30, -- it comes out
-	defeatTime = 116 / 30, -- the enemy falls apart
+	walk = { time = 28 / 30, settle = 0.3 }, -- settle: how long it takes to turn to the enemy
+	catchUp = 0.8, -- the clips make up the impact freeze over this long
+	duration = 170 / 30, -- the attacker is locked, and safe from enemies, this long
+	hitTime = 46 / 30, -- the blade arrives: impact frames, effects
+	pullTime = 89 / 30, -- it comes out
+	defeatTime = 116 / 30, -- the enemy is dead, and still staggering
+	enemyLength = 218 / 30, -- the enemy's clip, which outlasts the attacker's
 
-	-- The v4 clips; their replacement is in assets/animation/finisher. "" plays a placeholder: the combo's thrust for the player (with
+	-- Made by assets/animation/finisher. "" plays a placeholder: the combo's thrust for the player (with
 	-- no walking legs), the enemy's stagger for the enemy.
 	clips = {
-		player = "rbxassetid://94820640636118",
-		enemy = "rbxassetid://90726515985275",
+		player = "rbxassetid://71816295915842",
+		enemy = "rbxassetid://139648372615266",
 		priority = "Action4", -- an Enum.AnimationPriority name
-		fadeTime = 0.08,
+		-- Blending into the clips and out of the attacker's, long enough not to pop
+		fadeInTime = 0.2,
+		fadeOutTime = 0.3,
 	},
 
 	-- Built by assets/sounds/finisher. "" plays the combo finisher's hit sound at hitTime.

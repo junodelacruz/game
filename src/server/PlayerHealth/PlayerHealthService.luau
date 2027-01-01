@@ -8,6 +8,9 @@ local RunService = game:GetService("RunService")
 
 local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
 local Config = require(ReplicatedStorage.Shared.Config.PlayerHealth)
+local DeathConfig = require(ReplicatedStorage.Shared.Config.Death)
+local DeathRules = require(ReplicatedStorage.Shared.Death.DeathRules)
+local keepJoints = require(ReplicatedStorage.Shared.Death.KeepJoints)
 local HealingRules = require(script.Parent.HealingRules)
 
 local PlayerHealthService = {}
@@ -16,6 +19,13 @@ local function onCharacterChild(child: Instance)
 	if child:IsA("Humanoid") then
 		child.MaxHealth = Config.maxHealth
 		child.Health = Config.maxHealth
+		-- Whole, for the death clip its client plays
+		child.BreakJointsOnDeath = not DeathRules.plays(DeathConfig.clip)
+		if DeathRules.plays(DeathConfig.clip) then
+			child.Died:Connect(function()
+				keepJoints(child.Parent :: Model)
+			end)
+		end
 	elseif child:IsA("Script") and HealingRules.isDefaultHealScript(child.Name, child.ClassName) then
 		-- Off at once so it never heals. Roblox may still be parenting it, and destroying it then fails, so that waits
 		child.Enabled = false
@@ -54,6 +64,9 @@ local function healPlayers(elapsed: number)
 end
 
 function PlayerHealthService.start()
+	if DeathRules.plays(DeathConfig.clip) then
+		Players.RespawnTime = DeathRules.respawnTime(Players.RespawnTime, DeathConfig.length, DeathConfig.linger)
+	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
