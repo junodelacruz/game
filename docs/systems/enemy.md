@@ -215,8 +215,9 @@ sent for it. **Set `swordMovement` in `Config/Enemy` to false for the server's p
 An enemy with `guard` in its type's file blocks and parries (issue #165). **Set `enemyGuard` in `Config/Enemy` to false
 for none.** The rules are in `EnemyGuard`; only the server decides.
 
-- When its target begins a swing within 11 studs, in front of it, it parries 12% and blocks 38% of the time. The guard
-  is up 0.12 s later for 0.9 s, then cannot go up for 1.2 s. It stands still behind it.
+- When its target begins a swing within 11 studs, in front of it, and it does not [roll](#its-dodge), it parries or
+  blocks it: of all swings, 12% parried and 38% blocked (issue #203). The guard is up 0.12 s later for 0.9 s and has no
+  cooldown; a further swing keeps it up. It stands still behind it.
 - It cannot guard while it swings, for 0.4 s after its swing's recovery (the player's turn), when it owes a counter, or
   from behind: a blow from more than 70 degrees off its facing goes through.
 - A block takes no health and fills the stagger meter. Its answer comes as soon as the guard is down.
@@ -229,12 +230,14 @@ An enemy with `dodge` in its type's file rolls away from some swings (issue #180
 charged slash. **Set `enemyDodge` in `Config/Enemy` to false for none.** The rules are in `EnemyDodge`; only the server
 decides.
 
-- When its target begins a swing within 16 studs, in front of it, it rolls 20% of the time, instead of raising its
-  guard. The roll starts 0.1 s later, lasts 0.5 s and covers 9 studs to a side, or back. Then no other for 5 s.
+- When its target begins a swing within 16 studs, in front of it, it rolls 50% of the time, instead of raising its
+  guard (issue #203). One draw per swing decides between the two. The roll starts 0.1 s later, lasts 0.5 s and covers
+  9 studs to a side, or back. A swing begun during a roll gets no new answer. A swing it should roll from but cannot,
+  it blocks.
 - No blow reaches it in the first 0.3 s of the roll, so the second hit of a dash or charged swing can still land. A hit
   before the roll begins stops it.
 - No dodge while it swings, flinches, is stunned or recovers (after a parry or a full charged slash), owes a counter,
-  guards, or for 0.4 s after its own swing.
+  has its guard broken, or for 0.4 s after its own swing. A raised guard comes down for the roll.
 - It takes the first way with no wall and with ground to land on, and stops at a wall or ledge that turns up on the
   way. With no way clear it stays.
 - Afterwards it comes straight back to attack. It uses the player's roll clip, and `RollVfx` gives it the same dust and

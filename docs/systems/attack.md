@@ -88,13 +88,14 @@ charge only while that swing has not landed.
 ### Dash swing
 The settings are `dash` in the config.
 
-- A click after running forwards for `runTime` (2 s) swings twice (issue #169): a two-handed rising cut on an 8 stud
+- A click after running forwards for `runTime` (1 s) swings twice (issue #169): a two-handed rising cut on an 8 stud
   lunge (hit at 7 frames, 15 damage, in front), then a full turn into a spin slash on 4 more studs (hit at 18 frames,
   20 damage, all around). Both reach `range` 11. It goes the way the character faces.
 - Neither hit stuns by itself; both fill the enemy's stagger meter.
-- Running forwards means holding W alone and moving at `minSpeed` or faster within `forwardHalfAngle` (30 degrees) of
-  the facing. Sideways, backwards and diagonal running do not count, and end the run after `offGrace`. A stop shorter
-  than `stopGrace` does not end it, and it must cover `minDistance`. Any attack, charge or dash starts the count again.
+- Running forwards means holding W, alone or with A or D, and moving at `minSpeed` or faster within
+  `forwardHalfAngle` (55 degrees) of the facing, which takes in the 45 degree diagonals. Pure sideways and backwards
+  running do not count, and end the run after `offGrace`. A stop shorter than `stopGrace` does not end it, and it
+  must cover `minDistance`. Any attack, charge or dash starts the count again.
 - The client also needs W down at the click. The server sees no keys: it checks the movement against the facing, with
   `angleSlack` to spare.
 - The next one can start `cooldown` (6 s) after the last one did. Until then a click is the normal attack. Dying and

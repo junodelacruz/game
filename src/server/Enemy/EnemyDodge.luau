@@ -44,10 +44,11 @@ function EnemyDodge.protects(state: State, now: number, rules: Rules): boolean
 	return from ~= nil and now >= from and now < from + rules.protect
 end
 
--- A swing is coming. Perhaps it decides to roll.
-function EnemyDodge.react(state: State, now: number, rules: Rules, random: Random): State
+-- A swing is coming. Perhaps it decides to roll: roll is the swing's draw, 0 to 1, which the guard shares, and random
+-- picks the way
+function EnemyDodge.react(state: State, now: number, rules: Rules, roll: number, random: Random): State
 	local from = now + rules.reaction
-	if EnemyDodge.isBusy(state, now, rules) or from < state.readyAt or random() >= rules.chance then
+	if EnemyDodge.isBusy(state, now, rules) or from < state.readyAt or roll >= rules.chance then
 		return state
 	end
 	return table.freeze({
