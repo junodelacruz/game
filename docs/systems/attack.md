@@ -91,8 +91,7 @@ The settings are `dash` in the config.
 - A click after running forwards for `runTime` (2 s) swings twice (issue #169): a two-handed rising cut on an 8 stud
   lunge (hit at 7 frames, 15 damage, in front), then a full turn into a spin slash on 4 more studs (hit at 18 frames,
   20 damage, all around). Both reach `range` 11. It goes the way the character faces.
-- Both hits are `heavy`: whoever either reaches is stunned, as by one hit of 35. Enemies already stunned or mid-swing
-  are not stunned again.
+- Neither hit stuns by itself; both fill the enemy's stagger meter.
 - Running forwards means holding W alone and moving at `minSpeed` or faster within `forwardHalfAngle` (30 degrees) of
   the facing. Sideways, backwards and diagonal running do not count, and end the run after `offGrace`. A stop shorter
   than `stopGrace` does not end it, and it must cover `minDistance`. Any attack, charge or dash starts the count again.

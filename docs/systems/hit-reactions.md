@@ -10,7 +10,7 @@ The clips and limits are in `Config/Reactions`; which one plays is in `ReactionR
 
 | Who | When | Clip | Legs |
 | --- | ---- | ---- | ---- |
-| Player | A blow gets through under `heavyDamage` (25) | `front`, `left` or `right` | Left alone |
+| Player | A blow gets through under `heavyDamage` (30) | `front`, `left` or `right` | Left alone |
 | Player | A heavy blow stuns them (25 or more) | `stagger`, slowed to the stun | Left alone |
 | Enemy | It flinches from a hit under `heavyDamage` (35) | `front`, `left` or `right` | Keyed; it stands |
 | Enemy | A heavy blow stuns it (35 or more) | `stagger`, slowed to the stun | Left alone |
@@ -38,8 +38,8 @@ Every stagger is a stun (issue #173): the stunned one cannot roll, attack, guard
 - A **parry** and a **full charge** do not stun. The parried one, or the enemy a full charge reaches outside a swing,
   recovers instead: no attacking (an enemy: nor guarding) for `enemyParry.recovery`, `parryRecovery` or
   `charge.recovery`, and its stagger meter fills more (`parriedFill`, `chargedFill`). Only a full meter then stuns.
-- Heavy hits that stun at once: the enemy's heavy thrust (30) and red sweep (25) on a player; the player's combo
-  finisher (35) and dash swing (35) on an enemy.
+- Heavy hits that stun at once: the enemy's heavy thrust (30) on a player; the player's combo
+  finisher (35) on an enemy.
 - `Config/Stun` has the heavy hit's length and the immunity, 2 s after any stun ends. A heavy hit in that time only
   flinches. The rules are `server/Combat/StunRules`, with tests.
 - An enemy is not stunned by a heavy hit during a swing that the hit did not stop. A full stagger meter does stun it,

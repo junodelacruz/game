@@ -44,12 +44,12 @@ stunned and it empties. The rules are in `server/Combat/StaggerMeter`, which ene
 
 | What | Effect |
 | --- | --- |
-| Taking a hit | +`hitCost` (1.8) per point of damage: a slash 27, the heavy thrust 54 |
-| Blocking | +`blockCost` (1.5) per point of damage: a slash 22.5, the heavy thrust 45 |
+| Taking a hit | +`hitCost` (1.2) per point of damage: a slash 18, the heavy thrust 36 |
+| Blocking | +`blockCost` (1) per point of damage: a slash 15, the heavy thrust 30 |
 | Parrying | -`parryRelief` (25), and no cost |
 | An enemy parries your blow | +`parriedFill` (45) |
 | Holding the guard | nothing |
-| Left alone | -`drain` (25) per second, from `drainDelay` (1 s) after the latest blow |
+| Left alone | -`drain` (30) per second, from `drainDelay` (1 s) after the latest blow |
 
 - **Full:** a stun of `stunTime` (2 s), unable to move, attack, roll or talk. A swing, charge or roll under way is
   stopped, its hit does not land and the combo starts over.

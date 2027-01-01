@@ -9,7 +9,7 @@ return {
 		left = "rbxassetid://75902651512213", -- 0.3 s
 		right = "rbxassetid://138447295888171", -- 0.3 s
 		stagger = "rbxassetid://80774824910768", -- 0.6 s
-		heavyDamage = 25, -- a hit of at least this stuns: the Swordsman's heavy thrust and red sweep
+		heavyDamage = 30, -- a hit of at least this stuns: the Swordsman's heavy thrust
 		-- Enum.AnimationPriority names. Under the attacks and the roll, which it must not hide; over the guard only while
 		-- that is up, for a blow that goes through it
 		priority = "Action",

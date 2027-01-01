@@ -29,11 +29,11 @@ return {
 	-- server/Combat/StaggerMeter. The swordsman has its own, in its type's file.
 	stagger = {
 		max = 100,
-		hitCost = 1.8, -- per point of damage taken: a slash 27, so a slash, a sweep and a thrust in a row fill it
-		blockCost = 1.5, -- per point of damage blocked: a slash 22.5, the heavy thrust 45
+		hitCost = 1.2, -- per point of damage taken: a slash 18
+		blockCost = 1, -- per point of damage blocked: a slash 15, the heavy thrust 30
 		parryRelief = 25, -- a parry takes this much off
 		parriedFill = 45, -- added when an enemy parries the player's blow
-		drain = 25, -- per second
+		drain = 30, -- per second
 		drainDelay = 1, -- after the latest blow
 		stunTime = 2,
 		breakCooldown = 3, -- the guard stays down this long after a blocked blow filled the meter

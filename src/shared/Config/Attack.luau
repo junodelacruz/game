@@ -136,13 +136,12 @@ return {
 			{ time = 11 / 30, distance = 8 },
 			{ time = 19 / 30, distance = 12 },
 		},
-		-- As charge.release.hits. The first is in front, the spin all around. Both are heavy, so that whoever either
-		-- reaches is stunned, although neither does a heavy hit's damage alone.
+		-- As charge.release.hits. The first is in front, the spin all around. Neither stuns by itself; they fill the stagger meter.
 		hits = {
 			{
 				time = 7 / 30,
 				damage = 15,
-				heavy = true,
+				heavy = false,
 				marker = "SlashStart",
 				effect = 3,
 				slash = "rising",
@@ -153,7 +152,7 @@ return {
 			{
 				time = 18 / 30,
 				damage = 20,
-				heavy = true,
+				heavy = false,
 				marker = "SlashStart2",
 				effect = 2,
 				slash = "spin",

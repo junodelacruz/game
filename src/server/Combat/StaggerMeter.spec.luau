@@ -88,26 +88,31 @@ return {
 		local state = StaggerMeter.advance(taken(10), 5, RULES)
 		assert(StaggerMeter.advance(state, 4, RULES) == state, "time ran backwards")
 	end,
-	["config: the swordsman's longest combo fills the player's meter"] = function()
+	["config: one combo of the swordsman's does not fill the player's meter, a blow more soon after does"] = function()
 		local rules = GuardConfig.stagger
 		local state = StaggerMeter.new(0)
 		local full = false
 		for index, attack in { 1, 2, 3 } do
-			assert(not full, "full too soon")
-			local damage = Swordsman.attacks[attack].damage
-			state, full = StaggerMeter.hit(state, damage, index * 0.75, false, rules)
+			state, full = StaggerMeter.hit(state, Swordsman.attacks[attack].damage, index * 0.75, false, rules)
+			assert(not full, "one combo fills it")
 		end
-		assert(full, "the combo does not fill it")
+		state, full = StaggerMeter.hit(state, Swordsman.attacks[3].damage, 3, false, rules)
+		assert(full, "a heavy blow right after does not fill it")
 	end,
-	["config: the player's full combo fills the swordsman's meter, three hits do not"] = function()
+	["config: one player combo does not fill the swordsman's meter, a second does"] = function()
 		local rules = Swordsman.stagger :: StaggerMeter.Rules
 		local state = StaggerMeter.new(0)
 		local full = false
 		for index, damage in { 20, 20, 20, 35 } do
-			assert(not full, "full too soon")
 			state, full = StaggerMeter.hit(state, damage, index * 0.55, false, rules)
+			assert(not full, "one combo fills it")
 		end
-		assert(full, "the combo does not fill it")
+		for index, damage in { 20, 20, 20, 35 } do
+			if not full then
+				state, full = StaggerMeter.hit(state, damage, 3 + index * 0.55, false, rules)
+			end
+		end
+		assert(full, "a second combo does not fill it")
 	end,
 	["config: the player's client shows a full meter's stun at its length"] = function()
 		assert(GuardConfig.stagger.stunTime == StunConfig.heavyHit, "GuardInput uses heavyHit for StunnedAt")

@@ -5,7 +5,7 @@ local Types = require("../../Enemy/Types")
 
 local Swordsman: Types.EnemyDefinition = {
 	id = "Swordsman",
-	maxHealth = 100, -- a full player combo deals 95
+	maxHealth = 200, -- two full player combos and more: it is meant to outlast a player
 	speed = 17, -- a player runs at 20
 	leashDistance = 120,
 	respawnDelay = 10,
@@ -93,11 +93,11 @@ local Swordsman: Types.EnemyDefinition = {
 	-- Its stagger meter (issue #175): starts empty, filled by blows taken and blocked; full, a stun, also mid-swing
 	stagger = {
 		max = 100,
-		hitCost = 1.5, -- a combo hit 30, the finisher 52: the fourth hit of a combo fills it
-		blockCost = 1.5,
+		hitCost = 0.75, -- a combo hit 15, the finisher 26: about two combos fill it
+		blockCost = 0.75,
 		parryRelief = 0,
-		parriedFill = 45, -- its blow was parried: two parries and any hit fill it
-		chargedFill = 90, -- a full charged hit: any other hit then fills it
+		parriedFill = 30, -- its blow was parried
+		chargedFill = 50, -- a full charged hit
 		drain = 20,
 		drainDelay = 2,
 		stunTime = 2,

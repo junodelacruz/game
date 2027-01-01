@@ -259,7 +259,7 @@ a roll answers it. An amber cross on the sword tip warns of it. `guardPunish` al
 through any guard. **Set `guardBreaks` in `Config/Enemy` to false** to make the thrust an ordinary attack.
 
 ### Health
-The state holds the health. The body shows it as a [damage target](attack.md#damage-targets), and its Humanoid stays at
+The state holds the health (the swordsman 200, twice a player's). The body shows it as a [damage target](attack.md#damage-targets), and its Humanoid stays at
 full health until the defeat. Players lose `Humanoid.Health`, so their death is Roblox's normal one.
 
 On defeat the root part is anchored where it is until the body disappears, because clients show the last damage number
