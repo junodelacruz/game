@@ -21,6 +21,20 @@ return {
 		fadeTime = 0.2, -- seconds
 	},
 
+	-- Steps played over the sword idle while a standing character is turned; legs and hips only. Rules: TurnStepLogic
+	swordTurn = {
+		left = "", -- empty until published
+		right = "",
+		priority = "Action", -- over the sword idle, which is Movement
+		fadeTime = 0.12, -- seconds
+		authoredRate = 150, -- degrees a second the clips are made for
+		startRate = 30, -- a slower turn starts no step
+		stopRate = 15, -- and a step goes on until the turn is slower than this
+		minSpeed = 0.7, -- limits of the playback speed
+		maxSpeed = 2.2,
+		smoothTime = 0.05, -- seconds the measured turn rate is averaged over
+	},
+
 	-- Played over the run while the sword is drawn and the character moves: an animation graph that blends four running
 	-- clips by direction. assets/animation/SwordMovementGraph.luau builds it.
 	swordMove = {
