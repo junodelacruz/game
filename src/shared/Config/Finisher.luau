@@ -23,7 +23,7 @@ return {
 	pullTime = 88 / 30, -- it comes out
 	defeatTime = 116 / 30, -- the enemy falls apart
 
-	-- The draft clips are not approved or published yet (assets/animation/drafts/make_finisher_v3.py). "" plays a
+	-- The draft clips are not approved or published yet (assets/animation/drafts/make_finisher_v4.py). "" plays a
 	-- placeholder: the combo's thrust for the player (with no walking legs), the enemy's stagger for the enemy.
 	clips = {
 		player = "",

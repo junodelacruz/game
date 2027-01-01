@@ -41,7 +41,7 @@ finisher.
 | `hitTime` 1.63 | Stab to the chest: impact frames, freeze, shake, hit flash and sound |
 | to `pullTime` | The blade is held in |
 | `pullTime` 2.93 | It is pulled straight out along its own line: second flash and sound |
-| after | The attacker turns side-on, so the camera behind sees it, and slowly wipes the blade over the left forearm |
+| after | The attacker slowly wipes the blade over the left forearm, facing on; from behind, their body hides it |
 | `defeatTime` 3.87 | The enemy is defeated, on the ground where the pull left it, and stays until it respawns |
 | `duration` 5.27 | Control returns |
 
@@ -64,7 +64,7 @@ Clients learn of it from the model's attributes: `EnemyFinisherUntil` (open unti
 `EnemyFinisherBy`.
 
 ## Drafts awaiting approval
-- Animations: `assets/animation/drafts/make_finisher_v3.py`, previews with `render_finisher_v3.py`. After
+- Animations: `assets/animation/drafts/make_finisher_v4.py`, previews with `render_finisher_v4.py`. After
   approval, publish and set `clips.player` and `clips.enemy`. The enemy's has no sword in the preview.
 - Sounds: `assets/sounds/finisher/build_finisher_sounds.py`. After approval, upload and set `sounds.hit` and `sounds.pull`.
 
