@@ -95,19 +95,19 @@ def execute(idle):
     lunge_l = foot(.75, 1.4, 0, 0, 0)
     back_r = foot(-.8, -.8, 0, 0, -35)
     # Arms and elbows follow the approved fourth attack (combo_keys_v1 "4 wind-up" and "4 hit"): elbows out and down
-    wind = pose((-.6, -.35, -32), (8, -22), (-2.05, 2.85, .2), STRAIGHT, FLAT, (1.75, 2.75, 1.15), stance_l, stance_r,
-                elbowR=(-1.4, -.5, -.2), elbowL=(1, -.6, 0))
-    deeper = pose((-.7, -.45, -36), (10, -35), (-2.4, 2.85, .0), STRAIGHT, FLAT, (1.9, 2.75, 1.15), stance_l, stance_r,
-                  elbowR=(-1.4, -.5, -.2), elbowL=(1, -.6, 0))
+    wind = pose((-.6, -.35, -32), (8, -22), (-2.05, 2.85, .2), STRAIGHT, FLAT, (1.7, 2.4, 1.58), stance_l, stance_r,
+                elbowR=(-1.4, -.5, -.2), elbowL=(1.1, -.29, -.35))
+    deeper = pose((-.7, -.45, -36), (10, -35), (-2.4, 2.85, .0), STRAIGHT, FLAT, (1.7, 2.4, 1.58), stance_l, stance_r,
+                  elbowR=(-1.4, -.5, -.2), elbowL=(1.1, -.29, -.35))
     def run_through(down, forward, yaw, pitch, turn):
         return pose((down, forward, yaw), (pitch, turn), IN, STRAIGHT, FLAT, (1.7, 2.5, .6), lunge_l, back_r,
                     elbowR=(-1.07, -.8, -.1), elbowL=(.6, -.2, -1))
     stab = run_through(-.8, .45, 10, 12, 2)
     over = run_through(-.85, .5, 12, 14, 3)
     held = run_through(-.8, .45, 10, 13, 2)
-    # Ripped out: only the fist's z changes, and the shoulder turns back with it
-    out = pose((-.65, .1, -44), (0, -42), OUT, STRAIGHT, FLAT, (1.6, 2.55, 1.5), lunge_l, back_r,
-               elbowR=(-1.32, -.8, -.2), elbowL=(.4, -.25, -1))
+    # Ripped out, back and a little up, so that the blade shows past the body from the combat camera
+    out = pose((-.65, .1, -38), (3.8, -27), (OUT[0] - .16, OUT[1] + .46, OUT[2]), STRAIGHT, FLAT, (1.71, 2.23, 1.11), lunge_l, back_r,
+               elbowR=(-1.32, -.8, -.2), elbowL=(.76, .02, -1.51))
     rock = pose((-.45, -.15, -32), (-7, -32), (-1.55, 3.0, .45), (.05, .02, 1), FLAT, (1.6, 2.5, 1.0), lunge_l, back_r,
                 elbowR=(-1, -.1, -.8), elbowL=(.6, -.2, -1))
     up_l, up_r = foot(.75, .55, 0, 0, 5), foot(-.8, -.45, 0, 0, -18)

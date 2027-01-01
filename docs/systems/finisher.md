@@ -42,7 +42,7 @@ finisher.
 | `walk.time` 0.93 | They arrive and wind up |
 | `hitTime` 1.63 | Stab to the chest: impact frames, freeze, shake, hit flash and sound |
 | to `pullTime` | The blade is held in |
-| `pullTime` 2.93 | It is pulled straight out along its own line: second flash and sound |
+| `pullTime` 2.93 | It is pulled back out, a little upward: second flash and sound |
 | after | The attacker slowly wipes the blade over the left forearm, facing on; from behind, their body hides it |
 | `defeatTime` 3.87 | The enemy is defeated; still on its feet, it staggers about |
 | `duration` 5.27 | Control returns |
