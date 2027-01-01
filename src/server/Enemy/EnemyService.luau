@@ -223,9 +223,8 @@ local function finisherOpenUntil(enemy: Enemy, state: EnemyState.State, now: num
 		mode = state.mode,
 		health = state.health,
 		maxHealth = enemy.definition.maxHealth,
-		brokenUntil = state.brokenUntil,
 		finishing = EnemyState.isBeingFinished(state, now),
-	}, now, FinisherConfig)
+	}, FinisherConfig)
 end
 
 -- Says until when a finisher is allowed, for the clients' cue
