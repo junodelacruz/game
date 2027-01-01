@@ -1,0 +1,175 @@
+--!strict
+-- Shows every finisher as the server starts it: effects and sound for everybody, and for the attacker's own client the
+-- position, the clip, the camera and the impact frames. The enemy's clip is played by the server.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config.Finisher)
+local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
+local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
+local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
+local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
+local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
+local DodgeInput = require(script.Parent.Parent.Dodge.DodgeInput)
+local AttackSound = require(script.Parent.Parent.Vfx.AttackSound)
+local HitView = require(script.Parent.Parent.Vfx.HitView)
+local SlashView = require(script.Parent.Parent.Vfx.SlashView)
+local FinisherCamera = require(script.Parent.FinisherCamera)
+local ImpactFrames = require(script.Parent.ImpactFrames)
+local ImpactShape = require(script.Parent.ImpactShape)
+
+local FinisherView = {}
+
+-- The combo's fourth attack, whose thrust stands in for the clip and lends the effects
+local FINISHER_ATTACK = #AttackConfig.combo.hits
+
+local function playClip(humanoid: Humanoid): AnimationTrack?
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		return nil
+	end
+	local placeholder = Config.clips.player == ""
+	local attack = AttackConfig.combo.hits[FINISHER_ATTACK]
+	local animation = Instance.new("Animation")
+	animation.AnimationId = if placeholder then attack.clip else Config.clips.player
+	local track = animator:LoadAnimation(animation)
+	track.Priority = (Enum.AnimationPriority :: any)[Config.clips.priority]
+	track.Looped = false
+	-- The placeholder's blade arrives when the real one would
+	local speed = if placeholder then attack.hitTime / Config.hitTime else 1
+	track:Play(Config.clips.fadeTime, 1, speed)
+	return track
+end
+
+-- Holds the clips still while the frames show
+local function freeze(models: { Model })
+	local held: { [AnimationTrack]: number } = {}
+	for _, model in models do
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+		if animator then
+			for _, track in animator:GetPlayingAnimationTracks() do
+				held[track] = track.Speed
+				track:AdjustSpeed(0)
+			end
+		end
+	end
+	task.delay(ImpactShape.holdTime(Config.impact), function()
+		for track, speed in held do
+			track:AdjustSpeed(speed)
+		end
+	end)
+end
+
+-- Stands the local character in front of the enemy, locked until the finisher is over
+local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not root or not root:IsA("BasePart") then
+		return
+	end
+	CombatActions.forget()
+	DodgeInput.stop()
+	AttackInput.stagger()
+	CombatActions.startStagger(Config.duration)
+
+	local offset = root.Position - enemyRoot.Position
+	local x, z = AimMath.horizontal(offset.X, offset.Z)
+	local look = enemyRoot.CFrame.LookVector
+	local away = if x and z then Vector3.new(x, 0, z) else Vector3.new(look.X, 0, look.Z).Unit
+	local spot = Vector3.new(enemyRoot.Position.X, root.Position.Y, enemyRoot.Position.Z) + away * Config.distance
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { character, enemy }
+	params.RespectCanCollide = true
+	-- Not through a wall: it stays put instead
+	if Workspace:Raycast(enemyRoot.Position, spot - enemyRoot.Position, params) then
+		spot = root.Position
+	end
+	root.CFrame = CFrame.lookAlong(spot, -away)
+	root.AssemblyLinearVelocity = Vector3.zero
+
+	local track = playClip(humanoid)
+	FinisherCamera.play(spot, -away, { character, enemy })
+
+	task.delay(Config.hitTime, function()
+		if humanoid.Health > 0 then
+			ImpactFrames.play({ character, enemy })
+			freeze({ character, enemy })
+			CameraShake.play(FINISHER_ATTACK)
+		end
+	end)
+	task.delay(Config.duration, function()
+		FinisherCamera.stop()
+		if track then
+			track:Stop(Config.clips.fadeTime)
+		end
+	end)
+end
+
+local function play(enemy: Model)
+	local by = enemy:GetAttribute(Config.byAttribute)
+	local startedAt = enemy:GetAttribute(Config.startedAttribute)
+	if type(by) ~= "number" or type(startedAt) ~= "number" then
+		return
+	end
+	-- One that is already over, seen as the enemy streams in
+	if Workspace:GetServerTimeNow() - startedAt > Config.hitTime then
+		return
+	end
+	local attacker = Players:GetPlayerByUserId(by)
+	local character = attacker and attacker.Character
+	local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not character or not enemyRoot or not enemyRoot:IsA("BasePart") or not root or not root:IsA("BasePart") then
+		return
+	end
+	if attacker == Players.LocalPlayer then
+		playOwn(enemy, enemyRoot, character)
+	end
+
+	task.delay(Config.hitTime, function()
+		if not enemyRoot.Parent or not root.Parent then
+			return
+		end
+		-- The placeholder clip brings its own slash
+		if Config.clips.player ~= "" then
+			SlashView.play(root, FINISHER_ATTACK)
+		end
+		HitView.play(enemyRoot, root, FINISHER_ATTACK)
+		if not AttackSound.finisher(enemyRoot, "hit") then
+			AttackSound.hit(enemyRoot, FINISHER_ATTACK)
+		end
+	end)
+	task.delay(Config.pullTime, function()
+		if enemyRoot.Parent and root.Parent then
+			HitView.play(enemyRoot, root, 1)
+			AttackSound.finisher(enemyRoot, "pull")
+		end
+	end)
+end
+
+local function watch(model: Instance)
+	if model:IsA("Model") then
+		model:GetAttributeChangedSignal(Config.startedAttribute):Connect(function()
+			play(model)
+		end)
+	end
+end
+
+function FinisherView.start()
+	FinisherCamera.start()
+	Players.LocalPlayer.CharacterAdded:Connect(function()
+		ImpactFrames.stop()
+		FinisherCamera.stop()
+	end)
+	CollectionService:GetInstanceAddedSignal(EnemyConfig.tag):Connect(watch)
+	for _, model in CollectionService:GetTagged(EnemyConfig.tag) do
+		watch(model)
+	end
+end
+
+return FinisherView

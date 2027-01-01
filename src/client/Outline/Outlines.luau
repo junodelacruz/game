@@ -27,6 +27,8 @@ local pool: { Highlight } = {}
 local owners: { [number]: Instance } = {} -- which object each Highlight in the pool is on
 local hovered: Instance? = nil
 local sinceRefresh = math.huge
+local silhouettes: { Instance } = {} -- drawn filled with silhouette, for the impact frames
+local silhouette: Color3? = nil
 
 local function bounds(instance: Instance): (Vector3?, number)
 	if instance:IsA("Model") then
@@ -135,6 +137,11 @@ local function update(deltaTime: number)
 		-- An outline around something faded would stay behind on its own
 		highlight.Enabled = owner ~= nil and not LocalVisibility.isHidden(owner)
 		highlight.OutlineColor = if owner ~= nil and owner == hovered then HOVER else INK
+		local filled = silhouette ~= nil and owner ~= nil and table.find(silhouettes, owner) ~= nil
+		highlight.FillTransparency = if filled then 0 else 1
+		if filled then
+			highlight.FillColor = silhouette :: Color3
+		end
 	end
 end
 
@@ -144,6 +151,11 @@ function Outlines.setHovered(instance: Instance?)
 		hovered = instance
 		sinceRefresh = math.huge -- it may not have an outline yet
 	end
+end
+
+-- Fills these outlined objects with one flat color until it is called again with none
+function Outlines.setSilhouette(instances: { Instance }, color: Color3?)
+	silhouettes, silhouette = instances, color
 end
 
 function Outlines.start()

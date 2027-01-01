@@ -41,6 +41,8 @@ export type State = {
 	flinchUntil: number?, -- set exactly while flinching
 	flinchImmuneUntil: number?, -- no flinch starts before this
 	stunUntil: number?, -- when the latest stun ends; while flinching until then it can do nothing
+	brokenUntil: number?, -- the end of the latest stun that a full stagger meter made, which allows a finisher
+	finishing: boolean?, -- a finisher holds it until stunUntil: nothing else hurts it
 	openUntil: number?, -- until then a hit brings a counter; set as a swing ends, only with swing.counter
 	punished: boolean?, -- it was hit while open, so its next swing is the counter
 	returningSince: number?, -- set exactly while returning
@@ -714,6 +716,9 @@ end
 
 -- At 0 health it is defeated. Nothing hurts it once it is, nor on its way home, where it does not fight back.
 function EnemyState.damage(state: State, amount: number, now: number, settings: Settings): State
+	if EnemyState.isBeingFinished(state, now) then
+		return state
+	end
 	if state.mode == "defeated" or (state.mode == "return" and not state.wary) or not (amount > 0) then
 		return state
 	end
@@ -768,11 +773,16 @@ local function recover(state: State, now: number, duration: number): State
 	return make(recovering)
 end
 
+function EnemyState.isBeingFinished(state: State, now: number): boolean
+	return state.finishing == true and state.stunUntil ~= nil and now < state.stunUntil
+end
+
 -- The same as a stun: it neither moves nor turns
 local function helpless(state: State, now: number, duration: number): State
 	local untilTime = StunRules.earned(state.stunUntil, now, duration)
 	local stunned = table.clone(recover(state, now, untilTime - now))
 	stunned.stunUntil, stunned.flinchUntil, stunned.guardFrom = untilTime, untilTime, untilTime
+	stunned.brokenUntil = untilTime
 	return make(stunned)
 end
 
@@ -784,7 +794,7 @@ function EnemyState.parried(
 	settings: Settings?,
 	immunity: number?
 ): (State, boolean)
-	if state.mode == "defeated" or state.mode == "return" then
+	if state.mode == "defeated" or state.mode == "return" or EnemyState.isBeingFinished(state, now) then
 		return state, false
 	end
 	local after = recover(state, now, duration)
@@ -800,6 +810,19 @@ function EnemyState.parried(
 		return helpless(make(metered), now, rules.stunTime), true
 	end
 	return make(metered), false
+end
+
+-- A finisher starts on it: it loses whatever it does and stands held for duration, hurt by nothing else, until
+-- EnemyState.defeat ends it
+function EnemyState.finish(state: State, now: number, duration: number): State
+	if state.mode == "defeated" then
+		return state
+	end
+	local held = table.clone(recover(state, now, duration))
+	local untilTime = now + duration
+	held.stunUntil, held.flinchUntil, held.guardFrom = untilTime, untilTime, untilTime
+	held.brokenUntil, held.finishing = nil, true
+	return make(held)
 end
 
 -- A heavy blow has reached it: it stands stunned for duration. Not during a swing the blow did not stop, whose wind-up

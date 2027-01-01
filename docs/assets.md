@@ -52,6 +52,7 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Guard break animation, `guard_break` (`122177827456041`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Animation rig (`rig_working.blend` in the `blender-animation` skill) | Official Roblox rig, imported into Blender | Downloaded from Roblox | Publicly shared by Roblox | junodelacruz | 2026-12-26 |
 | Starter sword model (`StarterSword.fbx` and its palette) | Original, made in Blender from concept art | `assets/sword/build_sword.py` | Original | junodelacruz | 2026-12-26 |
+| Draft finisher sounds `assets/sounds/finisher/*.wav`, not approved or uploaded | Layered from the CC0 recordings listed here | `assets/sounds/finisher/build_finisher_sounds.py` | Original mix of CC0 recordings | junodelacruz | 2026-12-31 |
 | Recordings `starninjas-sword-*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: 20 Sword Sound Effects by StarNinjas | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 | junodelacruz | 2026-12-30 |
 | Recordings `swish-*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: Swishes Sound Pack | https://opengameart.org/content/swishes-sound-pack | CC0 | junodelacruz | 2026-12-30 |
 | Recordings `hit11`, `hit12`, `hit15`, `hit19` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: 37 hits/punches | https://opengameart.org/content/37-hitspunches | CC0 | junodelacruz | 2026-12-30 |

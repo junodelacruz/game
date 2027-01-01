@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AnimationConfig = require(ReplicatedStorage.Shared.Config.Animation)
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
+local FinisherConfig = require(ReplicatedStorage.Shared.Config.Finisher)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
@@ -34,6 +35,7 @@ export type Body = {
 	guard: { [string]: AnimationTrack }, -- the guard clips, by their name in Config/Guard
 	guarding: boolean, -- the guard is shown up
 	roll: AnimationTrack, -- the player's roll clip; clients add its dust and sound, see RollVfx
+	finished: AnimationTrack, -- what it does under a finisher
 }
 
 local function findHand(model: Model): SwordBuilder.Grip?
@@ -129,6 +131,12 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 		guard = {},
 		guarding = false,
 		roll = load(animator, DodgeConfig.clip, (Enum.AnimationPriority :: any)[DodgeConfig.clipPriority], false),
+		finished = load(
+			animator,
+			if FinisherConfig.clips.enemy ~= "" then FinisherConfig.clips.enemy else ReactionConfig.enemy.stagger,
+			(Enum.AnimationPriority :: any)[FinisherConfig.clips.priority],
+			false
+		),
 	}
 	-- The player's clips: the rig is the same
 	local guardClips = GuardConfig.clips
@@ -248,6 +256,22 @@ end
 function EnemyBody.react(body: Body, name: string, speed: number?)
 	EnemyBody.stopReaction(body)
 	body.reactions[name]:Play(ReactionConfig.fadeTime, 1, speed or 1)
+end
+
+-- Turns at once to a flat direction, one long, and plays its part of a finisher
+function EnemyBody.beFinished(body: Body, x: number, z: number)
+	EnemyBody.stopReaction(body)
+	EnemyBody.setGuard(body, false)
+	EnemyBody.stopRoll(body)
+	EnemyBody.standFacing(body, x, z)
+	body.root.CFrame = CFrame.lookAlong(body.root.Position, Vector3.new(x, 0, z))
+	local track = body.finished
+	-- The placeholder is stretched until the defeat
+	local speed = 1
+	if FinisherConfig.clips.enemy == "" then
+		speed = ReactionConfig.staggerLength / FinisherConfig.defeatTime
+	end
+	track:Play(FinisherConfig.clips.fadeTime, 1, speed)
 end
 
 -- Shows a roll that takes duration

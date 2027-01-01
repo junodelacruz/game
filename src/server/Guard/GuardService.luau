@@ -20,6 +20,7 @@ local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
 local GuardQueue = require(script.Parent.GuardQueue)
 local Stagger = require(script.Parent.Stagger)
+local Finishing = require(script.Parent.Parent.Finisher.Finishing)
 
 local GuardService = {}
 
@@ -73,6 +74,7 @@ end
 
 local function mayRaise(player: Player): boolean
 	return not Stagger.isStaggered(player)
+		and not Finishing.isActive(player, os.clock())
 		and player:GetAttribute(CombatModeConfig.combatAttribute) == true
 		and isAlive(player)
 		and SwordService.isReady(player)
