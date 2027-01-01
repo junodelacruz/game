@@ -38,7 +38,8 @@ HEAVY = {"arm in body": 0.50, "arm in arm": 0.50, "leg in leg": 0.50, "head in t
 CHANGE = {"hip shift", "hip tilt", "head nod", "head bob"}
 # While running, the sheathed sword already sits inside these parts (issue #58), so the blade has to cross them
 # as it comes off or goes onto the back. Only near the swap, and only over a run
-# A fall is declared with "a-b:falls". It may not come back up, and over those frames the stance checks are not asked
+# A fall is declared with "a-b:falls", a hit reaction or stagger with "a-b:reacts". Over those frames the stance checks,
+# which are for idles, runs and attacks, are not asked. A fall may also not come back up
 FALL_EXEMPT = {"hip shift", "hip tilt", "head nod", "head bob"}
 FALL_BOUNCE = 0.15                          # studs the hips or head may rise again
 SWAP_PARTS = {"Head", "LowerTorso", "LeftUpperLeg", "LeftLowerLeg"}

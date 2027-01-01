@@ -211,7 +211,7 @@ OVER_FRAMES = {"cut down": (cut_down, style.straight_down), "falls": (heights, s
 def falls(intents):
     """[(first, last)] of each declared fall."""
     return [tuple(int(x) for x in f.split("-")) for f, name in (i.split(":") for i in intents.split(";") if i)
-            if name == "falls"]
+            if name in ("falls", "reacts")]
 
 
 def edge_leads(blade, first, last):
@@ -234,6 +234,7 @@ def measure_intent(blade, intents):
     found = {}
     for item in intents.split(";"):
         frame, name = item.split(":")
+        if name == "reacts": continue                        # only skips the stance checks
         if name == "edge leads":
             first, last = (int(x) for x in frame.split("-"))
             found.setdefault(("edge trails", "Sword/edge"), []).extend(edge_leads(blade, first, last))
@@ -263,7 +264,7 @@ def main():
         blade = sword.attach()
         found.update(measure_sword(blade, *sword.held(sc)))
     elif intents:
-        intents = ";".join(i for i in intents.split(";") if i.endswith(":falls"))
+        intents = ";".join(i for i in intents.split(";") if i.endswith((":falls", ":reacts")))
     if intents: found.update(measure_intent(blade, intents))
     clip = sc.get("clip_bones")                          # layer_clip.py: only these bones come from the clip
     if clip:

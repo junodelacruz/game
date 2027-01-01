@@ -2,6 +2,10 @@
 Dump it in Studio with dump_keyframes.luau, save what it prints as a .json, then:
   blender --background --factory-startup ../assets/rig_working.blend --python-exit-code 1 --python import_keyframes.py -- clip.json clip.blend
 Options: --yaw DEG turns the whole clip (the converter faces the character however the camera saw it).
+--face turns the clip so its first frame faces forward.
+--drift K keeps only that share (0 to 1) of the travel over the floor. --clear-arms swings an arm outward on the
+frames where it is buried in the torso. --intent "0-150:reacts;150-245:falls" declares what it shows (check_style.py).
+--hold F keeps the pose of frame F to the end, for a body that has landed but still jitters.
 --smooth N averages each pose over N frames each side, against jitter. --ground moves the whole clip up or down
 until the lowest point of the first frame stands on the floor. --floor lifts any frame that sinks through the floor,
 as a converted fall does. --sword draws the sword. Hands are always kept still:
@@ -9,7 +13,7 @@ the hand has no joint. The clip plays once at 30 fps, and export_rbxmx.py export
 import bpy, json, math, os, sys
 from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
-import check_sword, style, sword
+import check_style, check_sword, style, sword
 from rig import REST, RIG
 
 FPS = 30
@@ -57,6 +61,66 @@ def tracks(data, yaw=0.0, width=0):
     return out, end
 
 
+def heading(q):
+    """Degrees a joint rotation has turned Roblox's forward (-Z) about the up axis."""
+    v = q @ Vector((0, 0, -1))
+    return math.degrees(math.atan2(-v.x, -v.z))
+
+
+def drift(clip, share):
+    """Keep only a share of the travel over the floor, measured from the first frame."""
+    out = dict(clip)
+    for part in ("HumanoidRootPart", "LowerTorso"):
+        start = clip[part][0][0]
+        out[part] = [(Vector((start.x + (p.x - start.x) * share, p.y, start.z + (p.z - start.z) * share)), q)
+                     for p, q in clip[part]]
+    return out
+
+
+BURIED = 0.4                     # share of a forearm or hand inside the torso that --clear-arms acts on
+STEP, MOST = 5, 60               # degrees
+
+
+def ease(values, width=4):
+    """A per-frame correction that is never less than what each frame needs, and comes and goes gradually."""
+    spread = lambda pick, v: [pick(v[max(0, i - width):i + width + 1]) for i in range(len(v))]
+    return spread(lambda near: sum(near) / len(near), spread(max, values))
+
+
+def clear_arms(arm, clip, end):
+    """Swing an upper arm outward, about the torso's forward axis, only as far as it takes to get out of the torso.
+    The swing is spread over the neighbouring frames, so it never pops."""
+    parts = [s + p for s in ("Left", "Right") for p in ("LowerArm", "Hand")]
+    volumes = check_style.rest_volumes(arm, parts)
+
+    def buried(side):
+        torso = [check_style.Part(n) for n in check_style.TORSO]
+        worst = 0
+        for n in (side + "LowerArm", side + "Hand"):
+            m = check_style.bone(arm, n)
+            points = [m @ q for q in volumes[n]]
+            worst = max(worst, sum(any(t.contains(p) for t in torso) for p in points) / len(points))
+        return worst
+
+    for side, out in (("Left", -1), ("Right", 1)):
+        part = side + "UpperArm"
+        if part not in clip: continue
+        original = list(clip[part])
+        swung = lambda f, deg: (original[f][0], Quaternion((0, 0, 1), math.radians(out * deg)) @ original[f][1])
+        need = []
+        for f in range(end + 1):
+            best = 0
+            for deg in range(0, MOST + 1, STEP):
+                clip[part][f] = swung(f, deg)
+                apply(arm, clip, f); bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+                best = deg
+                if buried(side) <= BURIED: break
+            need.append(best)
+        eased = ease(need)
+        clip[part] = [swung(f, eased[f]) for f in range(end + 1)]
+    for f in range(end + 1): apply(arm, clip, f)
+
+
 def apply(arm, clip, frame):
     """Pose and key the rig as `clip` is at `frame`: the reverse of export_rbxmx.transforms."""
     torso = sum(sword.bounds(bpy.data.objects["UpperTorso_Geo"]), Vector()) / 2
@@ -96,6 +160,13 @@ def main(args):
     yaw = float(args[args.index("--yaw") + 1]) if "--yaw" in args else 0.0
     width = int(args[args.index("--smooth") + 1]) if "--smooth" in args else 0
     with open(src, encoding="utf-8") as f: clip, end = tracks(json.load(f), yaw, width)
+    if "--face" in args:
+        turn = Quaternion((0, 1, 0), math.radians(-heading(clip["HumanoidRootPart"][0][1] @ clip["LowerTorso"][0][1])))
+        clip["HumanoidRootPart"] = [(turn @ p, turn @ q) for p, q in clip["HumanoidRootPart"]]
+    if "--hold" in args:
+        last = int(args[args.index("--hold") + 1])
+        clip = {p: v[:last + 1] + [v[last]] * (end - last) for p, v in clip.items()}
+    if "--drift" in args: clip = drift(clip, float(args[args.index("--drift") + 1]))
     sc = bpy.context.scene; arm = bpy.data.objects["Armature"]
     for o in bpy.data.objects:
         if o.animation_data: o.animation_data_clear()
@@ -107,14 +178,16 @@ def main(args):
         clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for p, q in clip["HumanoidRootPart"]]
         # the root has no bone, so lifting it means posing every part again
         for f in range(end + 1): apply(arm, clip, f)
+    if "--clear-arms" in args: clear_arms(arm, clip, end)
     if "--floor" in args:
         lifts = []
         for f in range(end + 1):
             sc.frame_set(f); bpy.context.view_layer.update()
             lifts.append(max(0.0, style.FLOOR - lowest(list(RIG))))
-        clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for (p, q), lift in zip(clip["HumanoidRootPart"], lifts)]
+        clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for (p, q), lift in zip(clip["HumanoidRootPart"], ease(lifts, 12))]
         for f in range(end + 1): apply(arm, clip, f)
     if "--sword" in args: sc["sword"] = True
+    if "--intent" in args: sc["intent"] = args[args.index("--intent") + 1]
     bpy.ops.wm.save_as_mainfile(filepath=out)
     print("IMPORTED", out, end + 1, "frames")
 

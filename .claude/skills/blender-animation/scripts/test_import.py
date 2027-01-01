@@ -56,4 +56,9 @@ for part, want in poses.items():
 turned, _ = import_keyframes.tracks(dumped((0, {})), yaw=90)
 assert "RightHand" not in turned
 assert turned["HumanoidRootPart"][0][1].angle > 1.5
+assert abs(import_keyframes.heading(Quaternion((0, 1, 0), 1.0)) - 57.2958) < .01
+moved = import_keyframes.drift({p: [(Vector(), Quaternion()), (Vector((2, -1, 4)), Quaternion())] for p in ("HumanoidRootPart", "LowerTorso")}, .5)
+assert (moved["LowerTorso"][1][0] - Vector((1, -1, 2))).length < 1e-6
+eased = import_keyframes.ease([0, 0, 0, 6, 0, 0, 0], 2)
+assert eased[3] >= 6 and 0 < eased[0] < eased[3], eased
 print("test_import passed")
