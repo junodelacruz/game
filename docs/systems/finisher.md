@@ -72,7 +72,8 @@ Clients learn of it from the model's attributes: `EnemyFinisherUntil` (open unti
 - Sounds: `assets/sounds/finisher/build_finisher_sounds.py`. IDs in `sounds`.
 
 ## Known limits
-- In the clip the sword handle grazes the right upper arm on the way in and out (the style check's only failure;
-  accepted as slight clipping).
+- In the clip the sword hand brushes the torso as the blade comes up for the wipe, and the blade touches the left arm
+  slightly during it (accepted).
+- The defeated enemy is not stopped by walls while it staggers and falls.
 - Touch and gamepad players cannot start one.
 - Another player sees no impact frames, by design.
