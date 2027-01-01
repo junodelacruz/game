@@ -50,11 +50,11 @@ First, for either way below:
 
 **Converter** (Studio's `generate_animation_from_video`):
 1. Make a copy with **one person in frame** (`-vf crop=...`) and only the beats wanted (`-ss`/`-t`). It uploads the video to Roblox, so ask the user first.
-2. The file's folder must be an approved upload directory (Assistant Settings > MCP Permissions). Only the user changes that; do not move the file somewhere approved instead.
+2. The file's folder must be an approved upload directory (Assistant Settings > MCP Permissions). Only the user changes that; do not move the file somewhere approved instead. If it does not register, the user converts it in Studio's Animation Editor (from video) and saves it to the rig without publishing. The extra joints it writes (spine, chest, collarbones, toes) do nothing on our rig.
 3. It returns a `KeyframeSequence`. If the result names a published asset, tell the user. Run `scripts/dump_keyframes.luau` on it with `execute_luau` and save the JSON it returns.
 4. Import it, then check it and fix it like any other clip:
    ```sh
-   "$BLENDER" --background --factory-startup <skill>/assets/rig_working.blend --python-exit-code 1 --python <skill>/scripts/import_keyframes.py -- clip.json clip_v1.blend --ground --sword --smooth 2 --yaw 0
+   "$BLENDER" --background --factory-startup <skill>/assets/rig_working.blend --python-exit-code 1 --python <skill>/scripts/import_keyframes.py -- clip.json clip_v1.blend --ground --floor --sword --smooth 1 --yaw 0
    ```
    It knows nothing of the sword: set the sword arm and `sword_turn` from the video. Clean up in a make script that opens the imported file, so each fix can be repeated.
 

@@ -3,7 +3,8 @@ Dump it in Studio with dump_keyframes.luau, save what it prints as a .json, then
   blender --background --factory-startup ../assets/rig_working.blend --python-exit-code 1 --python import_keyframes.py -- clip.json clip.blend
 Options: --yaw DEG turns the whole clip (the converter faces the character however the camera saw it).
 --smooth N averages each pose over N frames each side, against jitter. --ground moves the whole clip up or down
-until the lowest point of the first frame stands on the floor. --sword draws the sword. Hands are always kept still:
+until the lowest point of the first frame stands on the floor. --floor lifts any frame that sinks through the floor,
+as a converted fall does. --sword draws the sword. Hands are always kept still:
 the hand has no joint. The clip plays once at 30 fps, and export_rbxmx.py exports it."""
 import bpy, json, math, os, sys
 from mathutils import Matrix, Quaternion, Vector
@@ -40,11 +41,13 @@ def smooth(frames, width):
 def tracks(data, yaw=0.0, width=0):
     """{part: [(position, quaternion) on each frame]} from the dumped keyframes."""
     keys = {}
-    for k in sorted(data["keyframes"], key=lambda k: k["t"]):
-        for part, c in k["poses"].items():
-            m = Matrix((c[3:6], c[6:9], c[9:12]))
-            keys.setdefault(part, []).append((k["t"], Vector(c[:3]), m.to_quaternion()))
-    end = round(max(k["t"] for k in data["keyframes"]) * FPS)
+    rows = sorted(data["rows"])                                 # [time, hips x y z, then x y z w for each part]
+    for row in rows:
+        for i, part in enumerate(data["parts"]):
+            x, y, z, w = row[4 + 4 * i:8 + 4 * i]
+            where = Vector(row[1:4]) if part == "LowerTorso" else Vector()     # the other joints only turn
+            keys.setdefault(part, []).append((row[0], where, Quaternion((w, x, y, z)).normalized()))
+    end = round(rows[-1][0] * FPS)
     out = {p: [sample(v, f / FPS) for f in range(end + 1)] for p, v in keys.items()}
     for p in ("LeftHand", "RightHand"): out.pop(p, None)
     if width: out = {p: smooth(v, width) for p, v in out.items()}
@@ -103,6 +106,13 @@ def main(args):
         lift = style.FLOOR - lowest(list(RIG))
         clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for p, q in clip["HumanoidRootPart"]]
         # the root has no bone, so lifting it means posing every part again
+        for f in range(end + 1): apply(arm, clip, f)
+    if "--floor" in args:
+        lifts = []
+        for f in range(end + 1):
+            sc.frame_set(f); bpy.context.view_layer.update()
+            lifts.append(max(0.0, style.FLOOR - lowest(list(RIG))))
+        clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for (p, q), lift in zip(clip["HumanoidRootPart"], lifts)]
         for f in range(end + 1): apply(arm, clip, f)
     if "--sword" in args: sc["sword"] = True
     bpy.ops.wm.save_as_mainfile(filepath=out)

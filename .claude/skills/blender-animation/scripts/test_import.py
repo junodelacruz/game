@@ -3,7 +3,7 @@ temporary folder.
 Run: blender --background --factory-startup ../assets/rig_working.blend --python-exit-code 1 --python test_import.py"""
 import bpy, json, os, runpy, sys, tempfile
 import xml.etree.ElementTree as ET
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import import_keyframes
 from rig import RIG
@@ -15,13 +15,27 @@ def cframe(m):
     return [*m.translation, *m.to_3x3()[0], *m.to_3x3()[1], *m.to_3x3()[2]]
 
 
+def dumped(*frames):
+    """What dump_keyframes.luau returns for [(time, {part: cframe})]."""
+    parts = [p for p in RIG if not p.endswith("Hand")]
+    rows = []
+    for time, poses in frames:
+        row = [time, *poses.get("LowerTorso", [0, 0, 0])[:3]]
+        for p in parts:
+            c = poses.get(p)
+            q = Matrix((c[3:6], c[6:9], c[9:12])).to_quaternion() if c else Quaternion()
+            row += [q.x, q.y, q.z, q.w]
+        rows.append(row)
+    return {"parts": parts, "rows": rows}
+
+
 # a pose with every joint turned a different way, and the hips moved
 poses = {}
 for i, part in enumerate(p for p in RIG if not p.endswith("Hand")):
     m = Euler((.05 * i, -.03 * i, .2 - .02 * i)).to_matrix().to_4x4()
     if part == "LowerTorso": m.translation = Vector((.1, -.4, .2))
     poses[part] = cframe(m)
-data = {"keyframes": [{"t": 0.0, "poses": {}}, {"t": 1 / 30, "poses": poses}]}
+data = dumped((0.0, {}), (1 / 30, poses))
 
 with tempfile.TemporaryDirectory() as folder:
     src, blend, out = (os.path.join(folder, n) for n in ("in.json", "clip.blend", "out.rbxmx"))
@@ -39,7 +53,7 @@ for part, want in poses.items():
     assert off < 1e-3, f"{part} is off by {off}"
 
 # the hands are never turned, and a clip can be turned to face another way
-turned, _ = import_keyframes.tracks({"keyframes": [{"t": 0, "poses": {"RightHand": poses["Head"]}}]}, yaw=90)
+turned, _ = import_keyframes.tracks(dumped((0, {})), yaw=90)
 assert "RightHand" not in turned
 assert turned["HumanoidRootPart"][0][1].angle > 1.5
 print("test_import passed")
