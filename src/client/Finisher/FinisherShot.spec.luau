@@ -30,4 +30,10 @@ return {
 		assert(near(shot(1, 1).x, 3.5), "wrong")
 		assert(near(shot(1, 5).x, 3.5), "wrong")
 	end,
+	["the camera swings forward for the wipe and not before"] = function()
+		local settings = { back = 4, wipeBack = -4, swingAt = 2, swingTime = 1 }
+		assert(FinisherShot.back(0, settings) == 4, "moved early")
+		assert(FinisherShot.back(2.5, settings) == 0, "wrong halfway")
+		assert(FinisherShot.back(9, settings) == -4, "wrong at the end")
+	end,
 }

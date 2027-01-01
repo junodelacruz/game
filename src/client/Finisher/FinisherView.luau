@@ -5,6 +5,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.Finisher)
@@ -21,6 +22,7 @@ local SlashView = require(script.Parent.Parent.Vfx.SlashView)
 local FinisherCamera = require(script.Parent.FinisherCamera)
 local ImpactFrames = require(script.Parent.ImpactFrames)
 local ImpactShape = require(script.Parent.ImpactShape)
+local FinisherWalk = require(script.Parent.FinisherWalk)
 
 local FinisherView = {}
 
@@ -39,9 +41,12 @@ local function playClip(humanoid: Humanoid): AnimationTrack?
 	local track = animator:LoadAnimation(animation)
 	track.Priority = (Enum.AnimationPriority :: any)[Config.clips.priority]
 	track.Looped = false
-	-- The placeholder's blade arrives when the real one would
-	local speed = if placeholder then attack.hitTime / Config.hitTime else 1
-	track:Play(Config.clips.fadeTime, 1, speed)
+	-- The placeholder starts late, so that its blade arrives when the real one would
+	task.delay(if placeholder then Config.hitTime - attack.hitTime else 0, function()
+		if humanoid.Health > 0 then
+			track:Play(Config.clips.fadeTime)
+		end
+	end)
 	return track
 end
 
@@ -65,7 +70,26 @@ local function freeze(models: { Model })
 	end)
 end
 
--- Stands the local character in front of the enemy, locked until the finisher is over
+-- Brings the root onto the line, facing forward, and walks it in to spot
+local function walkIn(humanoid: Humanoid, root: BasePart, spot: Vector3, forward: Vector3, distance: number)
+	local origin = root.Position
+	local startedAt = os.clock()
+	local connection: RBXScriptConnection
+	local function move()
+		local time = os.clock() - startedAt
+		local ahead = FinisherWalk.remaining(time, distance, Config.walk)
+		local at = origin:Lerp(spot - forward * ahead, FinisherWalk.settled(time, Config.walk))
+		root.CFrame = CFrame.lookAlong(at, forward)
+		root.AssemblyLinearVelocity = Vector3.zero
+		if time >= Config.walk.time or humanoid.Health <= 0 then
+			connection:Disconnect()
+		end
+	end
+	connection = RunService.PreSimulation:Connect(move)
+	move()
+end
+
+-- Walks the local character up to the enemy, locked until the finisher is over
 local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -85,15 +109,21 @@ local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { character, enemy }
 	params.RespectCanCollide = true
-	-- Not through a wall: it stays put instead
-	if Workspace:Raycast(enemyRoot.Position, spot - enemyRoot.Position, params) then
-		spot = root.Position
+	spot -= (-away):Cross(Vector3.yAxis) * Config.aside -- their left
+	local function isBlocked(to: Vector3): boolean
+		return Workspace:Raycast(enemyRoot.Position, to - enemyRoot.Position, params) ~= nil
 	end
-	root.CFrame = CFrame.lookAlong(spot, -away)
-	root.AssemblyLinearVelocity = Vector3.zero
+	-- Not through a wall: it stays put instead, or stabs without walking up
+	local walk = Config.walk.distance
+	if isBlocked(spot) then
+		spot, walk = root.Position, 0
+	elseif isBlocked(spot + away * walk) then
+		walk = 0
+	end
+	walkIn(humanoid, root, spot, -away, walk)
 
 	local track = playClip(humanoid)
-	FinisherCamera.play(spot, -away, { character, enemy })
+	FinisherCamera.play(spot, -away, walk, { character, enemy })
 
 	task.delay(Config.hitTime, function()
 		if humanoid.Health > 0 then

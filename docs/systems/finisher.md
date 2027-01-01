@@ -25,7 +25,9 @@ finisher.
     from one heavy hit does not count;
   - its health is at most `lowHealthShare` (a quarter) of its maximum, whatever it is doing.
 - A cue `G FINISH` shows over the nearest open enemy within `range`, in combat with the sword in the hand. `G` asks.
-- The attacker is moved to `distance` in front of the enemy and locked for `duration`. Enemy hits that land meanwhile
+- The attacker walks up: they are eased onto a line `walk.distance` farther back than `distance` from the enemy (and `aside` to their left, so the
+  blade in the right hand meets the middle of the chest), walk
+  in over `walk.time`, and are locked for `duration`. With a wall in the way they skip the walk. Enemy hits that land meanwhile
   do nothing, and the server refuses attacks, rolls and guards.
 - The enemy is held: nothing else hurts it. At `defeatTime` it is defeated and falls apart. If the attacker leaves or
   dies first, it recovers.
@@ -33,11 +35,14 @@ finisher.
 ## Timeline (seconds from the start)
 | Time | What |
 | --- | --- |
-| 0 | The camera glides to the shot; the clips start |
-| `hitTime` 0.53 | Impact frames, freeze, shake, hit flash and sound |
-| `pullTime` 1.0 | The blade comes out: second flash and sound |
-| `defeatTime` 1.37 | The enemy falls apart |
-| `duration` 1.5 | Control and camera return |
+| 0 | The camera glides to the shot; the attacker starts walking up |
+| `walk.time` 0.93 | They arrive and wind up |
+| `hitTime` 1.63 | Stab to the chest: impact frames, freeze, shake, hit flash and sound |
+| to `pullTime` | The blade is held in |
+| `pullTime` 2.27 | It is pulled straight out along its own line: second flash and sound |
+| after | The camera swings forward and the attacker wipes the blade over the left forearm |
+| `defeatTime` 3.2 | The enemy falls apart |
+| `duration` 3.87 | Control and camera return |
 
 ## Impact frames
 Only on the attacker's screen. Two held tones, black figures on paper (0.12 s) and white figures on ink (0.16 s), with a
@@ -55,12 +60,13 @@ Clients learn of it from the model's attributes: `EnemyFinisherUntil` (open unti
 `EnemyFinisherBy`.
 
 ## Drafts awaiting approval
-- Animations: `assets/animation/drafts/make_finisher_v1.py`, previews with `render_finisher.py` and `sheets.py`. After
+- Animations: `assets/animation/drafts/make_finisher_v2.py`, previews with `render_finisher.py` and `sheets.py`. After
   approval, publish and set `clips.player` and `clips.enemy`. The enemy's has no sword in the preview.
 - Sounds: `assets/sounds/finisher/build_finisher_sounds.py`. After approval, upload and set `sounds.hit` and `sounds.pull`.
 
 ## Known limits
+- In the draft clip the sword handle grazes the right upper arm on the way in and out (the style check's only failure;
+  accepted as slight clipping).
+- The placeholder clip has no walking legs: the character glides in until the real clip is published.
 - Touch and gamepad players cannot start one.
-- The style check fails the drafts on head nod and bob (a death), and on the left hand passing through the torso and
-  right arm as it reaches for the handle; the enemy's sword dips into the floor as it falls apart.
 - Another player sees no impact frames or camera, by design.

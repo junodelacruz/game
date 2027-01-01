@@ -47,4 +47,13 @@ function FinisherShot.at(
 	}
 end
 
+-- How far behind the attacker the camera is at a time: it swings forward for the wipe
+function FinisherShot.back(
+	time: number,
+	settings: { back: number, wipeBack: number, swingAt: number, swingTime: number }
+): number
+	local t = math.clamp((time - settings.swingAt) / settings.swingTime, 0, 1)
+	return settings.back + (settings.wipeBack - settings.back) * t * t * (3 - 2 * t)
+end
+
 return FinisherShot

@@ -14,14 +14,17 @@ return {
 	rangeSlack = 2, -- the server allows this much more, because positions arrive late
 	maxHeight = 4,
 
-	distance = 4.2, -- the attacker stands this far in front of the enemy; the clips are made for it
-	duration = 1.5, -- the attacker is locked, and safe from enemies, this long
-	hitTime = 16 / 30, -- the blade arrives: impact frames, effects
-	pullTime = 30 / 30, -- it comes out
-	defeatTime = 41 / 30, -- the enemy falls apart
+	distance = 4.8, -- the attacker stabs from this far in front of the enemy; the clips are made for it
+	-- The attacker starts this much farther back and walks in; the player's clip steps in place for that long
+	aside = 1, -- and this far to their own left, so that the blade, in the right hand, meets the middle of the chest
+	walk = { distance = 3, time = 28 / 30, settle = 0.15 }, -- settle: how long it takes to get onto that line
+	duration = 116 / 30, -- the attacker is locked, and safe from enemies, this long
+	hitTime = 49 / 30, -- the blade arrives: impact frames, effects
+	pullTime = 68 / 30, -- it comes out
+	defeatTime = 96 / 30, -- the enemy falls apart
 
-	-- The draft clips are not approved or published yet (assets/animation/drafts/make_finisher_v1.py). "" plays a
-	-- placeholder: the combo's thrust for the player, the enemy's stagger for the enemy.
+	-- The draft clips are not approved or published yet (assets/animation/drafts/make_finisher_v2.py). "" plays a
+	-- placeholder: the combo's thrust for the player (with no walking legs), the enemy's stagger for the enemy.
 	clips = {
 		player = "",
 		enemy = "",
@@ -50,6 +53,10 @@ return {
 	camera = {
 		side = 7.5,
 		back = 4.5,
+		-- After the pull it swings forward, so that the wipe is seen: back eases to wipeBack
+		wipeBack = -4,
+		swingAt = 72 / 30,
+		swingTime = 18 / 30,
 		height = 2.2,
 		focus = 0.55, -- the share of the way from the attacker to the enemy it looks at
 		focusHeight = 0.9,
