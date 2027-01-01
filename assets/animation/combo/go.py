@@ -5,7 +5,7 @@ import controls as c, setup, stageview as sv, checks, moves
 
 def go(name, frames=(), folder=None, cams=("REV_side", "REV_quarter", "REV_game")):
     clip = importlib.import_module(name)
-    steps = [importlib.import_module(f"attack{i}") for i in range(1, 5)]
+    steps = [importlib.import_module(n) for n in ("attack1", "attack2", "attack3", "attack4", "charge", "release", "dash")]
     for m in [c, setup, sv, checks, moves] + steps: importlib.reload(m)
     if clip not in steps: importlib.reload(clip)
     arm, sc = bpy.data.objects["Armature"], bpy.context.scene
