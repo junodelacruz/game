@@ -47,6 +47,9 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
 ### Enemies
 - An enemy's swing has the slash and the swing sound of the combo attack named by its `effect`. It has no glint and no
   dust.
+- The charged slash and the dash swing have two hits, each with its own marker (`SlashStart`, `SlashStart2`), slash,
+  sounds, hit flash, freeze and shake (`hits` in `Config/Attack`). The dash swing's are the shapes `rising` and `spin`,
+  a full circle around the character; the charged slash uses the combo's first cut and the finisher's thrust.
 - An attack whose clip moves differently names its own slash shape (`slash`, from `slash.named` in the config): the red
   sweep `sweepLeft` (level, right to left) and the delayed cut `overhead`. The sound and hit flash stay the effect's,
   but `sweepLeft` has a `push` of its own, so the flash goes right to left like the blade.

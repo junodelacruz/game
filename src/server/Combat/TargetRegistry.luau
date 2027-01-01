@@ -3,7 +3,10 @@
 
 local TargetRegistry = {}
 
-export type Damage<A> = (amount: number, attacker: A, charged: boolean?) -> ()
+-- What is special about a blow. charged, for a hit of a full charged slash, is its part of the whole, 0 to 1; heavy
+-- stuns at once whatever the damage
+export type Traits = { charged: number?, heavy: boolean? }
+export type Damage<A> = (amount: number, attacker: A, traits: Traits?) -> ()
 export type Registry<T, A> = { [T]: Damage<A> }
 
 -- False if the target is already registered. The first owner keeps it, so two systems cannot share one by accident.
@@ -25,10 +28,10 @@ function TargetRegistry.remove<T, A>(registry: Registry<T, A>, target: T): boole
 end
 
 -- Does nothing to a target that is gone: one hit can remove another target of the same swing
-function TargetRegistry.damage<T, A>(registry: Registry<T, A>, target: T, amount: number, attacker: A, charged: boolean?)
+function TargetRegistry.damage<T, A>(registry: Registry<T, A>, target: T, amount: number, attacker: A, traits: Traits?)
 	local damage = registry[target]
 	if damage then
-		damage(amount, attacker, charged)
+		damage(amount, attacker, traits)
 	end
 end
 

@@ -64,34 +64,51 @@ return {
 		damage = 50, -- of a full charge; letting go sooner does a normal attack's damage (combo.hits[1])
 		-- A full charge does not stun. An enemy it reaches, unless mid-swing, cannot attack or guard this long
 		recovery = 1.1,
-		-- Placeholders until the clips of issue #122 are published: the first attack's clip, held in its wind-up, and
-		-- played on from there
-		pose = { clip = "rbxassetid://85422700110408", time = 5 / 30, fadeTime = 0.1 },
+		-- Held while charging (issue #122): the wind-up clip plays once and stops at holdTime, keeping that pose. It
+		-- flicks the sword up as the charge is full.
+		pose = { clip = "rbxassetid://84322741706612", holdTime = 1.1, fadeTime = 0.1 },
+		-- Let go: a cut from the top right to the bottom left, then a lunging thrust
 		release = {
-			clip = "rbxassetid://85422700110408",
-			startTime = 5 / 30, -- where in the clip it starts
+			clip = "rbxassetid://99796618075329",
 			fadeTime = 0.05,
-			duration = 21 / 30, -- also how long until the next attack; nothing chains from it
-			hitTime = 4 / 30,
-			recoverAt = 12 / 30, -- from here moving may cut it short
-			step = { { time = 0, distance = 0 }, { time = 6 / 30, distance = 6 } }, -- a lunge
-			effect = 1, -- which attack's slash, hit and sound a clip of its own gets
-			-- The hit shape: longer than a normal attack's
-			range = 12,
-			halfAngle = 90,
-			maxHeight = 4,
+			duration = 30 / 30, -- also how long until the next attack; nothing chains from it
+			hitTime = 4 / 30, -- the first hit's
+			recoverAt = 21 / 30, -- from here moving may cut it short
+			step = {
+				{ time = 0, distance = 0 },
+				{ time = 6 / 30, distance = 3.5 },
+				{ time = 10 / 30, distance = 3.5 },
+				{ time = 15 / 30, distance = 11 },
+			},
+			-- The damage of a full charge, which the two add up to; a charge let go early does less, in the same
+			-- proportion. marker is the clip's marker that starts the hit's effects, and effect says which attack of
+			-- the combo lends its sound, glint and hit flash. slash names a shape in AttackVfx; none is the combo's.
+			hits = {
+				{
+					time = 4 / 30,
+					damage = 20,
+					marker = "SlashStart",
+					effect = 1,
+					range = 12,
+					halfAngle = 90,
+					maxHeight = 4,
+				},
+				{
+					time = 14 / 30,
+					damage = 30,
+					marker = "SlashStart2",
+					effect = 4,
+					range = 12,
+					halfAngle = 90,
+					maxHeight = 4,
+				},
+			},
 		},
 	},
 
 	-- The dash swing: a click after running lunges forward and hits everything around. See docs/systems/attack.md.
 	dash = {
 		cooldown = 6, -- from the start of one to the start of the next
-		damage = 35,
-		-- The hit shape, measured as for the combo; halfAngle 180 is all around
-		range = 11,
-		halfAngle = 180,
-		maxHeight = 4,
-
 		-- The run it takes; see DashRules
 		runTime = 2,
 		minDistance = 20, -- studs covered in it
@@ -107,14 +124,44 @@ return {
 		runSlack = 0.35,
 		distanceSlack = 6,
 
-		-- Placeholder until the dash has a clip: the level slash, with a longer step
-		clip = "rbxassetid://91039899268038",
+		-- A two-handed rising cut on a long lunge, then a full turn into a spin slash (issue #169)
+		clip = "rbxassetid://71339984644158",
 		fadeTime = 0.05,
-		duration = 26 / 30,
-		hitTime = 9 / 30,
-		recoverAt = 18 / 30, -- from here moving may cut it short
-		step = { { time = 0, distance = 0 }, { time = 8 / 30, distance = 8 } },
-		effect = 2, -- which attack's slash, hit and sound a clip of its own gets
+		duration = 33 / 30,
+		hitTime = 7 / 30, -- the first hit's
+		recoverAt = 24 / 30, -- from here moving may cut it short
+		step = {
+			{ time = 3 / 30, distance = 0 },
+			{ time = 9 / 30, distance = 8 },
+			{ time = 11 / 30, distance = 8 },
+			{ time = 19 / 30, distance = 12 },
+		},
+		-- As charge.release.hits. The first is in front, the spin all around. Both are heavy, so that whoever either
+		-- reaches is stunned, although neither does a heavy hit's damage alone.
+		hits = {
+			{
+				time = 7 / 30,
+				damage = 15,
+				heavy = true,
+				marker = "SlashStart",
+				effect = 3,
+				slash = "rising",
+				range = 11,
+				halfAngle = 90,
+				maxHeight = 4,
+			},
+			{
+				time = 18 / 30,
+				damage = 20,
+				heavy = true,
+				marker = "SlashStart2",
+				effect = 2,
+				slash = "spin",
+				range = 11,
+				halfAngle = 180,
+				maxHeight = 4,
+			},
+		},
 
 		-- The words on the screen
 		display = {

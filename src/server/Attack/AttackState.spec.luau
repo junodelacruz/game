@@ -154,6 +154,24 @@ return {
 		assert(swingStep(attack(state, 11, 1)) == 1, "expected a new combo")
 		assert(AttackState.charge(state, true, 10.2, longEnough) == state, "a dash was charged")
 	end,
+	["a swing with another hit to come stays until the last, and a roll drops that one"] = function()
+		local function after(now: number): AttackState.Last
+			return ComboRules.afterCharge(now, COMBO, 0.9)
+		end
+		local state = AttackState.dash(AttackState.new(), true, 10, allows, after, 0.6)
+		local swing = assert(state.swing, "expected a swing")
+		local first, landed = AttackState.land(state, swing, true, true)
+		assert(landed and first.swing == swing, "the first hit")
+		local second, again = AttackState.land(first, swing, true, false)
+		assert(again and second.swing == nil and second.freeAt == 10.6, "the second hit")
+		local rolled = AttackState.cancel(first, function(last)
+			return ComboRules.afterRoll(last, 10.3, COMBO, 0.5)
+		end)
+		local _, lost = AttackState.land(rolled, swing, true)
+		assert(not lost, "the second hit came out of a roll")
+		local dropped, refused = AttackState.land(state, swing, false, true)
+		assert(not refused and dropped.swing == nil, "a swing that may not land stayed")
+	end,
 	["a dash swing is refused when not ready or in another swing"] = function()
 		local function after(now: number): AttackState.Last
 			return ComboRules.afterCharge(now, COMBO, 0.9)

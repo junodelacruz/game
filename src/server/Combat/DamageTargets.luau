@@ -11,8 +11,8 @@ local TargetRegistry = require(script.Parent.TargetRegistry)
 
 local DamageTargets = {}
 
--- charged is a full charged slash
-export type Damage = (amount: number, attacker: Player, charged: boolean?) -> ()
+export type Traits = TargetRegistry.Traits
+export type Damage = (amount: number, attacker: Player, traits: Traits?) -> ()
 export type Target = { model: Model, position: Vector3 }
 
 local registry: TargetRegistry.Registry<Model, Player> = {}
@@ -49,8 +49,8 @@ function DamageTargets.getTargets(): { Target }
 	return targets
 end
 
-function DamageTargets.damage(model: Model, amount: number, attacker: Player, charged: boolean?)
-	TargetRegistry.damage(registry, model, amount, attacker, charged)
+function DamageTargets.damage(model: Model, amount: number, attacker: Player, traits: Traits?)
+	TargetRegistry.damage(registry, model, amount, attacker, traits)
 end
 
 return DamageTargets

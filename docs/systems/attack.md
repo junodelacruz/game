@@ -67,11 +67,16 @@ The settings are `charge` in the config.
 2. If the button is still down `holdTime` (0.17 s) later from the same press, that swing becomes a charge: it will not
    hit, and the character stands still with the sword held back. It follows the camera's facing. A later click never
    charges an earlier swing, so clicking fast always gives the normal combo.
-3. Letting go slashes: the hit comes `release.hitTime` later. Damage is all or nothing. Held `fullTime` from the press,
-   when a glint shows on the sword (only to yourself), it does `charge.damage`; let go sooner it does the same as a
-   normal attack. There is no limit on how long it can be held.
-   The slash lunges forward and reaches further than a normal attack (`release.step` and `release.range`).
-4. Nothing chains from it. The next attack starts a new combo once the slash is over.
+3. Letting go swings twice (issue #122): a cut from the top right to the bottom left (4 frames in), then a lunging
+   thrust (14 frames in). Damage is all or nothing. Held `fullTime` from the press, when a glint shows on the sword
+   (only to yourself), the two do `charge.damage` (20 and 30); let go sooner they do a normal attack's damage between
+   them (8 and 12). There is no limit on how long it can be held.
+   The attack lunges 11 studs and each hit reaches `range` 12 in front (`release.hits` and `release.step`).
+4. Nothing chains from it. The next attack starts a new combo once it is over.
+
+A full charge does not stun. Each of its hits leaves an enemy that is not mid-swing unable to attack or guard for
+`charge.recovery`, and together they fill its stagger meter by `chargedFill`, split by their damage, as one hit did
+before.
 
 A [dodge roll](dodge.md) or a new press of the [guard](guard.md) key gives the charge up, and so does sheathing, Left
 Alt, typing or leaving the ground. A charge also ends the combo it came from, given up or not. Any combo step can be
@@ -83,8 +88,11 @@ charge only while that swing has not landed.
 ### Dash swing
 The settings are `dash` in the config.
 
-- A click after running forwards for `runTime` (2 s) lunges 8 studs forward and hits every target within `range`
-  (11 studs) all around, for `damage`. It goes the way the character faces.
+- A click after running forwards for `runTime` (2 s) swings twice (issue #169): a two-handed rising cut on an 8 stud
+  lunge (hit at 7 frames, 15 damage, in front), then a full turn into a spin slash on 4 more studs (hit at 18 frames,
+  20 damage, all around). Both reach `range` 11. It goes the way the character faces.
+- Both hits are `heavy`: whoever either reaches is stunned, as by one hit of 35. Enemies already stunned or mid-swing
+  are not stunned again.
 - Running forwards means holding W alone and moving at `minSpeed` or faster within `forwardHalfAngle` (30 degrees) of
   the facing. Sideways, backwards and diagonal running do not count, and end the run after `offGrace`. A stop shorter
   than `stopGrace` does not end it, and it must cover `minDistance`. Any attack, charge or dash starts the count again.
@@ -131,11 +139,12 @@ Each attack's `clip` is in `combo` in the config:
   the `SwordJoint` that `SwordBuilder` makes. A sword with another part name would not turn.
 - The clips have the markers `SlashStart`, `SlashEnd` and `FootDown`, for effects
   (see [attack-vfx.md](attack-vfx.md)).
-- The charge clips are placeholders: the first attack's clip, held at `charge.pose.time` while charging and played on
-  from `charge.release.startTime`. To use published clips, set the two `clip` ids and times, and match `release`'s
-  `duration`, `hitTime`, `recoverAt` and `step` to the new clip. It needs a `SlashStart` marker for the slash.
-- The dash swing's clip is a placeholder: the level slash with a longer step. For a published one, set `dash.clip`
-  and match its times and `step`. It needs a `SlashStart` marker.
+- The charge clip (`charge.pose`) is the first attack's wind-up: it plays once and `AttackAnimation` stops it at
+  `holdTime`, so that it holds that pose until let go.
+- The charged slash and the dash swing each have a clip with two hits. `hits` in the config gives each hit its time,
+  damage, shape, marker (`SlashStart`, `SlashStart2`) and effects. `AttackService` lands each on its own, so a roll, a
+  stun or a parry between them drops the second. A new clip must match its `hits`, `duration`, `recoverAt` and `step`.
+- `HitPlan` (shared, with tests): splitting the damage between hits, and whether a hit stuns.
 
 ## Studio setup
 To add a dummy, no code changes are needed:
@@ -170,7 +179,8 @@ character's physics.
 - Touch and gamepad players cannot attack or charge yet.
 - If the server measured a shorter run than the client, the client shows a dash swing and its cooldown, and nothing is
   hit.
-- The placeholder slash is drawn in front only, though the dash swing hits all around, and the feet slide.
+- The feet slide through both lunges, and the body hides the blade at the spin and the thrust, so their slashes carry
+  them.
 - Only the line between the root parts counts: a low wall that does not reach it does not block, and a thin pillar on
   it does.
 - A wall built as an invisible solid part with a visible part that is not solid does not block. Neither does a part

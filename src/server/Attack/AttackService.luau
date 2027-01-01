@@ -12,6 +12,7 @@ local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local ChargeRules = require(ReplicatedStorage.Shared.Attack.ChargeRules)
 local ComboRules = require(ReplicatedStorage.Shared.Attack.ComboRules)
 local DashRules = require(ReplicatedStorage.Shared.Attack.DashRules)
+local HitPlan = require(ReplicatedStorage.Shared.Attack.HitPlan)
 local AttackState = require(script.Parent.AttackState)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
@@ -51,7 +52,13 @@ local function findRoot(player: Player): BasePart?
 end
 
 -- Along the way the character faces. The client owns that, as it did the aim.
-local function hit(attacker: Player, root: BasePart, damage: number, shape: HitShape.Shape, charged: boolean?)
+local function hit(
+	attacker: Player,
+	root: BasePart,
+	damage: number,
+	shape: HitShape.Shape,
+	traits: DamageTargets.Traits?
+)
 	local look = root.CFrame.LookVector
 	local forwardX, forwardZ = AimMath.horizontal(look.X, look.Z)
 	if not forwardX or not forwardZ then
@@ -62,7 +69,7 @@ local function hit(attacker: Player, root: BasePart, damage: number, shape: HitS
 		local inside = HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, shape)
 		-- The rays come last, so only targets within reach cost any
 		if inside and LineOfSight.isClear(root.Position, target.position) then
-			DamageTargets.damage(target.model, damage, attacker, charged)
+			DamageTargets.damage(target.model, damage, attacker, traits)
 		end
 	end
 end
@@ -83,14 +90,16 @@ local function started(player: Player)
 	end
 end
 
--- Damages what is inside the arc after delay, unless the swing is cancelled before
+-- Damages what is inside the arc after delay, unless the swing is cancelled before. more is true if the swing has
+-- another hit to come.
 local function landAfter(
 	player: Player,
 	swing: AttackState.Swing,
 	delay: number,
 	damage: number,
 	shape: HitShape.Shape?,
-	charged: boolean?
+	traits: DamageTargets.Traits?,
+	more: boolean?
 )
 	task.delay(delay, function()
 		local current = states[player]
@@ -99,10 +108,10 @@ local function landAfter(
 		end
 		-- Where the attacker is and faces now, not at the click
 		local root = findRoot(player)
-		local after, landed = AttackState.land(current, swing, root ~= nil and SwordService.isReady(player))
+		local after, landed = AttackState.land(current, swing, root ~= nil and SwordService.isReady(player), more)
 		states[player] = after
 		if landed and root then
-			hit(player, root, damage, shape or Config, charged)
+			hit(player, root, damage, shape or Config, traits)
 		end
 	end)
 end
@@ -152,7 +161,11 @@ local function onCharge(player: Player, charging: unknown)
 	started(player)
 	local damage = ChargeRules.damage(held, Config.charge, Config.cooldownSlack, Config.combo.hits[1].damage)
 	local full = damage == Config.charge.damage
-	landAfter(player, state.swing :: AttackState.Swing, release.hitTime, damage, release, full)
+	for index, blow in release.hits do
+		local traits = if full then { charged = HitPlan.share(release.hits, index) } else nil
+		local part = HitPlan.damage(release.hits, index, damage)
+		landAfter(player, state.swing :: AttackState.Swing, blow.time, part, blow, traits, index < #release.hits)
+	end
 end
 
 local function afterDash(now: number): AttackState.Last
@@ -176,7 +189,10 @@ local function onDash(player: Player)
 	states[player] = state
 	dashedAt[player] = now
 	started(player)
-	landAfter(player, state.swing :: AttackState.Swing, dash.hitTime, dash.damage, dash)
+	for index, blow in dash.hits do
+		local traits = { heavy = blow.heavy }
+		landAfter(player, state.swing :: AttackState.Swing, blow.time, blow.damage, blow, traits, index < #dash.hits)
+	end
 end
 
 local function cancel(player: Player)

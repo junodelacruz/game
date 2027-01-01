@@ -15,6 +15,7 @@ local dashTrack: AnimationTrack? = nil
 local playing: AnimationTrack? = nil
 local owner: Model? = nil -- the character the tracks belong to
 local freezes = 0 -- counts freezes and attacks, so an old freeze cannot change a newer attack
+local charges = 0 -- counts charges, so an old one cannot stop a newer one early
 
 local function watchCharacter(character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -40,8 +41,6 @@ local function watchCharacter(character: Model)
 		byClip[hit.clip] = track
 		loaded[step] = track
 	end
-	-- The pose is a track of its own, even of a combo clip, so that the slash after it is a new play of its clip,
-	-- which is what starts its effects
 	local release = Config.charge.release
 	pose = load(Config.charge.pose.clip)
 	releaseTrack = byClip[release.clip] or load(release.clip)
@@ -67,15 +66,25 @@ function AttackAnimation.play(character: Model, step: number, fadeInTime: number
 	track.TimePosition = 0
 end
 
--- Holds the charge pose until it is stopped. Speed 0 also tells AttackVfx that this is not an attack.
+-- Plays the charge's wind-up and holds its pose at holdTime, before the clip would end, until it is stopped
 function AttackAnimation.charge(character: Model)
-	if character ~= owner or not pose then
+	local track = pose
+	if character ~= owner or not track then
 		return
 	end
-	playing = pose
+	playing = track
 	freezes += 1
-	pose:Play(Config.charge.pose.fadeTime, 1, 0)
-	pose.TimePosition = Config.charge.pose.time
+	charges += 1
+	local id = charges
+	local settings = Config.charge.pose
+	track:Play(settings.fadeTime, 1, 1)
+	track.TimePosition = 0
+	task.delay(settings.holdTime, function()
+		if id == charges and playing == track and track.IsPlaying then
+			track:AdjustSpeed(0)
+			track.TimePosition = settings.holdTime
+		end
+	end)
 end
 
 function AttackAnimation.release(character: Model)
@@ -86,7 +95,7 @@ function AttackAnimation.release(character: Model)
 	playing = track
 	freezes += 1
 	track:Play(Config.charge.release.fadeTime, 1, 1)
-	track.TimePosition = Config.charge.release.startTime
+	track.TimePosition = 0
 end
 
 function AttackAnimation.dash(character: Model)

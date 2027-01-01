@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
 local DamageableConfig = require(ReplicatedStorage.Shared.Config.Damageable)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local HitPlan = require(ReplicatedStorage.Shared.Attack.HitPlan)
 local AttackKinds = require(ReplicatedStorage.Shared.Enemy.AttackKinds)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
@@ -325,7 +326,15 @@ local function showHit(hit: PendingHit)
 end
 
 -- A player's blow has reached it: its guard may stop it
-local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacker: Player, charged: boolean?)
+local function onHit(
+	enemy: Enemy,
+	body: EnemyBody.Body,
+	amount: number,
+	attacker: Player,
+	traits: DamageTargets.Traits?
+)
+	local share = if traits then traits.charged else nil
+	local charged = share ~= nil
 	local character = attacker.Character
 	local found = character and character:FindFirstChild("HumanoidRootPart")
 	local root = if found and found:IsA("BasePart") then found else nil
@@ -340,14 +349,15 @@ local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacke
 	local previous = enemy.state
 	local recovery = if charged then AttackConfig.charge.recovery else nil
 	local state, outcome, staggered =
-		EnemyState.struck(previous, amount, covered, os.clock(), enemy.definition, StunConfig.immunity, recovery)
+		EnemyState.struck(previous, amount, covered, os.clock(), enemy.definition, StunConfig.immunity, recovery, share)
 	-- A hit tells it who is there, unless the hit did nothing
 	if state ~= previous and root then
 		local at = root.Position
 		state = EnemyState.alert(state, attacker.UserId, { x = at.X, y = at.Y, z = at.Z }, Config.detection)
 	end
 	local stunned = staggered and not outcome -- a broken guard is shown below
-	local heavy = not charged and amount >= ReactionConfig.enemy.heavyDamage -- a full charge does not stun
+	-- A full charge does not stun; the dash swing's hits do, under the damage or not
+	local heavy = HitPlan.stuns(amount, ReactionConfig.enemy.heavyDamage, if traits then traits.heavy else nil, charged)
 	if not outcome and state.health < previous.health and heavy then
 		local after = EnemyState.stun(state, os.clock(), StunConfig.heavyHit, StunConfig.immunity, enemy.definition)
 		stunned = stunned or after ~= state
@@ -398,8 +408,8 @@ local function spawnBody(enemy: Enemy)
 	model:SetAttribute(DamageableConfig.healthAttribute, enemy.state.health)
 	CollectionService:AddTag(model, Config.tag)
 	showAwareness(body, enemy.state)
-	DamageTargets.register(model, function(amount, attacker, charged)
-		onHit(enemy, body, amount, attacker, charged)
+	DamageTargets.register(model, function(amount, attacker, traits)
+		onHit(enemy, body, amount, attacker, traits)
 	end)
 end
 

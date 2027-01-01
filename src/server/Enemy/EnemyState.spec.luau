@@ -809,6 +809,15 @@ return {
 		local next_, _, full = EnemyState.struck(after, 20, false, 1.6, settings, 2)
 		assert(full and next_.stunUntil == 1.6 + STAGGER.stunTime, "no stun")
 	end,
+	["charge: its two hits fill what one did, and neither stuns"] = function()
+		local settings = fighter()
+		local state = near5(EnemyState.new(settings), 0, settings)
+		local first, _, one = EnemyState.struck(state, 20, false, 1, settings, 2, 1.1, 0.4)
+		local second, _, two = EnemyState.struck(first, 30, false, 1.3, settings, 2, 1.1, 0.6)
+		assert(not one and not two and second.stunUntil == nil, "stunned")
+		assert(math.abs((second.stagger :: any).value - 90) < 1e-9, "the wrong fill")
+		assert(math.abs((second.flinchUntil or 0) - 2.4) < 1e-9, "the recovery counts from the second")
+	end,
 	["charge: a swing the blow did not stop goes on"] = function()
 		local settings = fighter()
 		local state = swinging()

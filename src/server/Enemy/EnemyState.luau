@@ -826,14 +826,16 @@ function EnemyState.threatened(
 end
 
 -- A blow of amount got through. It hurts, and fills the stagger meter: full, it is stunned, also out of a swing.
--- charged is the recovery a full charged slash leaves, nil for any other blow. Returns whether the meter stunned it.
+-- charged is the recovery a full charged slash leaves, nil for any other blow, and share the part of the whole charge
+-- this hit is, nil for all of it. Returns whether the meter stunned it.
 local function takeHit(
 	state: State,
 	amount: number,
 	now: number,
 	settings: Settings,
 	immunity: number,
-	charged: number?
+	charged: number?,
+	share: number?
 ): (State, boolean)
 	local hurt = EnemyState.damage(state, amount, now, settings)
 	if hurt == state or hurt.mode == "defeated" then
@@ -843,7 +845,7 @@ local function takeHit(
 	local meter, rules = state.stagger, settings.stagger
 	local full = false
 	if meter and rules then
-		local fill = if charged and rules.chargedFill then rules.chargedFill else amount * rules.hitCost
+		local fill = if charged and rules.chargedFill then rules.chargedFill * (share or 1) else amount * rules.hitCost
 		local immune = StunRules.isImmune(state.stunUntil, now, immunity)
 		after.stagger, full = StaggerMeter.fill(meter, fill, now, immune, rules)
 	end
@@ -859,7 +861,7 @@ local function takeHit(
 end
 
 -- A blow of amount reaches it. covered is whether it comes from in front, immunity how long after a stun the meter
--- cannot stun again, charged the recovery a full charged slash leaves. Returns what its guard did, nil if the blow went through, and whether the meter filled and stunned
+-- cannot stun again, charged the recovery a full charged slash leaves and share as in takeHit. Returns what its guard did, nil if the blow went through, and whether the meter filled and stunned
 -- it. After a block or a parry it answers as soon as its guard is down; a broken guard leaves it open.
 function EnemyState.struck(
 	state: State,
@@ -868,7 +870,8 @@ function EnemyState.struck(
 	now: number,
 	settings: Settings,
 	immunity: number,
-	charged: number?
+	charged: number?,
+	share: number?
 ): (State, EnemyGuard.Outcome?, boolean)
 	local rules, guard = settings.guard, state.guard
 	local met: EnemyGuard.State? = nil
@@ -877,7 +880,7 @@ function EnemyState.struck(
 		met, outcome = EnemyGuard.meet(guard, now, rules)
 	end
 	if not rules or not met or not outcome then
-		local hurt, staggered = takeHit(state, amount, now, settings, immunity, charged)
+		local hurt, staggered = takeHit(state, amount, now, settings, immunity, charged, share)
 		return hurt, nil, staggered
 	end
 	local after = table.clone(state)
