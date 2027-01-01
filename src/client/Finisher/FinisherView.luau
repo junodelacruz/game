@@ -19,6 +19,7 @@ local CombatFacing = require(script.Parent.Parent.Movement.CombatFacing)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local DodgeInput = require(script.Parent.Parent.Dodge.DodgeInput)
+local KnockbackView = require(script.Parent.Parent.Combat.KnockbackView)
 local AttackSound = require(script.Parent.Parent.Vfx.AttackSound)
 local HitView = require(script.Parent.Parent.Vfx.HitView)
 local SlashView = require(script.Parent.Parent.Vfx.SlashView)
@@ -131,6 +132,7 @@ local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
 		return
 	end
 	CombatActions.forget()
+	KnockbackView.stop() -- or it would fight the walk in
 	DodgeInput.stop()
 	AttackInput.stagger()
 	CombatActions.startStagger(Config.duration)

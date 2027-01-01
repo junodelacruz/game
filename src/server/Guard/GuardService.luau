@@ -180,8 +180,8 @@ function GuardService.stunByHit(player: Player): boolean
 end
 
 -- An enemy has parried the player: their blow is lost, they cannot attack for a moment and their meter fills. Not a
--- stun unless that filled it: they can still move, roll and guard.
-function GuardService.parriedByEnemy(player: Player)
+-- stun unless that filled it: they can still move, roll and guard. True if that stunned them.
+function GuardService.parriedByEnemy(player: Player): boolean
 	local now = os.clock()
 	local meter, full = StaggerMeter.fill(meterOf(player), METER.parriedFill, now, isImmune(player, now), METER)
 	setMeter(player, meter)
@@ -191,6 +191,7 @@ function GuardService.parriedByEnemy(player: Player)
 	if full then
 		stun(player, now, StunRules.earned(Stagger.endsAt(player), now, METER.stunTime), StunConfig.attribute)
 	end
+	return full
 end
 
 -- Every client draws the flash and plays the sound of a blow met by the guard of a character, player or enemy
@@ -212,14 +213,15 @@ function GuardService.hit(player: Player, damage: number): boolean
 end
 
 -- Every client draws the flash and plays the sound. damage is what the blow would have done, which fills the meter for
--- a block. breaks is a blow that no held guard survives: blocked, it breaks the guard, also within immunity.
+-- a block. breaks is a blow that no held guard survives: blocked, it breaks the guard, also within immunity. True if the
+-- guard broke.
 function GuardService.report(
 	defender: Player,
 	attacker: BasePart?,
 	outcome: GuardRules.Outcome,
 	damage: number,
 	breaks: boolean?
-)
+): boolean
 	fire(defender, attacker, outcome)
 	local now = os.clock()
 	local meter = meterOf(defender)
@@ -235,6 +237,7 @@ function GuardService.report(
 	if full then
 		breakGuard(defender, meter.brokenAt :: number)
 	end
+	return full
 end
 
 local function createRemotes()
