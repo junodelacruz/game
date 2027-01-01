@@ -11,10 +11,10 @@ the swing and leaves the enemy open (issue #86).
 
 ## How it works
 - `GuardRules` (shared, with tests): when the guard was up, and whether a hit is parried, blocked or goes through.
-- `GuardMeter` (shared, with tests): how long the guard can be held, and when it breaks.
-- `GuardService` (server): takes requests, checks them, judges hits and owns the meter. `Stagger` (server) says who is
+- `StaggerMeter` (server, in `server/Combat`, with tests): the stagger meter, and when it stuns.
+- `GuardService` (server): takes requests, checks them, judges hits and owns the player's meter. `Stagger` (server) says who is
   staggered, so attacks and rolls can be refused.
-- `GuardBar` (client): the temporary bar, until the HUD (#77).
+- `StaggerBar` (client): the temporary bar, until the HUD (#77).
 - `GuardPredict` (client): shows a block or parry of your own as the blade arrives, without waiting for the server.
 - `GuardInput` (client): the key and telling the server. `GuardLogic` (with tests) says when the guard may be up.
 - `GuardAnimation` (client): the clips. `GuardVfx` (client): the effects, sound and shake of a blocked or parried hit.
@@ -37,29 +37,34 @@ the swing and leaves the enemy open (issue #86).
   held key raised again by itself.
 - A tap keeps the guard up for `minHold`.
 
-### Guard break
-A guard cannot be held forever. The server keeps a meter of `meter.max` (100) for each player.
+### Stagger meter
+The server keeps a meter of `stagger.max` (100) for each player (issue #175). It starts empty; full, the character is
+stunned and it empties. The rules are in `server/Combat/StaggerMeter`, which enemies use too.
 
 | What | Effect |
 | --- | --- |
-| Holding the guard | -`holdDrain` (8) per second: empty after 12.5 s |
-| Blocking | -`blockCost` (1.5) per point of damage: a slash 22.5, the heavy thrust 45 |
-| Parrying | +`parryRestore` (25), and no cost |
-| Guard down | +`regen` (25) per second, from `regenDelay` (1 s) after it came down or took a blow |
+| Taking a hit | +`hitCost` (1.8) per point of damage: a slash 27, the heavy thrust 54 |
+| Blocking | +`blockCost` (1.5) per point of damage: a slash 22.5, the heavy thrust 45 |
+| Parrying | -`parryRelief` (25), and no cost |
+| Holding the guard | nothing |
+| Left alone | -`drain` (25) per second, from `drainDelay` (1 s) after the latest blow |
 
-Empty, the guard breaks: the blow that emptied it is still blocked, then the character is staggered for `breakStagger`
-(0.8 s), unable to move, attack, roll or talk. A swing, charge or roll under way is stopped, its hit does not land
-and the combo starts over. The character cannot guard until `breakCooldown` (3 s) after the break. A bar above the
-dash label shows the meter while it is not full, red while broken.
+- **Full:** a stun of `stunTime` (0.8 s), unable to move, attack, roll or talk. A swing, charge or roll under way is
+  stopped, its hit does not land and the combo starts over.
+- **Guard break:** when a blocked blow fills it, that blow is still blocked and the character also cannot guard until
+  `breakCooldown` (3 s) after.
+- **Immunity:** during a stun and for `immunity` (2 s, `Config/Stun`) after one, the meter stops just short of full, so
+  the first blow afterwards stuns. Stuns do not chain and no filled meter is lost.
+- A bar above the dash label shows the meter while it is not empty, and turns red while the guard is broken.
 
-Blocking an enemy's guard breaking attack (the heavy thrust, amber warning) breaks it at once, whatever the meter
-holds; see [enemy.md](enemy.md#breaking-the-players-guard).
+Blocking an enemy's guard breaking attack (the heavy thrust, amber warning) breaks the guard at once, whatever the
+meter holds and also within the immunity; see [enemy.md](enemy.md#breaking-the-players-guard).
 
 ### Parried by an enemy
 An enemy can [parry](enemy.md#its-guard) the player. Their swing under way does not land, their guard comes down and they
-are staggered for `enemyParry.stagger` (0.8 s), with the guard break's rules and the `parried` clip of
+are staggered for `enemyParry.stagger` (0.8 s), with a stun's rules and the `parried` clip of
 [hit reactions](hit-reactions.md). The server sets the player
-attribute `ParriedAt`. The guard meter is not touched.
+attribute `ParriedAt`. The stagger meter is not touched.
 
 ### Late presses
 Guard presses use the same wait as [dodges](dodge.md#late-presses): the client sends the time of the press, the server
@@ -106,7 +111,7 @@ In `ReplicatedStorage.GuardRemotes`, created by the server.
 | `Guard` | client to server | raised (boolean), time of the press or release, whether it is a new press | finite time, clamped to the last `lateWait`; to raise: combat mode, alive, sword in hand, not rolling; mid-swing it waits |
 | `GuardResult` | server to all | defender (a player's or an enemy's character), attacker's root part, `"block"`, `"parry"` or `"broken"` (no attacker) | none |
 
-The meter reaches its owner as the player attributes `GuardMeter` and `GuardBrokenAt` (server clock).
+The meter reaches its owner as the player attribute `StaggerMeter`, and a guard break as `GuardBrokenAt` (server clock).
 
 ## Sparks and sounds
 

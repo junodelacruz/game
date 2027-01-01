@@ -24,18 +24,19 @@ return {
 	-- Workspace:GetServerTimeNow() time
 	enemyParry = { stagger = 0.8, attribute = "ParriedAt" },
 
-	-- The guard meter, so that a guard cannot be held forever; see GuardMeter
-	meter = {
+	-- The stagger meter (issue #175): starts empty, filled by blows taken and blocked; full, a stun. See
+	-- server/Combat/StaggerMeter. The swordsman has its own, in its type's file.
+	stagger = {
 		max = 100,
-		holdDrain = 8, -- per second guarding: 12.5 s from full
-		blockCost = 1.5, -- per point of damage blocked: a slash costs 22.5, the heavy thrust 45
-		parryRestore = 25,
-		regen = 25, -- per second while not guarding
-		regenDelay = 1,
-		breakStagger = 0.8,
-		breakCooldown = 3, -- from the break
+		hitCost = 1.8, -- per point of damage taken: a slash 27, so a slash, a sweep and a thrust in a row fill it
+		blockCost = 1.5, -- per point of damage blocked: a slash 22.5, the heavy thrust 45
+		parryRelief = 25, -- a parry takes this much off
+		drain = 25, -- per second
+		drainDelay = 1, -- after the latest blow
+		stunTime = 0.8,
+		breakCooldown = 3, -- the guard stays down this long after a blocked blow filled the meter
 		-- Attributes on the player, set by the server
-		valueAttribute = "GuardMeter",
+		valueAttribute = "StaggerMeter",
 		brokenAtAttribute = "GuardBrokenAt", -- in Workspace:GetServerTimeNow() time
 	},
 
@@ -55,7 +56,7 @@ return {
 		hold = "rbxassetid://100964534980572", -- 1.6 s, loops
 		parry = "rbxassetid://70882801489713", -- 0.53 s, starts as the blade is parried
 		block = "rbxassetid://94524339611509", -- 0.3 s, starts as the blade is blocked
-		broken = "rbxassetid://122177827456041", -- 0.8 s, as long as meter.breakStagger
+		broken = "rbxassetid://122177827456041", -- 0.8 s, as long as stagger.stunTime
 		holdPriority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe
 		overPriority = "Action3", -- the other four, over the hold
 		fadeInTime = 0.05,

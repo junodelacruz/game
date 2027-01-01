@@ -32,11 +32,13 @@ Every stagger is a stun (issue #173): the stunned one cannot roll, attack, guard
 | --- | --- | --- | --- |
 | Heavy hit | 0.8 s | 0.8 s | No |
 | Parried | 0.8 s (`Config/Guard` `enemyParry.stagger`) | 1.2 s (`parryStagger`) | Yes |
-| Guard break | 0.8 s (`meter.breakStagger`) | 1.5 s (the type's `breakStagger`) | Yes |
+| Full [stagger meter](guard.md#stagger-meter) | 0.8 s (`stagger.stunTime`) | 1.5 s (the type's `stagger.stunTime`) | No: it waits just short of full |
+| Guard breaking attack, blocked | 0.8 s | not used | Yes |
 
 - `Config/Stun` has the heavy hit's length and the immunity, 2 s after any stun ends. A heavy hit in that time only
   flinches. The rules are `server/Combat/StunRules`, with tests.
-- An enemy is not stunned by a heavy hit during a swing that the hit did not stop.
+- An enemy is not stunned by a heavy hit during a swing that the hit did not stop. A full stagger meter does stun it,
+  and the swing is gone.
 - The server refuses a stunned player's attacks, rolls and guard. Movement is the client's, as everywhere: its own code
   holds the character still.
 - A long low impact with a faint sparkle sounds for every stun (`Config/AttackSound` `stuns`), silent until it has an id.

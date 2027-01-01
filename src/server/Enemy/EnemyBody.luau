@@ -203,14 +203,14 @@ function EnemyBody.setGuard(body: Body, up: boolean)
 	end
 end
 
--- The clip of a blocked or parried blow, or of the guard breaking, stretched over breakStagger
-function EnemyBody.playGuard(body: Body, outcome: string, breakStagger: number)
+-- The clip of a blocked or parried blow, or of the guard breaking, stretched over stunTime
+function EnemyBody.playGuard(body: Body, outcome: string, stunTime: number)
 	local fade = GuardConfig.clips.fadeInTime
 	EnemyBody.stopReaction(body)
 	body.guard.raise:Stop(fade)
 	if outcome == "break" then
 		EnemyBody.setGuard(body, false)
-		body.guard.broken:Play(fade, 1, GuardConfig.meter.breakStagger / breakStagger)
+		body.guard.broken:Play(fade, 1, GuardConfig.stagger.stunTime / stunTime)
 	else
 		body.guard[outcome]:Play(fade)
 	end

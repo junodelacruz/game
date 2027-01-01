@@ -19,7 +19,7 @@ four touch the world.
 - `EnemySwing`: which attack, when it starts, hits and ends, where it aims and how far it lunges. Its arc is the
   attack's `HitShape`.
 - `PathRules`: when a new path is needed. `Route`: following it, and distances along the ground.
-- `Footwork`: how it circles, backs off and picks its moment. `EnemyGuard`: its guard and the guard meter.
+- `Footwork`: how it circles, backs off and picks its moment. `EnemyGuard`: its guard. Its stagger meter is `Combat/StaggerMeter`.
 - `EnemyMoveView` (client): plays the movement clips by the way each enemy moves.
 - `ClipSpeed` (shared): how fast the run and attack clips play, and where in its clip a swing is at any moment.
 - `EnemyRegistry` and `EnemyValidator` (shared): the list of types, and the check that their data makes sense.
@@ -219,16 +219,24 @@ for none.** The rules are in `EnemyGuard`; only the server decides.
   is up 0.12 s later for 0.9 s, then cannot go up for 1.2 s. It stands still behind it.
 - It cannot guard while it swings, for 0.4 s after its swing's recovery (the player's turn), when it owes a counter, or
   from behind: a blow from more than 70 degrees off its facing goes through.
-- A block takes no health and costs the meter 1.5 per point of damage. Its answer comes as soon as the guard is down.
+- A block takes no health and fills the stagger meter. Its answer comes as soon as the guard is down.
 - A parry (only the first blow, within 0.2 s of the guard going up) staggers the player for 0.8 s
   ([guard.md](guard.md#parried-by-an-enemy)) and the counter swing follows, which lands while they reel.
-- Meter 100, refilling 20 per second from 2 s after a block. Emptied (the fourth blocked combo hit, or a block and a
-  charged slash), the guard breaks: that blow is still stopped, it stands helpless 1.5 s and cannot guard for 5 s.
-- Clients show the player's guard clips on it, and the sparks and sound of a blocked or parried blow. A thin bar under
-  its health bar shows the meter while it is not full (`EnemyGuardMeter` on the model, 0 to 1).
+- Clients show the player's guard clips on it, and the sparks and sound of a blocked or parried blow.
+
+### Its stagger meter
+From `stagger` in its type's file (issue #175), with the rules of the [player's](guard.md#stagger-meter). It works with
+`enemyGuard` off too.
+
+- Starts empty. A hit taken and a blocked hit each add 1.5 per point of damage, so the fourth hit of a combo fills it.
+  Drains 20 per second from 2 s after the latest blow.
+- Full, it is stunned for 1.5 s and the meter empties, **also out of a swing**, which is then gone. If a blocked blow
+  filled it, that blow is still stopped and it cannot guard for 5 s (`guard.breakCooldown`).
+- Within the stun immunity it stops just short of full, and the first hit afterwards stuns.
+- A thin bar under its health bar fills with the meter (`EnemyStaggerMeter` on the model, 0 to 1).
 
 ### Breaking the player's guard
-The heavy thrust has `breaksGuard`: **blocked, it empties the player's [guard meter](guard.md#guard-break)**. A parry or
+The heavy thrust has `breaksGuard`: **blocked, it breaks the player's guard** ([stagger meter](guard.md#stagger-meter)). A parry or
 a roll answers it. An amber cross on the sword tip warns of it. `guardPunish` also lists the red sweep, which goes
 through any guard. **Set `guardBreaks` in `Config/Enemy` to false** to make the thrust an ordinary attack.
 

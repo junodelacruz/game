@@ -9,6 +9,7 @@
 -- that loses its target goes to search before it returns.
 local Detection = require("./Detection")
 local EnemyGuard = require("./EnemyGuard")
+local StaggerMeter = require("../Combat/StaggerMeter")
 local StunRules = require("../Combat/StunRules")
 local EnemySwing = require("./EnemySwing")
 local Footwork = require("./Footwork")
@@ -50,6 +51,7 @@ export type State = {
 	giveUpAt: number?, -- when it stops investigating or searching, even if it never got there
 	wary: boolean?, -- walking home from a look around, so it still notices players and can be hurt
 	-- Only for a type with these rules:
+	stagger: StaggerMeter.State?,
 	guard: EnemyGuard.State?,
 	guardFrom: number?, -- no guard before this: the player's turn after its swing
 	footwork: Footwork.State?,
@@ -82,6 +84,7 @@ export type Settings = {
 	attacks: { EnemySwing.Attack },
 	combos: EnemySwing.Combos,
 	flinch: { duration: number, immunity: number },
+	stagger: StaggerMeter.Rules?, -- without them blows never stagger it
 	guard: EnemyGuard.Rules?, -- without them it never guards
 	footwork: Footwork.Rules?, -- without them it attacks as soon as it can
 	guardPunish: EnemySwing.Combos?, -- in place of combos against a guard held too long
@@ -118,7 +121,8 @@ function EnemyState.new(settings: Settings): State
 	return make({
 		mode = "idle",
 		health = settings.maxHealth,
-		guard = if settings.guard then EnemyGuard.new(settings.guard) else nil,
+		guard = if settings.guard then EnemyGuard.new() else nil,
+		stagger = if settings.stagger then StaggerMeter.new(0) else nil,
 		footwork = if settings.footwork then Footwork.new() else nil,
 	})
 end
@@ -168,6 +172,7 @@ local function chaseOrReturn(state: State, target: TargetId?, nextSwingAt: numbe
 		returningSince = if target then nil else now,
 		meter = if target then state.meter else nil,
 		lastSeen = if target then state.lastSeen else nil,
+		stagger = state.stagger,
 		guard = state.guard,
 		guardFrom = state.guardFrom,
 		footwork = state.footwork,
@@ -347,6 +352,7 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 			stunUntil = state.stunUntil,
 			meter = state.meter,
 			lastSeen = state.lastSeen,
+			stagger = state.stagger,
 			guard = state.guard,
 			footwork = state.footwork,
 		}),
@@ -420,6 +426,7 @@ local function calmDown(state: State, now: number): State
 		stunUntil = state.stunUntil,
 		returningSince = now,
 		wary = true,
+		stagger = state.stagger,
 		guard = state.guard,
 		footwork = state.footwork,
 	})
@@ -476,6 +483,7 @@ local function updateUnalerted(state: State, view: View, settings: Settings, hom
 			stunUntil = state.stunUntil,
 			meter = 1,
 			lastSeen = pointOf(view, seen),
+			stagger = state.stagger,
 			guard = state.guard,
 			footwork = state.footwork,
 		})
@@ -698,22 +706,28 @@ function EnemyState.damage(state: State, amount: number, now: number, settings: 
 	return make(damaged)
 end
 
--- Its blow was parried: it loses its swing, whatever the attack, and stands helpless for duration. Nothing flinches it
--- meanwhile, which would cut the stagger short.
-function EnemyState.parried(state: State, now: number, duration: number): State
-	if state.mode == "defeated" or state.mode == "return" then
-		return state
-	end
+-- It loses its swing, whatever the attack, and stands helpless for duration. Nothing flinches it meanwhile, which
+-- would cut the stun short.
+local function helpless(state: State, now: number, duration: number): State
 	local staggered = table.clone(state)
 	staggered.mode = "flinch"
 	staggered.swing = nil
 	staggered.openUntil, staggered.punished = nil, nil
-	-- Left open: no guard until the stagger is over
+	staggered.returningSince, staggered.wary = nil, nil
+	-- Left open: no guard until the stun is over
 	staggered.stunUntil = StunRules.earned(state.stunUntil, now, duration)
 	staggered.guardFrom = staggered.stunUntil
 	staggered.flinchUntil = staggered.stunUntil
 	staggered.flinchImmuneUntil = math.max(staggered.stunUntil :: number, state.flinchImmuneUntil or 0)
 	return make(staggered)
+end
+
+-- Its blow was parried
+function EnemyState.parried(state: State, now: number, duration: number): State
+	if state.mode == "defeated" or state.mode == "return" then
+		return state
+	end
+	return helpless(state, now, duration)
 end
 
 -- A heavy blow has reached it: it stands stunned for duration. Not during a swing the blow did not stop, whose wind-up
@@ -783,46 +797,81 @@ function EnemyState.threatened(
 	return make(after)
 end
 
--- A blow of amount reaches it. covered is whether it comes from in front. Returns what its guard did, nil if the blow
--- went through. After a block or a parry it answers as soon as its guard is down; a broken guard leaves it open.
+-- A blow of amount got through. It hurts, and fills the stagger meter: full, it is stunned, also out of a swing.
+local function takeHit(
+	state: State,
+	amount: number,
+	now: number,
+	settings: Settings,
+	immunity: number
+): (State, boolean)
+	local hurt = EnemyState.damage(state, amount, now, settings)
+	local meter, rules = state.stagger, settings.stagger
+	if hurt == state or hurt.mode == "defeated" or not meter or not rules then
+		return hurt, false
+	end
+	local immune = StunRules.isImmune(state.stunUntil, now, immunity)
+	local filled, full = StaggerMeter.hit(meter, amount, now, immune, rules)
+	local after = table.clone(hurt)
+	after.stagger = filled
+	if not full then
+		return make(after), false
+	end
+	if settings.guard and after.guard then
+		after.guard = EnemyGuard.lower(after.guard, now, settings.guard)
+	end
+	return helpless(make(after), now, rules.stunTime), true
+end
+
+-- A blow of amount reaches it. covered is whether it comes from in front, immunity how long after a stun the meter
+-- cannot stun again. Returns what its guard did, nil if the blow went through, and whether the meter filled and stunned
+-- it. After a block or a parry it answers as soon as its guard is down; a broken guard leaves it open.
 function EnemyState.struck(
 	state: State,
 	amount: number,
 	covered: boolean,
 	now: number,
-	settings: Settings
-): (State, EnemyGuard.Outcome?)
+	settings: Settings,
+	immunity: number
+): (State, EnemyGuard.Outcome?, boolean)
 	local rules, guard = settings.guard, state.guard
-	if not rules or not guard or not covered or state.mode ~= "chase" or not (amount > 0) then
-		return EnemyState.damage(state, amount, now, settings), nil
+	local met: EnemyGuard.State? = nil
+	local outcome: EnemyGuard.Outcome? = nil
+	if rules and guard and covered and state.mode == "chase" and amount > 0 then
+		met, outcome = EnemyGuard.meet(guard, now, rules)
 	end
-	local met, outcome = EnemyGuard.meet(guard, now, amount, rules)
-	if not outcome then
-		return EnemyState.damage(state, amount, now, settings), nil
+	if not rules or not met or not outcome then
+		local hurt, staggered = takeHit(state, amount, now, settings, immunity)
+		return hurt, nil, staggered
 	end
 	local after = table.clone(state)
 	after.guard = met
-	if outcome == "break" then
-		after.mode = "flinch"
-		after.flinchUntil = now + rules.breakStagger
-		after.stunUntil = after.flinchUntil
-		after.flinchImmuneUntil = math.max(now + rules.breakStagger, state.flinchImmuneUntil or 0)
-		after.guardFrom = after.flinchUntil
-		after.openUntil, after.punished = nil, nil
-	else
-		after.nextSwingAt = math.min(state.nextSwingAt or now, now)
-		if outcome == "block" and met.stance and settings.footwork then
-			-- Its stance comes down soon after, once the next hit of a combo has met it too
-			after.guard = EnemyGuard.release(met, now, now + settings.footwork.stareAnswer, rules)
-		end
-		if after.footwork then
-			after.footwork = Footwork.commit(after.footwork)
-		end
-		if outcome == "parry" and settings.swing.counter then
-			after.punished = true -- the quick swing, while the attacker reels
+	local meter, stagger = state.stagger, settings.stagger
+	if meter and stagger then
+		if outcome == "parry" then
+			after.stagger = StaggerMeter.parried(meter, now, stagger)
+		else
+			local immune = StunRules.isImmune(state.stunUntil, now, immunity)
+			local filled, full = StaggerMeter.blocked(meter, amount, now, immune, stagger)
+			after.stagger = filled
+			if full then
+				after.guard = EnemyGuard.broken(met, now, rules)
+				return helpless(make(after), now, stagger.stunTime), "break", true
+			end
 		end
 	end
-	return make(after), outcome
+	after.nextSwingAt = math.min(state.nextSwingAt or now, now)
+	if outcome == "block" and met.stance and settings.footwork then
+		-- Its stance comes down soon after, once the next hit of a combo has met it too
+		after.guard = EnemyGuard.release(met, now, now + settings.footwork.stareAnswer, rules)
+	end
+	if after.footwork then
+		after.footwork = Footwork.commit(after.footwork)
+	end
+	if outcome == "parry" and settings.swing.counter then
+		after.punished = true -- the quick swing, while the attacker reels
+	end
+	return make(after), outcome, false
 end
 
 -- Something is in the way of its circling

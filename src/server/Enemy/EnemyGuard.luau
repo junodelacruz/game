@@ -1,6 +1,6 @@
 --!strict
--- An enemy's guard: whether it raises it against a swing, what the guard does to the blow, and the meter that breaks
--- under pressure. Plain values only, with the time passed in. A state is never edited.
+-- An enemy's guard: whether it raises it against a swing, and what the guard does to the blow. What breaks it is the
+-- stagger meter; see Combat/StaggerMeter. Plain values only, with the time passed in. A state is never edited.
 
 local EnemyGuard = {}
 
@@ -14,17 +14,10 @@ export type Rules = {
 	halfAngle: number, -- each side of the facing
 	range: number, -- it minds swings made this close
 	restAfterSwing: number, -- no guard this long after its own swing: the player's turn
-	max: number,
-	blockCost: number, -- per point of damage blocked
-	regen: number, -- per second
-	regenDelay: number, -- after a blocked blow
-	breakStagger: number, -- seconds helpless once it breaks
 	breakCooldown: number, -- from the break until the guard can go up again
 }
 
 export type State = {
-	value: number, -- the meter as of regenFrom
-	regenFrom: number,
 	from: number?, -- the guard is up from here
 	to: number?, -- until here
 	parry: boolean, -- the next blow in the window is parried
@@ -35,12 +28,8 @@ export type State = {
 export type Outcome = "parry" | "block" | "break"
 export type Random = () -> number
 
-function EnemyGuard.new(rules: Rules): State
-	return table.freeze({ value = rules.max, regenFrom = 0, parry = false, readyAt = 0 })
-end
-
-function EnemyGuard.value(state: State, now: number, rules: Rules): number
-	return math.min(rules.max, state.value + rules.regen * math.max(0, now - state.regenFrom))
+function EnemyGuard.new(): State
+	return table.freeze({ parry = false, readyAt = 0 })
 end
 
 function EnemyGuard.isUp(state: State, now: number): boolean
@@ -126,9 +115,8 @@ function EnemyGuard.covers(facingX: number, facingZ: number, dx: number, dz: num
 	return (facingX * dx + facingZ * dz) / distance >= math.cos(math.rad(rules.halfAngle)) - 1e-9
 end
 
--- A blow of damage reaches it from the front. nil if the guard is not up, so it goes through. The blow that empties
--- the meter is still stopped, and breaks the guard.
-function EnemyGuard.meet(state: State, now: number, damage: number, rules: Rules): (State, Outcome?)
+-- A blow reaches it from the front. nil if the guard is not up, so it goes through
+function EnemyGuard.meet(state: State, now: number, rules: Rules): (State, Outcome?)
 	if not EnemyGuard.isUp(state, now) then
 		return state, nil
 	end
@@ -136,17 +124,17 @@ function EnemyGuard.meet(state: State, now: number, damage: number, rules: Rules
 	if state.parry and since >= 0 and since <= rules.parryWindow then
 		return EnemyGuard.lower(state, now, rules), "parry"
 	end
-	local value = EnemyGuard.value(state, now, rules) - damage * rules.blockCost
 	local after = table.clone(state)
 	after.parry = false
-	if value > 0 then
-		after.value, after.regenFrom = value, now + rules.regenDelay
-		return table.freeze(after), "block"
-	end
-	after.value, after.regenFrom = 0, now + rules.breakStagger
-	after.from, after.to = nil, nil
+	return table.freeze(after), "block"
+end
+
+-- A blocked blow has filled the stagger meter: the guard is down, and stays down for a while
+function EnemyGuard.broken(state: State, now: number, rules: Rules): State
+	local after = table.clone(state)
+	after.from, after.to, after.parry, after.stance = nil, nil, false, nil
 	after.readyAt = now + rules.breakCooldown
-	return table.freeze(after), "break"
+	return table.freeze(after)
 end
 
 return EnemyGuard

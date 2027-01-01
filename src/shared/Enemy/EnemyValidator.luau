@@ -136,12 +136,17 @@ local GUARD = numbers({
 	"halfAngle",
 	"range",
 	"restAfterSwing",
-	"max",
-	"blockCost",
-	"regen",
-	"regenDelay",
-	"breakStagger",
 	"breakCooldown",
+}, {})
+
+local STAGGER = numbers({
+	"max",
+	"hitCost",
+	"blockCost",
+	"parryRelief",
+	"drain",
+	"drainDelay",
+	"stunTime",
 }, {})
 
 local OPTIONAL_BOOLEAN: Rule = { check = BOOLEAN.check, expected = BOOLEAN.expected, optional = true }
@@ -208,6 +213,7 @@ local COUNTER: Rule = {
 local DEFINITION: Shape = {
 	footwork = FOOTWORK,
 	guard = GUARD,
+	stagger = STAGGER,
 	guardPunish = OPTIONAL_COMBOS,
 	variedCombos = OPTIONAL_COMBOS,
 	id = TEXT,

@@ -31,6 +31,7 @@ local Stagger = require(script.Parent.Parent.Guard.Stagger)
 local HitWait = require(script.Parent.Parent.Combat.HitWait)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
 local EnemyBody = require(script.Parent.EnemyBody)
+local StaggerMeter = require(script.Parent.Parent.Combat.StaggerMeter)
 local EnemyState = require(script.Parent.EnemyState)
 local EnemySwing = require(script.Parent.EnemySwing)
 local Route = require(script.Parent.Route)
@@ -196,11 +197,15 @@ local function showAwareness(body: EnemyBody.Body, state: EnemyState.State)
 	body.model:SetAttribute(Config.awarenessAttribute, Detection.awareness(state.mode, state.target ~= nil))
 end
 
--- The share of its guard meter that is left, for clients to draw
-local function showMeter(body: EnemyBody.Body, guard: EnemyGuard.State, rules: EnemyGuard.Rules)
-	local share = math.floor(EnemyGuard.value(guard, os.clock(), rules) / rules.max * 20 + 0.5) / 20
-	if body.model:GetAttribute(Config.guardMeterAttribute) ~= share then
-		body.model:SetAttribute(Config.guardMeterAttribute, share)
+-- How full its stagger meter is, for clients to draw
+local function showMeter(body: EnemyBody.Body, state: EnemyState.State, rules: StaggerMeter.Rules?)
+	local meter = state.stagger
+	if not meter or not rules then
+		return
+	end
+	local share = math.floor(StaggerMeter.advance(meter, os.clock(), rules).value / rules.max * 20) / 20
+	if body.model:GetAttribute(Config.staggerMeterAttribute) ~= share then
+		body.model:SetAttribute(Config.staggerMeterAttribute, share)
 	end
 end
 
@@ -227,10 +232,7 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	if state.health ~= previous.health then
 		body.model:SetAttribute(DamageableConfig.healthAttribute, state.health)
 	end
-	local guard, guardRules = state.guard, enemy.definition.guard
-	if guard and guardRules then
-		showMeter(body, guard, guardRules)
-	end
+	showMeter(body, state, enemy.definition.stagger)
 	if state.mode == "defeated" then
 		DamageTargets.unregister(body.model)
 		EnemyBody.endSwing(body)
@@ -308,7 +310,8 @@ local function react(enemy: Enemy, before: EnemyState.State, stunned: boolean, a
 		ReactionRules.direction(lookX or 0, lookZ or -1, offset.X, offset.Z, ReactionConfig.frontHalfAngle)
 	local reaction = ReactionRules.enemy(stunned, state.mode == "flinch" and before.mode ~= "flinch", direction)
 	if reaction then
-		local speed = if reaction == "stagger" then ReactionConfig.staggerLength / StunConfig.heavyHit else 1
+		local left = math.max(0.1, (state.stunUntil or 0) - os.clock())
+		local speed = if reaction == "stagger" then ReactionConfig.staggerLength / left else 1
 		EnemyBody.react(body, reaction, speed)
 	end
 end
@@ -335,16 +338,17 @@ local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacke
 		covered = EnemyGuard.covers(facingX or 0, facingZ or -1, offset.X, offset.Z, rules)
 	end
 	local previous = enemy.state
-	local state, outcome = EnemyState.struck(previous, amount, covered, os.clock(), enemy.definition)
+	local state, outcome, staggered =
+		EnemyState.struck(previous, amount, covered, os.clock(), enemy.definition, StunConfig.immunity)
 	-- A hit tells it who is there, unless the hit did nothing
 	if state ~= previous and root then
 		local at = root.Position
 		state = EnemyState.alert(state, attacker.UserId, { x = at.X, y = at.Y, z = at.Z }, Config.detection)
 	end
-	local stunned = false
+	local stunned = staggered and not outcome -- a broken guard is shown below
 	if not outcome and state.health < previous.health and amount >= ReactionConfig.enemy.heavyDamage then
 		local after = EnemyState.stun(state, os.clock(), StunConfig.heavyHit, StunConfig.immunity, enemy.definition)
-		stunned = after ~= state
+		stunned = stunned or after ~= state
 		state = after
 	end
 	apply(enemy, state)
@@ -354,8 +358,9 @@ local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacke
 	if stunned and enemy.body == body then
 		GuardService.show(body.model, root, StunConfig.outcome)
 	end
-	if outcome and rules and enemy.body == body then
-		EnemyBody.playGuard(body, outcome, rules.breakStagger)
+	if outcome and enemy.body == body then
+		local stagger = enemy.definition.stagger
+		EnemyBody.playGuard(body, outcome, if stagger then stagger.stunTime else GuardConfig.stagger.stunTime)
 		GuardService.show(body.model, root, if outcome == "break" then "broken" else outcome)
 		if outcome == "break" then
 			GuardService.show(body.model, root, StunConfig.outcome)
@@ -460,8 +465,8 @@ local function act(
 	local guard, guardRules = state.guard, enemy.definition.guard
 	if guard and guardRules then
 		EnemyBody.setGuard(body, EnemyGuard.isUp(guard, view.now))
-		showMeter(body, guard, guardRules)
 	end
+	showMeter(body, state, enemy.definition.stagger)
 	if action ~= "circle" then
 		enemy.wayX, enemy.wayZ = 0, 0
 	end
@@ -581,8 +586,9 @@ local function judgeHits(now: number)
 			hit.humanoid.Health = math.max(0, hit.humanoid.Health - hit.damage)
 			if hit.humanoid.Health > 0 then
 				local heavy = hit.damage >= ReactionConfig.player.heavyDamage
-				-- A stun shows the stagger by itself; without one it is a flinch
-				if not (heavy and GuardService.stunByHit(hit.player)) then
+				-- A stun, from the full meter or a heavy hit, shows the stagger by itself; without one it is a flinch
+				local staggered = GuardService.hit(hit.player, hit.damage)
+				if not (staggered or (heavy and GuardService.stunByHit(hit.player))) then
 					showHit(hit)
 				end
 			end

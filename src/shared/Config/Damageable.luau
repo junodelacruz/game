@@ -16,10 +16,10 @@ return {
 		barSize = { width = 90, height = 10 }, -- pixels
 		fillColor = Color3.fromRGB(220, 60, 60),
 		backColor = Color3.fromRGB(30, 30, 30),
-		-- An enemy's guard meter, under its health while it is not full
-		guardColor = Color3.fromRGB(230, 230, 230),
-		guardBarHeight = 4, -- pixels
-		guardBarDrop = 0.45, -- studs under the health bar
+		-- An enemy's stagger meter, under its health while it is not empty
+		staggerColor = Color3.fromRGB(230, 230, 230),
+		staggerBarHeight = 4, -- pixels
+		staggerBarDrop = 0.45, -- studs under the health bar
 		numberColor = Color3.fromRGB(255, 235, 120),
 		numberSize = 24, -- pixels
 		numberRise = 2, -- studs a damage number floats up

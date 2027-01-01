@@ -35,8 +35,8 @@ local record = GuardRules.new()
 
 -- Within the cooldown of the latest break, by the server's clock
 local function isBroken(): boolean
-	local brokenAt = player:GetAttribute(Config.meter.brokenAtAttribute)
-	return type(brokenAt) == "number" and Workspace:GetServerTimeNow() < brokenAt + Config.meter.breakCooldown
+	local brokenAt = player:GetAttribute(Config.stagger.brokenAtAttribute)
+	return type(brokenAt) == "number" and Workspace:GetServerTimeNow() < brokenAt + Config.stagger.breakCooldown
 end
 
 local function canGuard(): boolean
@@ -182,7 +182,7 @@ function GuardInput.start()
 		lower(remote)
 		record = GuardRules.new()
 	end)
-	staggerOn(Config.meter.brokenAtAttribute, Config.meter.breakStagger, GuardAnimation.playBroken)
+	staggerOn(Config.stagger.brokenAtAttribute, Config.stagger.stunTime, GuardAnimation.playBroken)
 	staggerOn(Config.enemyParry.attribute, Config.enemyParry.stagger, function(elapsed)
 		GuardAnimation.playParried(elapsed, Config.enemyParry.stagger)
 	end)

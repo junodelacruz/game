@@ -65,8 +65,8 @@ return {
 	detectionAttribute = "EnemyDetection",
 	awarenessAttribute = "EnemyAwareness",
 
-	-- Number on the model, 0 to 1: what is left of its guard meter
-	guardMeterAttribute = "EnemyGuardMeter",
+	-- Number on the model, 0 to 1: how full its stagger meter is
+	staggerMeterAttribute = "EnemyStaggerMeter",
 	circleStep = 3, -- studs ahead it walks to while circling, and looks for walls and ledges
 
 	defeatedVisibleTime = 1, -- seconds a defeated enemy stays visible

@@ -12,8 +12,8 @@ local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local DodgeRules = require(ReplicatedStorage.Shared.Dodge.DodgeRules)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
-local GuardMeter = require(ReplicatedStorage.Shared.Guard.GuardMeter)
 local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
+local StaggerMeter = require(script.Parent.Parent.Combat.StaggerMeter)
 local StunRules = require(script.Parent.Parent.Combat.StunRules)
 local AttackService = require(script.Parent.Parent.Attack.AttackService)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
@@ -24,10 +24,10 @@ local Stagger = require(script.Parent.Stagger)
 local GuardService = {}
 
 local states: { [Player]: GuardRules.State } = {}
-local meters: { [Player]: GuardMeter.State } = {}
+local meters: { [Player]: StaggerMeter.State } = {}
 local waiting: { [Player]: GuardQueue.Waiting } = {} -- raises that wait for a swing to be free
 local resultRemote: RemoteEvent? = nil
-local METER = Config.meter
+local METER = Config.stagger
 
 local function isAlive(player: Player): boolean
 	local character = player.Character
@@ -42,24 +42,27 @@ local function fire(defender: Player, attacker: BasePart?, outcome: string)
 	end
 end
 
-local function meterOf(player: Player): GuardMeter.State
-	return meters[player] or GuardMeter.new(os.clock(), METER)
+local function meterOf(player: Player): StaggerMeter.State
+	return meters[player] or StaggerMeter.new(os.clock())
 end
 
--- Makes a new meter the current one, shows it to the player and breaks the guard if it has just run out
-local function setMeter(player: Player, meter: GuardMeter.State)
-	local previous = meters[player]
+-- Makes a new meter the current one and shows it to the player
+local function setMeter(player: Player, meter: StaggerMeter.State)
 	meters[player] = meter
 	player:SetAttribute(METER.valueAttribute, math.ceil(meter.value))
-	local brokenAt = meter.brokenAt
-	if not brokenAt or (previous and previous.brokenAt == brokenAt) then
-		return
-	end
+end
+
+local function isImmune(player: Player, now: number): boolean
+	return StunRules.isImmune(Stagger.endsAt(player), now, StunConfig.immunity)
+end
+
+-- A blocked blow has filled the meter: the guard breaks
+local function breakGuard(player: Player, brokenAt: number)
 	local state = states[player]
 	if state then
 		states[player] = GuardRules.lower(state, brokenAt, 0)
 	end
-	Stagger.set(player, StunRules.earned(Stagger.endsAt(player), brokenAt, METER.breakStagger))
+	Stagger.set(player, StunRules.earned(Stagger.endsAt(player), brokenAt, METER.stunTime))
 	waiting[player] = nil
 	AttackService.stagger(player)
 	-- The client counts on the server's clock, which is not this one
@@ -74,14 +77,13 @@ local function mayRaise(player: Player): boolean
 		and isAlive(player)
 		and SwordService.isReady(player)
 		and not DodgeService.isRolling(player)
-		and GuardMeter.canGuard(meterOf(player), os.clock(), METER)
+		and StaggerMeter.canGuard(meterOf(player), os.clock(), METER.breakCooldown)
 end
 
 local function lower(player: Player, at: number, minHold: number)
 	local state = states[player]
 	if state then
 		states[player] = GuardRules.lower(state, at, minHold)
-		setMeter(player, GuardMeter.setGuarding(meterOf(player), false, at, METER))
 	end
 end
 
@@ -89,7 +91,6 @@ local function raise(player: Player, at: number, fresh: boolean, pressed: number
 	local state = states[player] or GuardRules.new()
 	states[player] = GuardRules.raise(state, at, fresh, Config.rearmTime, pressed)
 	AttackService.dropCharge(player)
-	setMeter(player, GuardMeter.setGuarding(meterOf(player), true, at, METER))
 end
 
 -- A raise that waits, once the swing is free. The key is still down: letting go forgets it.
@@ -189,8 +190,19 @@ function GuardService.show(defender: Model, attacker: BasePart?, outcome: string
 	end
 end
 
--- Every client draws the flash and plays the sound. damage is what the blow would have done, which the meter pays for
--- a block. breaks is a blow that no held guard survives: blocked, it breaks the guard.
+-- A blow of damage has got through: it fills the meter. True if that stunned them.
+function GuardService.hit(player: Player, damage: number): boolean
+	local now = os.clock()
+	local meter, full = StaggerMeter.hit(meterOf(player), damage, now, isImmune(player, now), METER)
+	setMeter(player, meter)
+	if full then
+		stun(player, now, StunRules.earned(Stagger.endsAt(player), now, METER.stunTime), StunConfig.attribute)
+	end
+	return full
+end
+
+-- Every client draws the flash and plays the sound. damage is what the blow would have done, which fills the meter for
+-- a block. breaks is a blow that no held guard survives: blocked, it breaks the guard, also within immunity.
 function GuardService.report(
 	defender: Player,
 	attacker: BasePart?,
@@ -200,11 +212,18 @@ function GuardService.report(
 )
 	fire(defender, attacker, outcome)
 	local now = os.clock()
+	local meter = meterOf(defender)
+	local full = false
 	if outcome == "parry" then
-		setMeter(defender, GuardMeter.parried(meterOf(defender), now, METER))
+		meter = StaggerMeter.parried(meter, now, METER)
+	elseif breaks then
+		meter, full = StaggerMeter.broken(meter, now, METER), true
 	else
-		local cost = if breaks then METER.max / METER.blockCost else damage
-		setMeter(defender, GuardMeter.blocked(meterOf(defender), cost, now, METER))
+		meter, full = StaggerMeter.blocked(meter, damage, now, isImmune(defender, now), METER)
+	end
+	setMeter(defender, meter)
+	if full then
+		breakGuard(defender, meter.brokenAt :: number)
 	end
 end
 
@@ -241,7 +260,7 @@ function GuardService.start()
 			meters[player] = nil
 			waiting[player] = nil
 			Stagger.set(player, nil)
-			player:SetAttribute(METER.valueAttribute, METER.max)
+			player:SetAttribute(METER.valueAttribute, 0)
 			player:SetAttribute(METER.brokenAtAttribute, nil)
 			player:SetAttribute(Config.enemyParry.attribute, nil)
 			player:SetAttribute(StunConfig.attribute, nil)
@@ -260,7 +279,7 @@ function GuardService.start()
 	RunService.Heartbeat:Connect(function()
 		raiseWaiting()
 		for player, meter in meters do
-			setMeter(player, GuardMeter.advance(meter, os.clock(), METER))
+			setMeter(player, StaggerMeter.advance(meter, os.clock(), METER))
 		end
 	end)
 end

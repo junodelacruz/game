@@ -7,9 +7,14 @@ function StunRules.isStunned(untilTime: number?, now: number): boolean
 	return untilTime ~= nil and now < untilTime
 end
 
+-- Stunned, or stunned a moment ago: no heavy hit or full stagger meter stuns again yet
+function StunRules.isImmune(untilTime: number?, now: number, immunity: number): boolean
+	return untilTime ~= nil and now < untilTime + immunity
+end
+
 -- When the stun of a heavy hit ends, or nil if there is none: none starts during a stun or within immunity of one
 function StunRules.heavy(untilTime: number?, now: number, duration: number, immunity: number): number?
-	if untilTime and now < untilTime + immunity then
+	if StunRules.isImmune(untilTime, now, immunity) then
 		return nil
 	end
 	return now + duration

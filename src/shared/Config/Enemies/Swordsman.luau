@@ -73,12 +73,18 @@ local Swordsman: Types.EnemyDefinition = {
 		halfAngle = 70,
 		range = 11,
 		restAfterSwing = 0.4,
+		breakCooldown = 5, -- down this long after a blocked blow filled the stagger meter
+	},
+
+	-- Its stagger meter (issue #175): starts empty, filled by blows taken and blocked; full, a stun, also mid-swing
+	stagger = {
 		max = 100,
-		blockCost = 1.5, -- a combo hit costs 30, the finisher 52, so the fourth blocked hit breaks it
-		regen = 20,
-		regenDelay = 2,
-		breakStagger = 1.5,
-		breakCooldown = 5,
+		hitCost = 1.5, -- a combo hit 30, the finisher 52: the fourth hit of a combo fills it
+		blockCost = 1.5,
+		parryRelief = 0,
+		drain = 20,
+		drainDelay = 2,
+		stunTime = 1.5,
 	},
 
 	-- What it answers a guard held too long with: the heavy thrust, which breaks it, or the red sweep

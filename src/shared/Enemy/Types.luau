@@ -96,12 +96,17 @@ export type EnemyDefinition = {
 		halfAngle: number,
 		range: number,
 		restAfterSwing: number,
-		max: number,
-		blockCost: number,
-		regen: number,
-		regenDelay: number,
-		breakStagger: number,
 		breakCooldown: number,
+	}?,
+	-- Its stagger meter; see server/Combat/StaggerMeter. Without it, blows never stagger it
+	stagger: {
+		max: number,
+		hitCost: number,
+		blockCost: number,
+		parryRelief: number,
+		drain: number,
+		drainDelay: number,
+		stunTime: number,
 	}?,
 	guardPunish: { { number } }?, -- in place of combos against a guard held too long
 
