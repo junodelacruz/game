@@ -86,7 +86,7 @@ local Swordsman: Types.EnemyDefinition = {
 		chargedFill = 90, -- a full charged hit: any other hit then fills it
 		drain = 20,
 		drainDelay = 2,
-		stunTime = 1.5,
+		stunTime = 2,
 	},
 
 	-- What it answers a guard held too long with: the heavy thrust, which breaks it, or the red sweep

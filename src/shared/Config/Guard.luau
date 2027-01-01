@@ -35,7 +35,7 @@ return {
 		parriedFill = 45, -- added when an enemy parries the player's blow
 		drain = 25, -- per second
 		drainDelay = 1, -- after the latest blow
-		stunTime = 0.8,
+		stunTime = 2,
 		breakCooldown = 3, -- the guard stays down this long after a blocked blow filled the meter
 		-- Attributes on the player, set by the server
 		valueAttribute = "StaggerMeter",
@@ -58,7 +58,8 @@ return {
 		hold = "rbxassetid://100964534980572", -- 1.6 s, loops
 		parry = "rbxassetid://70882801489713", -- 0.53 s, starts as the blade is parried
 		block = "rbxassetid://94524339611509", -- 0.3 s, starts as the blade is blocked
-		broken = "rbxassetid://122177827456041", -- 0.8 s, as long as stagger.stunTime
+		broken = "rbxassetid://122177827456041",
+		brokenLength = 0.8, -- seconds; the broken clip, slowed to last the whole stun
 		holdPriority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe
 		overPriority = "Action3", -- the other four, over the hold
 		fadeInTime = 0.05,

@@ -51,7 +51,7 @@ stunned and it empties. The rules are in `server/Combat/StaggerMeter`, which ene
 | Holding the guard | nothing |
 | Left alone | -`drain` (25) per second, from `drainDelay` (1 s) after the latest blow |
 
-- **Full:** a stun of `stunTime` (0.8 s), unable to move, attack, roll or talk. A swing, charge or roll under way is
+- **Full:** a stun of `stunTime` (2 s), unable to move, attack, roll or talk. A swing, charge or roll under way is
   stopped, its hit does not land and the combo starts over.
 - **Guard break:** when a blocked blow fills it, that blow is still blocked and the character also cannot guard until
   `breakCooldown` (3 s) after.
@@ -98,7 +98,7 @@ One-handed clips (issue #150), ids in `clips` in the config. Every one keys the 
 | `guard_hold` | 1.6 s, loops | While it is up, under the raise from the start |
 | `block_hit` | 0.3 s | As your screen shows a blocked blow |
 | `parry` | 0.53 s | As your screen shows a parried blow |
-| `guard_break` | 0.8 s | The guard breaks, for as long as the stagger |
+| `guard_break` | 0.8 s | The guard breaks, slowed to last the stun |
 
 - There is no version over the run: a guarding or staggered character stands still. If guarding ever allows moving,
   the clips need upper-body versions.

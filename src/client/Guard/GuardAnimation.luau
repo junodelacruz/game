@@ -5,7 +5,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config.Guard).clips
+local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
+local Config = GuardConfig.clips
 local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
 local Reactions = ReactionConfig.enemy -- the rig is the same
 
@@ -99,7 +100,7 @@ end
 function GuardAnimation.playBroken(elapsed: number)
 	stop(tracks.parried, Config.fadeInTime)
 	stop(tracks.stunned, Config.fadeInTime)
-	playStagger(tracks.broken, elapsed, 1)
+	playStagger(tracks.broken, elapsed, Config.brokenLength / GuardConfig.stagger.stunTime)
 end
 
 -- The player is free to move, roll or guard while recovering from a parry, which ends the clip

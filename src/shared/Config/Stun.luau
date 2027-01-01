@@ -3,7 +3,7 @@
 -- stagger meter and a broken guard have their own lengths, in Config/Guard and each enemy type.
 
 return {
-	heavyHit = 0.8, -- a blow of Config/Reactions heavyDamage or more, for players and enemies
+	heavyHit = 2, -- a blow of Config/Reactions heavyDamage or more, for players and enemies
 	-- After any stun ends, a heavy hit cannot stun again this long, so stuns do not chain. A guard breaking blow
 	-- still does: the stunned one has to guard to earn it
 	immunity = 2,

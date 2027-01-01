@@ -232,7 +232,7 @@ From `stagger` in its type's file (issue #175), with the rules of the [player's]
   Drains 20 per second from 2 s after the latest blow.
 - Its blow parried adds 45. A full charged slash adds 90 instead of its damage, does not stun and, outside a swing,
   leaves it 1.1 s unable to attack or guard.
-- Full, it is stunned for 1.5 s and the meter empties, **also out of a swing**, which is then gone. If a blocked blow
+- Full, it is stunned for 2 s and the meter empties, **also out of a swing**, which is then gone. If a blocked blow
   filled it, that blow is still stopped and it cannot guard for 5 s (`guard.breakCooldown`).
 - Within the stun immunity it stops just short of full, and the first hit afterwards stuns.
 - A thin bar under its health bar fills with the meter (`EnemyStaggerMeter` on the model, 0 to 1).

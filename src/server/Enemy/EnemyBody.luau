@@ -210,7 +210,7 @@ function EnemyBody.playGuard(body: Body, outcome: string, stunTime: number)
 	body.guard.raise:Stop(fade)
 	if outcome == "break" then
 		EnemyBody.setGuard(body, false)
-		body.guard.broken:Play(fade, 1, GuardConfig.stagger.stunTime / stunTime)
+		body.guard.broken:Play(fade, 1, GuardConfig.clips.brokenLength / stunTime)
 	else
 		body.guard[outcome]:Play(fade)
 	end

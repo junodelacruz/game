@@ -31,9 +31,9 @@ Every stagger is a stun (issue #173): the stunned one cannot roll, attack, guard
 
 | Cause | Player | Enemy (Swordsman) | Stuns again within the immunity |
 | --- | --- | --- | --- |
-| Heavy hit | 0.8 s | 0.8 s | No |
-| Full [stagger meter](guard.md#stagger-meter) | 0.8 s (`stagger.stunTime`) | 1.5 s (the type's `stagger.stunTime`) | No: it waits just short of full |
-| Guard breaking attack, blocked | 0.8 s | not used | Yes |
+| Heavy hit | 2 s | 2 s | No |
+| Full [stagger meter](guard.md#stagger-meter) | 2 s (`stagger.stunTime`) | 2 s (the type's `stagger.stunTime`) | No: it waits just short of full |
+| Guard breaking attack, blocked | 2 s | not used | Yes |
 
 - A **parry** and a **full charge** do not stun. The parried one, or the enemy a full charge reaches outside a swing,
   recovers instead: no attacking (an enemy: nor guarding) for `enemyParry.recovery`, `parryRecovery` or
