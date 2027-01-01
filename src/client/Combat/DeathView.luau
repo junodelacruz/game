@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Death)
 local DeathRules = require(ReplicatedStorage.Shared.Death.DeathRules)
+local keepJoints = require(ReplicatedStorage.Shared.Death.KeepJoints)
 
 local DeathView = {}
 
@@ -26,6 +27,7 @@ local function watch(character: Model)
 		for _, other in animator:GetPlayingAnimationTracks() do
 			other:Stop(Config.fadeTime)
 		end
+		keepJoints(character)
 		track:Play(Config.fadeTime)
 		task.delay(DeathRules.holdAfter(Config.length, 0, Config.fadeTime), function()
 			track:AdjustSpeed(0)

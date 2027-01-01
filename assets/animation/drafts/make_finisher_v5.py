@@ -162,18 +162,19 @@ def stagger_and_fall(t, xl, zl, xr, zr):
     so that it ends clear of whoever struck. Returns the keys and the frame it lies still at."""
     L, R = lambda dx, dz: (xl + dx, zl + dz), lambda dx, dz: (xr + dx, zr + dz)
     def clutch(z): return (.45, 2.75, z + 1.35)                       # the left hand at the wound, z the hips'
+    low = (-.85, -.38, -.1)                                           # the sword sagging out to its right
     keys = [
-        # upright, looks down at the wound
-        (t, limp((-.3, -.3, 0), (12, -4), (-2.2, 2.3, .4), clutch(-.3), L(0, 0), R(0, -.55), head=(0, 4))),
-        # a step back with the right foot, the weight going after it
-        (t + 10, limp((-.35, -.85, -14), (-9, -12), (-2.5, 2.5, -.1), (.9, 2.7, .8), L(0, 0), R(-.25, -1.5), head=(12, 8))),
-        # catches itself, sways over the right leg
-        (t + 20, limp((-.55, -1.05, -8), (14, 10), (-2.3, 2.0, .1), clutch(-1.05), L(.2, -.7), R(-.25, -1.5), head=(-10, -10))),
-        # lurches to its left
-        (t + 31, limp((-.45, -.85, 14), (4, 16), (-1.9, 2.3, .5), (2.2, 2.4, .2), L(.75, -.5), R(-.25, -1.5), head=(-14, 12))),
-        (t + 42, limp((-.65, -1.1, 4), (20, -6), (-2.1, 1.8, .4), clutch(-1.1), L(.75, -.5), R(.1, -1.9), head=(8, -12))),
+        # upright, looks down at the wound; the sword arm drops
+        (t, limp((-.3, -.3, 0), (12, -4), (-2.2, 2.0, .3), clutch(-.3), L(0, 0), R(0, -.55), low, head=(0, 4))),
+        # reels back with the right foot, the left arm flung out for balance
+        (t + 10, limp((-.1, -.95, -24), (-17, -18), (-2.7, 2.3, -.5), (2.8, 3.0, .3), L(0, 0), R(-.35, -1.6), low, head=(14, 10))),
+        # catches itself, folding over the right leg
+        (t + 20, limp((-1.0, -1.15, -14), (25, 18), (-2.3, 1.6, .2), clutch(-1.15), L(.35, -.6), R(-.45, -1.6), low, head=(-14, -14))),
+        # lurches far to its left
+        (t + 31, limp((0, -.85, 24), (0, 24), (-1.7, 2.2, .7), (3.0, 2.6, .1), L(1.2, -.45), R(-.45, -1.6), low, head=(-18, 16))),
+        (t + 42, limp((-.95, -1.15, 12), (30, -12), (-2.2, 1.5, .5), clutch(-1.15), L(1.2, -.45), R(-.1, -1.95), low, head=(10, -16))),
         # one more try to stand tall
-        (t + 53, limp((-.3, -1.2, -6), (-7, -8), (-2.35, 2.35, -.2), (2.1, 2.5, -.2), L(.35, -1.0), R(.1, -1.9), head=(6, 6))),
+        (t + 53, limp((-.1, -1.25, -16), (-14, -14), (-2.6, 2.1, -.6), (2.6, 2.8, -.3), L(.5, -1.05), R(.05, -2.0), low, head=(10, 8))),
         # the legs give
         (t + 64, limp((-1.0, -1.2, -4), (12, -4), (-2.3, 1.7, .3), (1.8, 1.7, .2), L(.35, -1.0), R(.0, -2.1), head=(0, 10), heel=(0, 40))),
     ]

@@ -14,6 +14,10 @@ return {
 		assert(DeathRules.holdAfter(4, 3, 0.5) == 0.5, "wrong part of the way in")
 		assert(DeathRules.holdAfter(4, 5, 0.5) == 0, "waits after the end")
 	end,
+	["a player is not respawned before the death is over"] = function()
+		assert(DeathRules.respawnTime(3, 4, 1) == 5, "cut off")
+		assert(DeathRules.respawnTime(8, 4, 1) == 8, "shortened")
+	end,
 	["an enemy lies down before it respawns"] = function()
 		assert(Config.length < Enemy.respawnDelay, "gone before the death is over")
 		assert(

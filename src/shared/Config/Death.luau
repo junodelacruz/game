@@ -5,6 +5,7 @@
 return {
 	clip = "", -- "" leaves Roblox's normal death: the body falls apart
 	length = 126 / 30, -- seconds, the clip's
+	linger = 1.5, -- a player lies this much longer before the respawn
 	fadeTime = 0.15,
 	priority = "Action4", -- an Enum.AnimationPriority name
 }

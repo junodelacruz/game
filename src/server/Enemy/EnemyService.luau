@@ -275,8 +275,10 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 		DamageTargets.unregister(body.model)
 		EnemyBody.endSwing(body)
 		if FinisherRules.staysDown(previous.finishing, FinisherConfig.clips.enemy) and body.humanoid.Health > 0 then
+			-- The clip's own length, once it has loaded: a shorter one would run out and stand the body up
+			local length = body.finished.Length
 			local holdAfter = DeathRules.holdAfter(
-				FinisherConfig.enemyLength,
+				if length > 0 then length else FinisherConfig.enemyLength,
 				FinisherConfig.defeatTime,
 				FinisherConfig.clips.fadeInTime
 			)
