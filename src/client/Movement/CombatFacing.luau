@@ -16,18 +16,20 @@ local FacingLogic = require(script.Parent.FacingLogic)
 
 local CombatFacing = {}
 
-local MIN_CHANGE = 0.1 -- degrees; smaller differences are not worth moving the character for
+local MIN_CHANGE = 0.01 -- degrees; smaller differences are not worth moving the character for
 
 local HOLD = "combatFacing"
 
 -- The humanoid this is keeping from turning by itself
 local held: Humanoid? = nil
+local follow = FacingLogic.rest()
 
 local function release()
 	if held then
 		AutoRotate.release(held, HOLD)
 		held = nil
 	end
+	follow = FacingLogic.rest()
 end
 
 local function update(deltaTime: number)
@@ -58,7 +60,17 @@ local function update(deltaTime: number)
 
 	local look = root.CFrame.LookVector
 	local current = AimMath.yawOf(look.X, look.Z)
-	local yaw = FacingLogic.turn(current, CombatCamera.getYaw(), Config.combatTurnRate * deltaTime)
+	local acting = CombatActions.isAttacking() or CombatActions.isCharging() or CombatActions.isGuarding()
+	local yaw
+	yaw, follow = FacingLogic.follow(
+		follow,
+		current,
+		CombatCamera.getYaw(),
+		deltaTime,
+		acting,
+		humanoid.MoveDirection.Magnitude > 0,
+		Config.combatTurn
+	)
 	if math.abs(yaw - current) > MIN_CHANGE then
 		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, math.rad(yaw), 0)
 	end

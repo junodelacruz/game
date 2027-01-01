@@ -10,6 +10,14 @@ local function look(yaw: number, pitch: number, x: number, y: number): (number, 
 end
 
 return {
+	["the view eases to the wanted angle, the short way round, at any frame rate"] = function()
+		local once = CombatCameraMath.smooth(0, 90, 0.05, 1 / 30)
+		local twice = CombatCameraMath.smooth(CombatCameraMath.smooth(0, 90, 0.05, 1 / 60), 90, 0.05, 1 / 60)
+		assert(math.abs(once - twice) < 1e-6, "depends on the frame rate")
+		assert(once > 0 and once < 90, "no easing")
+		assert(CombatCameraMath.smooth(350, 10, 0.05, 1 / 60) > 350, "went the long way")
+		assert(CombatCameraMath.smooth(0, 90, 0, 1 / 60) == 90, "0 is off")
+	end,
 	["mouse right lowers yaw and wraps"] = function()
 		local yaw = look(0, 0, 20, 0)
 		assertNear(yaw, 350, "yaw")
