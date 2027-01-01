@@ -20,10 +20,8 @@ finisher.
 - `ImpactFrames` with `ImpactShape` (with tests).
 
 ## Rules
-- **Trigger**, either of:
-  - a full stagger meter or a broken guard holds the enemy helpless (the swordsman's `stagger.stunTime`, 2 s). A stun
-    from one heavy hit does not count;
-  - its health is at most `lowHealthShare` (a quarter) of its maximum, whatever it is doing.
+- **Trigger:** the enemy's health is at most `lowHealthShare` (a quarter) of its maximum, whatever it is doing. A full
+  stagger meter or a broken guard does not open it (issue #209).
 - A cue `G FINISH` shows over the nearest open enemy within `range`, in combat with the sword in the hand. `G` asks.
 - The attacker walks up: they are eased onto a line `walk.distance` farther back than `distance` from the enemy (and `aside` to their left, so the
   blade in the right hand meets the middle of the chest), walk
