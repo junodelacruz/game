@@ -56,7 +56,7 @@ First, for either way below:
    ```sh
    "$BLENDER" --background --factory-startup <skill>/assets/rig_working.blend --python-exit-code 1 --python <skill>/scripts/import_keyframes.py -- clip.json clip_v1.blend --ground --floor --face --clear-arms --sword --smooth 1 --drift 0.6 --intent "0-150:reacts;150-245:falls"
    ```
-   It knows nothing of the sword: set the sword arm and `sword_turn` from the video. Clean up in a make script that opens the imported file, so each fix can be repeated.
+   It sometimes mistakes front for back for a second or so (`body flip`): repair that stretch with `--steady A-B` and compare with the video there. It knows nothing of the sword: set the sword arm and `sword_turn` from the video. Clean up in a make script that opens the imported file, so each fix can be repeated.
 
 Show a video result as reference and render side by side, on the same beats. The checks apply to it in full. Neither way is finished until it has been seen in Studio: [try a draft without uploading](references/rig-and-export.md#trying-a-draft-in-studio).
 

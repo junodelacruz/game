@@ -16,6 +16,7 @@ LIMITS = {
     "elbow wrong way": (100, "deg turned outward"),  # the forearm folding where a shoulder cannot take it
     "pose intent": (0, "studs short"),      # a pose the make script says it reaches, see INTENTS in check_style.py
     "edge trails": (20, "deg off the way it moves"),  # the sharp edge of a swinging blade, on "edge leads" frames
+    "body flip": (100, "deg turned in 6 frames"),  # the whole body turning round, as a tracker mistaking front for back
     "hip shift": (0.02, "studs"),           # sideways travel over the clip
     "hip tilt": (0.5, "deg"),               # change in side tilt over the clip
     "head nod": (8.0, "deg"),               # change in face pitch over the clip
@@ -62,6 +63,12 @@ def angle(a, b):
 def whips(directions):
     """[(frame, deg turned since the frame before)] for a direction on each whole frame."""
     return [(f, angle(a, b)) for (_, a), (f, b) in zip(directions, directions[1:])]
+
+
+def flips(facings, window=WANDER):
+    """[(frame, deg the facing has turned over the last `window` frames)] from [(frame, facing in deg)]."""
+    at = dict(facings)
+    return [(f, abs((a - at[f - window] + 180) % 360 - 180)) for f, a in facings if f - window in at]
 
 
 def wanders(directions, window=WANDER):

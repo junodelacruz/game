@@ -157,6 +157,11 @@ class Rules(unittest.TestCase):
         found = style.skip_falls({("head nod", "Head"): [(0, 0), (5, 2), (12, 60)], ("gap", "a/b"): [(12, 1)]}, [(10, 20)])
         self.assertEqual(found, {("head nod", "Head"): [(0, 0), (5, 2)], ("gap", "a/b"): [(12, 1)]})
 
+    def test_body_flip(self):
+        turning = [(f, 10 * f) for f in range(12)]                      # 60 degrees in 6 frames: a normal turn
+        self.assertEqual(max(v for _, v in style.flips(turning)), 60)
+        self.assertEqual(style.flips([(0, -30), (6, 150)]), [(6, 180)])  # back to front
+
 
 if __name__ == "__main__":
     unittest.main()

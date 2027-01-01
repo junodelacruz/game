@@ -94,6 +94,7 @@ def measure_body(first, last):
     head_rest = (arm.matrix_world @ arm.data.bones["Head"].matrix_local).to_3x3().inverted()
 
     before, points_of = {}, {}
+    facings = []
     for i in range(first * SUB, last * SUB + 1):
         f = i / SUB; sc.frame_set(i // SUB, subframe=f - i // SUB); bpy.context.view_layer.update()
         for s, _ in SIDES:
@@ -117,6 +118,9 @@ def measure_body(first, last):
         side = (hips.to_3x3() @ hips_rest @ Vector((1, 0, 0))).normalized()   # the hips' left-right axis
         face = (head.to_3x3() @ head_rest @ Vector((0, -1, 0))).normalized()  # the character faces -Y
         add("hip shift", "LowerTorso", f, hips.translation.x)
+        ahead = (hips.to_3x3() @ hips_rest @ Vector((0, -1, 0)))
+        if i % SUB == 0 and math.hypot(ahead.x, ahead.y) > .5:   # lying down, there is no facing to speak of
+            facings.append((i // SUB, math.degrees(math.atan2(ahead.x, -ahead.y))))
         add("hip tilt", "LowerTorso", f, math.degrees(math.asin(side.z)))
         add("head nod", "Head", f, math.degrees(math.asin(face.z)))
         add("head bob", "Head/LowerTorso", f, head.translation.z - hips.translation.z)
@@ -137,6 +141,7 @@ def measure_body(first, last):
                 for o in hit: inside[o] += 1
             share = total / len(volumes[name])
             clips.setdefault((check, name), []).append((f, share, max(inside, key=inside.get)))
+    found["body flip", "LowerTorso"] = style.flips(facings)
     for name, directions in points_of.items():
         found["arm whip", name] = style.whips(directions)
         if name.endswith("UpperArm"): found["arm wander", name] = style.wanders(directions)

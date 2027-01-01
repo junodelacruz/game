@@ -6,6 +6,8 @@ Options: --yaw DEG turns the whole clip (the converter faces the character howev
 --drift K keeps only that share (0 to 1) of the travel over the floor. --clear-arms swings an arm outward on the
 frames where it is buried in the torso. --intent "0-150:reacts;150-245:falls" declares what it shows (check_style.py).
 --hold F keeps the pose of frame F to the end, for a body that has landed but still jitters.
+--steady A-B turns the body evenly from its facing at frame A to its facing at frame B, where the converter
+mistook front for back.
 --smooth N averages each pose over N frames each side, against jitter. --ground moves the whole clip up or down
 until the lowest point of the first frame stands on the floor. --floor lifts any frame that sinks through the floor,
 as a converted fall does. --sword draws the sword. Hands are always kept still:
@@ -79,6 +81,20 @@ def drift(clip, share):
 
 BURIED = 0.4                     # share of a forearm or hand inside the torso that --clear-arms acts on
 STEP, MOST = 5, 60               # degrees
+
+
+def steady(clip, first, last):
+    """Turn the whole body about the up axis, so its facing goes evenly from frame `first` to frame `last`."""
+    facing = lambda f: heading(clip["HumanoidRootPart"][f][1] @ clip["LowerTorso"][f][1])
+    short = lambda deg: (deg + 180) % 360 - 180
+    start, change = facing(first), short(facing(last) - facing(first))
+    root, hips = list(clip["HumanoidRootPart"]), clip["LowerTorso"]
+    for f in range(first + 1, last):
+        turn = Quaternion((0, 1, 0), math.radians(short(start + change * (f - first) / (last - first) - facing(f))))
+        p, q = root[f]
+        pivot = p + q @ hips[f][0]                              # turn about the hips, not the root
+        root[f] = (pivot + turn @ (p - pivot), turn @ q)
+    return {**clip, "HumanoidRootPart": root}
 
 
 def ease(values, width=4):
@@ -166,6 +182,9 @@ def main(args):
     if "--hold" in args:
         last = int(args[args.index("--hold") + 1])
         clip = {p: v[:last + 1] + [v[last]] * (end - last) for p, v in clip.items()}
+    if "--steady" in args:
+        first, last = (int(x) for x in args[args.index("--steady") + 1].split("-"))
+        clip = steady(clip, first, last)
     if "--drift" in args: clip = drift(clip, float(args[args.index("--drift") + 1]))
     sc = bpy.context.scene; arm = bpy.data.objects["Armature"]
     for o in bpy.data.objects:
@@ -184,7 +203,7 @@ def main(args):
         for f in range(end + 1):
             sc.frame_set(f); bpy.context.view_layer.update()
             lifts.append(max(0.0, style.FLOOR - lowest(list(RIG))))
-        clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for (p, q), lift in zip(clip["HumanoidRootPart"], ease(lifts, 12))]
+        clip["HumanoidRootPart"] = [(p + Vector((0, lift, 0)), q) for (p, q), lift in zip(clip["HumanoidRootPart"], ease(lifts, 2))]
         for f in range(end + 1): apply(arm, clip, f)
     if "--sword" in args: sc["sword"] = True
     if "--intent" in args: sc["intent"] = args[args.index("--intent") + 1]
