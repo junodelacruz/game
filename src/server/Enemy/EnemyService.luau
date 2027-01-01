@@ -27,6 +27,7 @@ local AttackService = require(script.Parent.Parent.Attack.AttackService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local Detection = require(script.Parent.Detection)
+local EnemyDodge = require(script.Parent.EnemyDodge)
 local EnemyGuard = require(script.Parent.EnemyGuard)
 local Footwork = require(script.Parent.Footwork)
 local Stagger = require(script.Parent.Parent.Guard.Stagger)
@@ -54,6 +55,9 @@ type Enemy = {
 	decidedAt: number?, -- when it last looked around
 	wayX: number, -- the way it circles, turning smoothly
 	wayZ: number,
+	rollFrom: number?, -- the roll being carried out
+	rollWay: Vector3,
+	rolled: number, -- the share of its distance already covered
 }
 
 type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
@@ -235,6 +239,10 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 		body.model:SetAttribute(DamageableConfig.healthAttribute, state.health)
 	end
 	showMeter(body, state, enemy.definition.stagger)
+	if enemy.rollFrom and (not state.dodge or state.dodge.from ~= enemy.rollFrom) then
+		EnemyBody.stopRoll(body) -- a blow cut it short
+		enemy.rollFrom = nil
+	end
 	if state.mode == "defeated" then
 		DamageTargets.unregister(body.model)
 		EnemyBody.endSwing(body)
@@ -396,6 +404,7 @@ local function spawnBody(enemy: Enemy)
 	enemy.body = body
 	enemy.swings = 0
 	enemy.lunged = 0
+	enemy.rollFrom = nil
 	bodies[model] = enemy
 	body.humanoid.Died:Connect(function()
 		-- Its own defeat has already changed the state; this is for a death that came from elsewhere
@@ -444,6 +453,36 @@ local function updateDefeated(enemy: Enemy, now: number)
 	spawnBody(enemy)
 end
 
+-- Carries a roll on, facing the way it goes. It picks the first way that is clear, and slide stops it at a wall or a
+-- ledge that turns up on the way.
+local function rollOn(enemy: Enemy, body: EnemyBody.Body, target: LivingPlayer?, now: number)
+	local dodge, rules = enemy.state.dodge, enemy.definition.dodge
+	if not dodge or not rules then
+		return
+	end
+	if enemy.rollFrom ~= dodge.from then
+		local offset = if target then target.root.Position - body.root.Position else body.root.CFrame.LookVector
+		local chosen: Vector3? = nil
+		for _, way in EnemyDodge.ways(dodge, offset.X, offset.Z) do
+			local direction = Vector3.new(way.x, 0, way.z)
+			if EnemyBody.isClear(body, direction * rules.distance) then
+				chosen = direction
+				break
+			end
+		end
+		if not chosen then
+			apply(enemy, EnemyState.cannotDodge(enemy.state, now, enemy.definition))
+			return
+		end
+		enemy.rollFrom, enemy.rollWay, enemy.rolled = dodge.from, chosen, 0
+		EnemyBody.roll(body, rules.duration)
+	end
+	EnemyBody.standFacing(body, enemy.rollWay.X, enemy.rollWay.Z)
+	local share = EnemyDodge.share(dodge, now, rules)
+	EnemyBody.slide(body, enemy.rollWay * rules.distance * (share - enemy.rolled))
+	enemy.rolled = share
+end
+
 -- Strafes around its target, turning the way it goes smoothly. Against a wall or a ledge it goes the other way.
 local function circle(
 	enemy: Enemy,
@@ -488,7 +527,9 @@ local function act(
 	if action ~= "circle" then
 		enemy.wayX, enemy.wayZ = 0, 0
 	end
-	if action == "stunned" then
+	if action == "dodge" then
+		rollOn(enemy, body, target, view.now)
+	elseif action == "stunned" then
 		-- It neither walks nor turns after its target
 		local facing = body.root.CFrame.LookVector
 		EnemyBody.standFacing(body, facing.X, facing.Z)
@@ -671,6 +712,9 @@ local function add(instance: Instance)
 		body = nil,
 		wayX = 0,
 		wayZ = 0,
+		rollFrom = nil,
+		rollWay = Vector3.zero,
+		rolled = 0,
 	}
 	enemies[enemy] = true
 	-- The first body is a copy too, so every life starts the same
@@ -755,7 +799,9 @@ function EnemyService.start()
 			local state = enemy.state
 			local fighting = state.mode == "chase" and state.footwork ~= nil
 			local guarding = state.guard ~= nil and EnemyGuard.isBusy(state.guard, os.clock())
-			if due or state.swing or fighting or guarding then
+			local dodge, rules = state.dodge, enemy.definition.dodge
+			local rolling = dodge ~= nil and rules ~= nil and EnemyDodge.isBusy(dodge, os.clock(), rules)
+			if due or state.swing or fighting or guarding or rolling then
 				living = living or findLivingPlayers()
 				updateEnemy(enemy, living :: { LivingPlayer }, os.clock(), deltaTime)
 			end

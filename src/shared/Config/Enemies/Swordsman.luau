@@ -76,6 +76,20 @@ local Swordsman: Types.EnemyDefinition = {
 		breakCooldown = 5, -- down this long after a blocked blow filled the stagger meter
 	},
 
+	-- Its dodge: now and then it rolls sideways or back from a swing instead of guarding, with the player's roll clip
+	dodge = {
+		chance = 0.2,
+		range = 16, -- the dash swing is begun from farther than a normal attack
+		halfAngle = 90,
+		reaction = 0.1, -- the player's blade arrives 0.13 to 0.3 s after the click
+		duration = 0.5, -- as long as the roll clip
+		protect = 0.3, -- short, so that the second hit of a dash or charged swing can still reach it
+		cooldown = 5,
+		distance = 9,
+		backChance = 0.3,
+		startSpeed = 1.5,
+	},
+
 	-- Its stagger meter (issue #175): starts empty, filled by blows taken and blocked; full, a stun, also mid-swing
 	stagger = {
 		max = 100,

@@ -8,6 +8,7 @@
 -- With a detection meter (see Detection) noticing takes time: idle -> suspicious -> investigate -> chase, and an enemy
 -- that loses its target goes to search before it returns.
 local Detection = require("./Detection")
+local EnemyDodge = require("./EnemyDodge")
 local EnemyGuard = require("./EnemyGuard")
 local StaggerMeter = require("../Combat/StaggerMeter")
 local StunRules = require("../Combat/StunRules")
@@ -53,7 +54,8 @@ export type State = {
 	-- Only for a type with these rules:
 	stagger: StaggerMeter.State?,
 	guard: EnemyGuard.State?,
-	guardFrom: number?, -- no guard before this: the player's turn after its swing
+	guardFrom: number?, -- no guard or dodge before this: the player's turn after its swing
+	dodge: EnemyDodge.State?,
 	footwork: Footwork.State?,
 }
 
@@ -73,6 +75,7 @@ export type Action =
 	| "look"
 	| "guard"
 	| "circle"
+	| "dodge"
 
 -- An enemy type; see shared/Enemy/Types
 export type Settings = {
@@ -86,6 +89,7 @@ export type Settings = {
 	flinch: { duration: number, immunity: number },
 	stagger: StaggerMeter.Rules?, -- without them blows never stagger it
 	guard: EnemyGuard.Rules?, -- without them it never guards
+	dodge: EnemyDodge.Rules?, -- without them it never dodges
 	footwork: Footwork.Rules?, -- without them it attacks as soon as it can
 	guardPunish: EnemySwing.Combos?, -- in place of combos against a guard held too long
 }
@@ -122,6 +126,7 @@ function EnemyState.new(settings: Settings): State
 		mode = "idle",
 		health = settings.maxHealth,
 		guard = if settings.guard then EnemyGuard.new() else nil,
+		dodge = if settings.dodge then EnemyDodge.new() else nil,
 		stagger = if settings.stagger then StaggerMeter.new(0) else nil,
 		footwork = if settings.footwork then Footwork.new() else nil,
 	})
@@ -174,6 +179,7 @@ local function chaseOrReturn(state: State, target: TargetId?, nextSwingAt: numbe
 		lastSeen = if target then state.lastSeen else nil,
 		stagger = state.stagger,
 		guard = state.guard,
+		dodge = state.dodge,
 		guardFrom = state.guardFrom,
 		footwork = state.footwork,
 	})
@@ -294,6 +300,9 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 
 	local rested = not state.nextSwingAt or view.now >= state.nextSwingAt
 	local guarding = state.guard ~= nil and EnemyGuard.isBusy(state.guard, view.now)
+	local rolling = settings.dodge ~= nil
+		and state.dodge ~= nil
+		and EnemyDodge.isBusy(state.dodge, view.now, settings.dodge)
 	local commit = true
 	local opening: Footwork.Opening? = nil
 	if settings.footwork and state.footwork and state.mode == "chase" and id == state.target then
@@ -328,7 +337,14 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 			state = make(moved)
 		end
 	end
-	if state.mode == "chase" and rested and commit and not guarding and canReach(target, view, settings) then
+	if
+		state.mode == "chase"
+		and rested
+		and commit
+		and not guarding
+		and not rolling
+		and canReach(target, view, settings)
+	then
 		local combos = if opening == "guard" and settings.guardPunish then settings.guardPunish else settings.combos
 		local swing = if state.punished and settings.swing.counter
 			then EnemySwing.counter(target.dx, target.dz, view.facingX, view.facingZ, view.now, settings.swing)
@@ -354,6 +370,7 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 			lastSeen = state.lastSeen,
 			stagger = state.stagger,
 			guard = state.guard,
+			dodge = state.dodge,
 			footwork = state.footwork,
 		}),
 			NOBODY
@@ -428,6 +445,7 @@ local function calmDown(state: State, now: number): State
 		wary = true,
 		stagger = state.stagger,
 		guard = state.guard,
+		dodge = state.dodge,
 		footwork = state.footwork,
 	})
 end
@@ -485,6 +503,7 @@ local function updateUnalerted(state: State, view: View, settings: Settings, hom
 			lastSeen = pointOf(view, seen),
 			stagger = state.stagger,
 			guard = state.guard,
+			dodge = state.dodge,
 			footwork = state.footwork,
 		})
 	end
@@ -537,6 +556,21 @@ local function updateUnalerted(state: State, view: View, settings: Settings, hom
 	return make(after)
 end
 
+-- Its roll is off, as when a blow gets through
+local function stopDodge(state: State, now: number, settings: Settings): State
+	local rules, dodge = settings.dodge, state.dodge
+	if not rules or not dodge then
+		return state
+	end
+	local cancelled = EnemyDodge.cancel(dodge, now, rules)
+	if cancelled == dodge then
+		return state
+	end
+	local after = table.clone(state)
+	after.dodge = cancelled
+	return make(after)
+end
+
 -- Its guard only stops blows while it chases, or comes up as a flinch ends; once it leaves the fight, to search or
 -- go home, the guard comes down
 local function guardOnlyInAFight(state: State, now: number, settings: Settings): State
@@ -574,6 +608,9 @@ function EnemyState.update(
 		after, hits = updateAlerted(state, view, settings, home, detection)
 	else
 		after = updateUnalerted(state, view, settings, home, detection)
+	end
+	if after.mode ~= "chase" then
+		after = stopDodge(after, view.now, settings)
 	end
 	return guardOnlyInAFight(after, view.now, settings), hits
 end
@@ -620,6 +657,9 @@ function EnemyState.action(state: State, view: View, settings: Settings): Action
 		return if state.lookUntil then "look" else "goSee"
 	elseif state.mode == "chase" then
 		local target = TargetChoice.find(state.target, view.players)
+		if state.dodge and settings.dodge and EnemyDodge.isRolling(state.dodge, view.now, settings.dodge) then
+			return "dodge"
+		end
 		if state.guard and EnemyGuard.isUp(state.guard, view.now) then
 			return "guard"
 		end
@@ -702,6 +742,7 @@ function EnemyState.damage(state: State, amount: number, now: number, settings: 
 		if settings.guard and state.guard then
 			damaged.guard = EnemyGuard.lower(state.guard, now, settings.guard)
 		end
+		return stopDodge(make(damaged), now, settings)
 	end
 	return make(damaged)
 end
@@ -712,6 +753,12 @@ local function recover(state: State, now: number, duration: number): State
 	local recovering = table.clone(state)
 	recovering.mode = "flinch"
 	recovering.swing = nil
+	local dodge = state.dodge
+	if dodge then
+		local off = table.clone(dodge)
+		off.from = nil
+		recovering.dodge = table.freeze(off)
+	end
 	recovering.openUntil, recovering.punished = nil, nil
 	recovering.returningSince, recovering.wary = nil, nil
 	local untilTime = math.max(now + duration, state.flinchUntil or 0)
@@ -767,6 +814,9 @@ function EnemyState.stun(state: State, now: number, duration: number, immunity: 
 	end
 	local stunned = table.clone(state)
 	stunned.mode = "flinch"
+	if settings.dodge and state.dodge then
+		stunned.dodge = EnemyDodge.cancel(state.dodge, now, settings.dodge)
+	end
 	stunned.stunUntil = untilTime
 	-- A recovery under way that ends later still holds
 	stunned.flinchUntil = math.max(untilTime, state.flinchUntil or 0)
@@ -779,8 +829,44 @@ function EnemyState.stun(state: State, now: number, duration: number, immunity: 
 	return make(stunned)
 end
 
--- Its target, id, swings at it from dx, dz away: perhaps it raises its guard. Not while it swings, not during the
--- player's turn after its own attack, and not once it has been hit and owes a counter.
+-- It decides to roll away from a swing. Only as it chases, so not while it swings, reels or is stunned, and neither in
+-- the player's turn nor behind a raised guard. nil if it does not.
+local function dodged(
+	state: State,
+	dx: number,
+	dz: number,
+	facingX: number,
+	facingZ: number,
+	now: number,
+	settings: Settings,
+	random: EnemySwing.Random
+): State?
+	local rules, dodge = settings.dodge, state.dodge
+	if
+		not rules
+		or not dodge
+		or state.mode ~= "chase"
+		or (state.guardFrom and now < state.guardFrom)
+		or (state.guard and EnemyGuard.isBusy(state.guard, now))
+		or math.sqrt(dx * dx + dz * dz) > rules.range
+		or not EnemyGuard.covers(facingX, facingZ, dx, dz, rules :: any)
+	then
+		return nil
+	end
+	local rolling = EnemyDodge.react(dodge, now, rules, random)
+	if rolling == dodge then
+		return nil
+	end
+	local after = table.clone(state)
+	after.dodge = rolling
+	if after.footwork then
+		after.footwork = Footwork.commit(after.footwork) -- it comes back in, so that the fight goes on
+	end
+	return make(after)
+end
+
+-- Its target, id, swings at it from dx, dz away: perhaps it rolls away or raises its guard. Not while it swings, not
+-- during the player's turn after its own attack, and not once it has been hit and owes a counter.
 function EnemyState.threatened(
 	state: State,
 	id: TargetId,
@@ -792,8 +878,18 @@ function EnemyState.threatened(
 	settings: Settings,
 	random: EnemySwing.Random
 ): State
+	if state.target ~= id or state.punished then
+		return state
+	end
+	if state.dodge and settings.dodge and EnemyDodge.isBusy(state.dodge, now, settings.dodge) then
+		return state
+	end
+	local away = dodged(state, dx, dz, facingX, facingZ, now, settings, random)
+	if away then
+		return away
+	end
 	local rules, guard = settings.guard, state.guard
-	if not rules or not guard or state.target ~= id or state.punished then
+	if not rules or not guard then
 		return state
 	end
 	local freeAt = now
@@ -860,7 +956,7 @@ local function takeHit(
 	return if recovers then recover(make(after), now, charged :: number) else make(after), false
 end
 
--- A blow of amount reaches it. covered is whether it comes from in front, immunity how long after a stun the meter
+-- A blow of amount reaches it; early in a roll it does nothing. covered is whether it comes from in front, immunity how long after a stun the meter
 -- cannot stun again, charged the recovery a full charged slash leaves and share as in takeHit. Returns what its guard did, nil if the blow went through, and whether the meter filled and stunned
 -- it. After a block or a parry it answers as soon as its guard is down; a broken guard leaves it open.
 function EnemyState.struck(
@@ -873,6 +969,10 @@ function EnemyState.struck(
 	charged: number?,
 	share: number?
 ): (State, EnemyGuard.Outcome?, boolean)
+	local dodge = settings.dodge
+	if state.mode == "chase" and dodge and state.dodge and EnemyDodge.protects(state.dodge, now, dodge) then
+		return state, nil, false -- rolled clear of it
+	end
 	local rules, guard = settings.guard, state.guard
 	local met: EnemyGuard.State? = nil
 	local outcome: EnemyGuard.Outcome? = nil
@@ -911,6 +1011,11 @@ function EnemyState.struck(
 		after.punished = true -- the quick swing, while the attacker reels
 	end
 	return make(after), outcome, false
+end
+
+-- There is nowhere to roll to
+function EnemyState.cannotDodge(state: State, now: number, settings: Settings): State
+	return stopDodge(state, now, settings)
 end
 
 -- Something is in the way of its circling

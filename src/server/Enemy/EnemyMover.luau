@@ -205,6 +205,11 @@ function EnemyMover.slide(mover: Mover, offset: Vector3)
 	end
 end
 
+-- Can it move this far at once: no wall in between, and ground halfway and at the end?
+function EnemyMover.isClear(mover: Mover, offset: Vector3): boolean
+	return riseAfter(mover, offset / 2) ~= nil and riseAfter(mover, offset) ~= nil
+end
+
 -- Walks a flat way, at most one long, for circling: a short step ahead, over and over. False, standing still, at a wall
 -- or a ledge.
 function EnemyMover.step(mover: Mover, way: Vector3, ahead: number): boolean

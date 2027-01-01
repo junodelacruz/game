@@ -19,7 +19,7 @@ four touch the world.
 - `EnemySwing`: which attack, when it starts, hits and ends, where it aims and how far it lunges. Its arc is the
   attack's `HitShape`.
 - `PathRules`: when a new path is needed. `Route`: following it, and distances along the ground.
-- `Footwork`: how it circles, backs off and picks its moment. `EnemyGuard`: its guard. Its stagger meter is `Combat/StaggerMeter`.
+- `Footwork`: how it circles, backs off and picks its moment. `EnemyGuard`: its guard. `EnemyDodge`: its dodge. Its stagger meter is `Combat/StaggerMeter`.
 - `EnemyMoveView` (client): plays the movement clips by the way each enemy moves.
 - `ClipSpeed` (shared): how fast the run and attack clips play, and where in its clip a swing is at any moment.
 - `EnemyRegistry` and `EnemyValidator` (shared): the list of types, and the check that their data makes sense.
@@ -153,7 +153,7 @@ up to `followUp.holdMax` and lunges at most `followUp.lunge`. Each swing is dodg
 
 - Hits come 0.7 to 0.75 s apart, each with 0.5 s of warning. That is more than `rearmTime`, so both can be parried, and
   room for one hit of the player's in between, not two.
-- Follow-ups are normal attacks: a red or blue one could come while the roll is still cooling down.
+- Follow-ups are normal attacks: a red or blue one could come before the player can answer it another way.
 - A follow-up cannot be flinched. The first swing can, before its aim locks, as a single one.
 - The combo ends early when the target is out of reach (`startDistance` plus `followUp.lunge`), behind a wall or gone.
   The last swing then recovers in full.
@@ -189,7 +189,7 @@ in `Config/Enemy` to false for the old behaviour.** The rules are in `Footwork`.
 | Opening | When |
 | --- | --- |
 | Recovery | the target swung 0.3 to 0.9 s ago |
-| Roll | the target's roll began 0.3 to 1 s ago: it is ending, and the next is not ready |
+| Roll | the target's latest roll began 0.3 to 1 s ago: it is ending |
 | Held guard | up for `heldGuard` (0.6 s) or longer; it answers with `guardPunish` (heavy thrust or red sweep) |
 | Stagger | the target is staggered |
 
@@ -223,6 +223,22 @@ for none.** The rules are in `EnemyGuard`; only the server decides.
 - A parry (only the first blow, within 0.2 s of the guard going up) stops the player attacking for 0.8 s
   ([guard.md](guard.md#parried-by-an-enemy)) and the counter swing follows, which they can still roll or guard.
 - Clients show the player's guard clips on it, and the sparks and sound of a blocked or parried blow.
+
+### Its dodge
+An enemy with `dodge` in its type's file rolls away from some swings (issue #180), also the dash swing and the
+charged slash. **Set `enemyDodge` in `Config/Enemy` to false for none.** The rules are in `EnemyDodge`; only the server
+decides.
+
+- When its target begins a swing within 16 studs, in front of it, it rolls 20% of the time, instead of raising its
+  guard. The roll starts 0.1 s later, lasts 0.5 s and covers 9 studs to a side, or back. Then no other for 5 s.
+- No blow reaches it in the first 0.3 s of the roll, so the second hit of a dash or charged swing can still land. A hit
+  before the roll begins stops it.
+- No dodge while it swings, flinches, is stunned or recovers (after a parry or a full charged slash), owes a counter,
+  guards, or for 0.4 s after its own swing.
+- It takes the first way with no wall and with ground to land on, and stops at a wall or ledge that turns up on the
+  way. With no way clear it stays.
+- Afterwards it comes straight back to attack. It uses the player's roll clip, and `RollVfx` gives it the same dust and
+  sound.
 
 ### Its stagger meter
 From `stagger` in its type's file (issue #175), with the rules of the [player's](guard.md#stagger-meter). It works with

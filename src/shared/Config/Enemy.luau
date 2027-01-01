@@ -18,6 +18,8 @@ return {
 	swordMovement = true,
 	-- false leaves enemies without a guard of their own (issue #165)
 	enemyGuard = true,
+	-- false leaves enemies that never dodge
+	enemyDodge = true,
 	-- false makes the guard breaking attacks ordinary ones (issue #165)
 	guardBreaks = true,
 

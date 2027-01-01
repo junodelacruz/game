@@ -38,6 +38,7 @@ export type Switches = {
 	footwork: boolean?,
 	enemyGuard: boolean?,
 	guardBreaks: boolean?,
+	enemyDodge: boolean?,
 }
 
 -- The combos of one attack without those that use a special one
@@ -52,7 +53,7 @@ local function ordinaryOnly(combos: any, attacks: any): any
 end
 
 -- The definition to run, as the switches in Config/Enemy say: variedCombos take the place of combos, combos of more
--- than one attack are left out, and the counter, footwork, guard and guard breaking are taken away. The same table
+-- than one attack are left out, and the counter, footwork, guard, dodge and guard breaking are taken away. The same table
 -- when nothing changes.
 function AttackKinds.definitionFor<T>(definition: T, switches: Switches): T
 	local fields = definition :: any
@@ -82,6 +83,9 @@ function AttackKinds.definitionFor<T>(definition: T, switches: Switches): T
 	if switches.enemyGuard == false then
 		copy.guard = nil
 	end
+	if switches.enemyDodge == false then
+		copy.dodge = nil
+	end
 	if not switches.variedAttacks and fields.guardPunish then
 		copy.guardPunish = ordinaryOnly(fields.guardPunish, fields.attacks)
 	end
@@ -99,7 +103,7 @@ function AttackKinds.definitionFor<T>(definition: T, switches: Switches): T
 	end
 
 	local same = true
-	for _, key in { "combos", "swing", "footwork", "guard", "guardPunish", "attacks" } do
+	for _, key in { "combos", "swing", "footwork", "guard", "dodge", "guardPunish", "attacks" } do
 		if copy[key] ~= fields[key] then
 			same = false
 		end

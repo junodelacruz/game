@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimationConfig = require(ReplicatedStorage.Shared.Config.Animation)
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
+local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
@@ -32,6 +33,7 @@ export type Body = {
 	speed: number, -- its full walking speed
 	guard: { [string]: AnimationTrack }, -- the guard clips, by their name in Config/Guard
 	guarding: boolean, -- the guard is shown up
+	roll: AnimationTrack, -- the player's roll clip; clients add its dust and sound, see RollVfx
 }
 
 local function findHand(model: Model): SwordBuilder.Grip?
@@ -126,6 +128,7 @@ function EnemyBody.create(template: Model, home: CFrame, parent: Instance, defin
 		speed = definition.speed,
 		guard = {},
 		guarding = false,
+		roll = load(animator, DodgeConfig.clip, (Enum.AnimationPriority :: any)[DodgeConfig.clipPriority], false),
 	}
 	-- The player's clips: the rig is the same
 	local guardClips = GuardConfig.clips
@@ -245,6 +248,24 @@ end
 function EnemyBody.react(body: Body, name: string, speed: number?)
 	EnemyBody.stopReaction(body)
 	body.reactions[name]:Play(ReactionConfig.fadeTime, 1, speed or 1)
+end
+
+-- Shows a roll that takes duration
+function EnemyBody.roll(body: Body, duration: number)
+	EnemyBody.stopReaction(body)
+	EnemyBody.setGuard(body, false)
+	local length = DodgeConfig.duration -- the clip's
+	body.roll:Play(DodgeConfig.fadeInTime, 1, length / duration)
+end
+
+function EnemyBody.stopRoll(body: Body)
+	if body.roll.IsPlaying then
+		body.roll:Stop(DodgeConfig.fadeOutTime)
+	end
+end
+
+function EnemyBody.isClear(body: Body, offset: Vector3): boolean
+	return EnemyMover.isClear(body.mover, offset)
 end
 
 -- Moves a standing body forward, as far as walls and the ground allow

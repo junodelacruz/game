@@ -139,6 +139,19 @@ local GUARD = numbers({
 	"breakCooldown",
 }, {})
 
+local DODGE = numbers({
+	"chance",
+	"range",
+	"halfAngle",
+	"reaction",
+	"duration",
+	"protect",
+	"cooldown",
+	"distance",
+	"backChance",
+	"startSpeed",
+}, {})
+
 local STAGGER = numbers({
 	"max",
 	"hitCost",
@@ -215,6 +228,7 @@ local COUNTER: Rule = {
 local DEFINITION: Shape = {
 	footwork = FOOTWORK,
 	guard = GUARD,
+	dodge = DODGE,
 	stagger = STAGGER,
 	guardPunish = OPTIONAL_COMBOS,
 	variedCombos = OPTIONAL_COMBOS,

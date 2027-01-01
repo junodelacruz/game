@@ -98,6 +98,19 @@ export type EnemyDefinition = {
 		restAfterSwing: number,
 		breakCooldown: number,
 	}?,
+	-- Its dodge; see server/Enemy/EnemyDodge. Without it, it never dodges
+	dodge: {
+		chance: number,
+		range: number,
+		halfAngle: number,
+		reaction: number,
+		duration: number,
+		protect: number,
+		cooldown: number,
+		distance: number,
+		backChance: number,
+		startSpeed: number,
+	}?,
 	-- Its stagger meter; see server/Combat/StaggerMeter. Without it, blows never stagger it
 	stagger: {
 		max: number,
