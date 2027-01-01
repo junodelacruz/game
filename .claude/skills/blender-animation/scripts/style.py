@@ -15,6 +15,7 @@ LIMITS = {
     "arm wander": (105, "deg there and back"),  # upper arm, over WANDER frames: the path minus the straight way
     "elbow wrong way": (100, "deg turned outward"),  # the forearm folding where a shoulder cannot take it
     "pose intent": (0, "studs short"),      # a pose the make script says it reaches, see INTENTS in check_style.py
+    "edge trails": (20, "deg off the way it moves"),  # the sharp edge of a swinging blade, on "edge leads" frames
     "hip shift": (0.02, "studs"),           # sideways travel over the clip
     "hip tilt": (0.5, "deg"),               # change in side tilt over the clip
     "head nod": (8.0, "deg"),               # change in face pitch over the clip
@@ -93,6 +94,20 @@ def on_screen(point):
     x, y, z = (a - b for a, b in zip(point, eye))
     depth = -y * math.cos(p) - z * math.sin(p)
     return -x / depth * DISTANCE, (-y * math.sin(p) + z * math.cos(p)) / depth * DISTANCE
+
+
+EDGE_SPEED = 0.5                 # studs a frame across the blade: slower than this, the edge cuts nothing
+
+
+def edge_off(before, after, axis, edge):
+    """Degrees between the sharp edge and the way the blade moves, 0 for a blade that hardly moves across itself.
+    before, after: the middle of the blade one frame either side; axis: along the blade; edge: out of the sharp side."""
+    unit = lambda v: tuple(x / math.sqrt(sum(y * y for y in v)) for x in v)
+    axis = unit(axis)
+    across = lambda v: tuple(x - a * sum(p * q for p, q in zip(v, axis)) for x, a in zip(v, axis))
+    move = across(tuple((b - a) / 2 for a, b in zip(before, after)))
+    if math.sqrt(sum(x * x for x in move)) < EDGE_SPEED: return 0.0
+    return angle(move, across(edge))
 
 
 def straight_down(samples):

@@ -77,6 +77,7 @@ Add a row when the user rejects something a check could have caught, or when you
 | The left elbow bent the wrong way; the arm solver chose it when the elbow's direction lay along the arm. Every check passed | `elbow wrong way`; look at the front and side as well as the combat camera before showing anything |
 | "The overhand doesnt go straight down": it ended out to the side | Declare `"13-20:cut down"` on an overhead cut |
 | Big new poses and slower timing were rejected: "they look off, unnatural and unrealistic... the originals are better off kept" | Change an approved clip by layering on it: arm rotations, footing and timing stay, and weight comes from the hips, chest turn and crouch |
+| The dash's "sharp side isn't front facing throughout the swing": the script aimed the edge only while the blade turned fast, so wind-ups and turnarounds drifted up to 31° | Declare `"1-20:edge leads"` over the whole swing and fix by rolling the sword about its own blade (`sc["sword_turn"]`), which leaves the path alone. The sharp side is the convex one (mesh -X, the same in Studio) |
 | A key pose change the camera cannot see: it looks along the character's facing, so leaning forward or back barely shows | Make differences in height, width, torso turn and where the sword is on screen |
 
 ## What the build fails on
@@ -91,8 +92,9 @@ Add a row when the user rejects something a check could have caught, or when you
 | Head: change in height above the hips | 0.40 studs | 0.33 |
 | Upper arm or forearm turned in one frame | 72° | 70 (the combo) |
 | Upper arm's path beyond the straight way, over 6 frames | 105° | 101 (combo attack 3's left arm) |
-| Forearm folded outward or back (0° forward, 90° out, 180° back) | 100° | 57° (combo); the dash spin reaches 135°, an open question. The sword arm of a draw or sheathe is not asked, as it reaches to the back |
+| Forearm folded outward or back (0° forward, 90° out, 180° back) | 100° | 57° (combo); an unused dash spin draft reaches 135°. The sword arm of a draw or sheathe is not asked, as it reaches to the back |
 | A declared pose not reached (`sc["intent"]`) | any | none |
+| Sharp edge off the way the blade moves, on `edge leads` frames faster than 0.5 studs a frame | 20° | dash as shipped: 31°; combo cuts: up to 68° (attack 4, a thrust) |
 | Gap at a joint | 0.05 studs | 0.024 |
 | Arm inside torso, head or legs (share of the arm part) | warn 20%, fail 50% | 23% (roll) |
 | Arm turning while over 20% inside | 15° in one frame | 10° (roll) |

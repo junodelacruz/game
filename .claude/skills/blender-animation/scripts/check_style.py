@@ -1,7 +1,8 @@
 """Fail an animation that breaks the style. Changes nothing. Limits and rules are in style.py.
 Slight body clipping only prints WARN.
 Run: blender --background --factory-startup run_v9.blend --python-exit-code 1 --python check_style.py
-Exits 1 on any FAIL."""
+Exits 1 on any FAIL.
+More intents can be asked after --, as "6-11:edge leads"."""
 import bpy, math, os, sys
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -199,6 +200,19 @@ INTENTS = {"overhead": overhead, "sword seen": sword_seen}
 OVER_FRAMES = {"cut down": (cut_down, style.straight_down)}      # "13-20:cut down"
 
 
+def edge_leads(blade, first, last):
+    """[(frame, deg the sharp edge is off the way the blade moves)] over a swing. The sharp side is the convex one,
+    which is the mesh's -X; its +Z runs along the blade."""
+    sc = bpy.context.scene; poses = {}
+    for f in range(max(sc.frame_start, first - 1), min(sc.frame_end, last + 1) + 1):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        v, _ = check_sword.verts(blade); turn = blade.matrix_world.to_3x3().normalized()
+        poses[f] = (sum((v[i] for i in blade["blade"]), Vector()) / len(blade["blade"]),
+                    turn @ Vector((0, 0, 1)), turn @ Vector((-1, 0, 0)))
+    return [(f, style.edge_off(poses[f - 1][0], poses[f + 1][0], poses[f][1], poses[f][2]))
+            for f in range(first, last + 1) if f - 1 in poses and f + 1 in poses]
+
+
 def measure_intent(blade, intents):
     """intents: "frame:name;frame:name", what the make script says it shows (sc["intent"])."""
     sc = bpy.context.scene
@@ -206,6 +220,10 @@ def measure_intent(blade, intents):
     found = {}
     for item in intents.split(";"):
         frame, name = item.split(":")
+        if name == "edge leads":
+            first, last = (int(x) for x in frame.split("-"))
+            found.setdefault(("edge trails", "Sword/edge"), []).extend(edge_leads(blade, first, last))
+            continue
         if name in OVER_FRAMES:
             sample, judge = OVER_FRAMES[name]
             first, last = (int(x) for x in frame.split("-"))
@@ -226,7 +244,9 @@ def main():
     if sc.get("sword"):                                  # the sheathed sword is not checked (issue #58)
         blade = sword.attach()
         found.update(measure_sword(blade, *sword.held(sc)))
-        if sc.get("intent"): found.update(measure_intent(blade, sc["intent"]))
+        extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []     # "6-11:edge leads" to ask more
+        intents = ";".join(filter(None, [sc.get("intent")] + extra))
+        if intents: found.update(measure_intent(blade, intents))
     clip = sc.get("clip_bones")                          # layer_clip.py: only these bones come from the clip
     if clip:
         body = {k: v for k, v in found.items() if not style.concerns(k, clip)}

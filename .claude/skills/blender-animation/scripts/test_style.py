@@ -52,6 +52,16 @@ class Rules(unittest.TestCase):
         self.assertAlmostEqual(style.straight_down([(0, 0, 4), (-1.0, -2.0, 1)]), 1.4)   # out to the side
         self.assertAlmostEqual(style.straight_down([(0, 0, 4), (0, 0, 3)]), 0.5)         # hardly drops
 
+    def test_edge_leads(self):
+        move = ((0, 0, 0), (2, 0, 0))                                # a stud a frame to +x, blade along z
+        self.assertAlmostEqual(style.edge_off(*move, (0, 0, 1), (1, 0, 0)), 0)      # the edge first
+        self.assertAlmostEqual(style.edge_off(*move, (0, 0, 1), (0, 1, 0)), 90)     # the flat first
+        self.assertAlmostEqual(style.edge_off(*move, (0, 0, 1), (-1, 0, 0)), 180)   # the spine first
+        self.assertEqual(style.edge_off((0, 0, 0), (0.6, 0, 0), (0, 0, 1), (-1, 0, 0)), 0)   # too slow to cut
+        self.assertEqual(style.edge_off(*move, (1, 0, 0), (0, 1, 0)), 0)            # a thrust moves along the blade
+        self.assertEqual(judge("edge trails", 15), [])
+        self.assertTrue(judge("edge trails", 30)[0].startswith("FAIL edge trails"))
+
     def test_pose_intent(self):
         self.passes("pose intent", 0)
         self.fails("pose intent", 0.3)

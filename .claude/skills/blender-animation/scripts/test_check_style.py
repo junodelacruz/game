@@ -109,6 +109,21 @@ assert not found, f"an overhead should pass: {found}"
 pose()
 bpy.data.objects.remove(blade)
 
+# A swung sword: fine with the sharp (convex, mesh -X) edge first, reported with the spine first
+blade = sword.attach()
+blade.constraints.clear(); at = blade.matrix_world.copy(); blade.rotation_mode = "QUATERNION"
+bpy.context.scene.frame_start, bpy.context.scene.frame_end = 0, 2
+edge = (at.to_3x3().normalized() @ Vector((-1, 0, 0))).normalized()
+for sign, leads in ((1, True), (-1, False)):
+    blade.animation_data_clear()
+    for f in range(3):
+        blade.matrix_world = Matrix.Translation(edge * sign * f) @ at
+        for path in ("location", "rotation_quaternion", "scale"): blade.keyframe_insert(path, frame=f)
+    found = style.judge(check_style.measure_intent(blade, "1-1:edge leads"))
+    assert (not found) == leads, f"edge leading is {leads}: {found}"
+bpy.context.scene.frame_set(0)
+bpy.data.objects.remove(blade)
+
 # The sword is measured too: clean at rest, and reported with a value below the floor or through the body
 blade = sword.attach()
 pose()
