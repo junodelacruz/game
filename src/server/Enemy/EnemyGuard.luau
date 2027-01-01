@@ -23,6 +23,7 @@ export type State = {
 	parry: boolean, -- the next blow in the window is parried
 	parryFrom: number?, -- where that window starts
 	stance: boolean?, -- it is held while the enemy waits for a move, not raised against a swing
+	brokenUntil: number?, -- a blocked blow filled the stagger meter: no guard and no dodge until then
 	readyAt: number, -- it cannot go up before
 }
 export type Outcome = "parry" | "block" | "break"
@@ -57,6 +58,21 @@ function EnemyGuard.react(state: State, now: number, freeAt: number, rules: Rule
 	after.from, after.to = from, from + rules.holdTime
 	after.parry, after.parryFrom, after.stance = roll < rules.parryChance, from, nil
 	after.readyAt = from + rules.holdTime + rules.cooldown
+	return table.freeze(after)
+end
+
+function EnemyGuard.isBroken(state: State, now: number): boolean
+	return state.brokenUntil ~= nil and now < state.brokenUntil
+end
+
+-- Another swing is coming while it is up: it stays up long enough to meet that one too
+function EnemyGuard.keepUp(state: State, now: number, rules: Rules): State
+	local untilTime = now + rules.reaction + rules.holdTime
+	if not EnemyGuard.isBusy(state, now) or untilTime <= (state.to :: number) then
+		return state
+	end
+	local after = table.clone(state)
+	after.to, after.readyAt = untilTime, untilTime + rules.cooldown
 	return table.freeze(after)
 end
 
@@ -134,6 +150,7 @@ function EnemyGuard.broken(state: State, now: number, rules: Rules): State
 	local after = table.clone(state)
 	after.from, after.to, after.parry, after.stance = nil, nil, false, nil
 	after.readyAt = now + rules.breakCooldown
+	after.brokenUntil = after.readyAt
 	return table.freeze(after)
 end
 
