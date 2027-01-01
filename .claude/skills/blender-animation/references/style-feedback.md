@@ -74,6 +74,9 @@ Add a row when the user rejects something a check could have caught, or when you
 | Attack 2's and 3's left arms flipped. The 90° `spin` limit missed a flip spread over frames, or just under it | `arm whip` and `arm wander`; `arm in body` already caught the arm going through the chest |
 | Attack 4 was described as an overhead and never reached one: the arm solver fell short (`fist misses by` notes) and nothing compared the result with the intention | Declare the pose, `sc["intent"] = "13:overhead;24:sword seen"`, and the build measures it |
 | The finisher's sword was hidden behind the body at the landing, seen from the combat camera | Declare `sword seen` on the frames where the blade must read |
+| The left elbow bent the wrong way; the arm solver chose it when the elbow's direction lay along the arm. Every check passed | `elbow wrong way`; look at the front and side as well as the combat camera before showing anything |
+| "The overhand doesnt go straight down": it ended out to the side | Declare `"13-20:cut down"` on an overhead cut |
+| Big new poses and slower timing were rejected: "they look off, unnatural and unrealistic... the originals are better off kept" | Change an approved clip by layering on it: arm rotations, footing and timing stay, and weight comes from the hips, chest turn and crouch |
 | A key pose change the camera cannot see: it looks along the character's facing, so leaning forward or back barely shows | Make differences in height, width, torso turn and where the sword is on screen |
 
 ## What the build fails on
@@ -88,6 +91,7 @@ Add a row when the user rejects something a check could have caught, or when you
 | Head: change in height above the hips | 0.40 studs | 0.33 |
 | Upper arm or forearm turned in one frame | 72° | 70 (the combo) |
 | Upper arm's path beyond the straight way, over 6 frames | 105° | 101 (combo attack 3's left arm) |
+| Forearm folded outward or back (0° forward, 90° out, 180° back) | 100° | 57° (combo); the dash spin reaches 135°, an open question. The sword arm of a draw or sheathe is not asked, as it reaches to the back |
 | A declared pose not reached (`sc["intent"]`) | any | none |
 | Gap at a joint | 0.05 studs | 0.024 |
 | Arm inside torso, head or legs (share of the arm part) | warn 20%, fail 50% | 23% (roll) |

@@ -34,6 +34,24 @@ class Rules(unittest.TestCase):
         self.assertAlmostEqual(style.wanders(there_and_back)[0][1], 150, places=4)
         self.fails("arm wander", 0, 150)
 
+    def test_elbow_wrong_way(self):
+        down, forward, back = (0, 0, -1), (0, -1, 0), (0, 1, 0)
+        out, up = (1, 0, 0), (0, 0, 1)
+        self.assertEqual(style.elbow(down, forward, True), 0)
+        self.assertAlmostEqual(style.elbow(down, out, True), 90)
+        self.assertAlmostEqual(style.elbow(down, out, False), 0)          # inward for the right arm
+        self.assertAlmostEqual(style.elbow(down, back, True), 180)
+        self.assertAlmostEqual(style.elbow(out, up, True), 90)            # out to the side, folding up
+        self.assertEqual(style.elbow(out, (0, 0, -1), True), 0)          # folding down is turning inward
+        self.assertEqual(style.elbow(down, down, True), 0)                # straight: no way to fold
+        self.passes("elbow wrong way", 90)
+        self.fails("elbow wrong way", 140)
+
+    def test_cut_straight_down(self):
+        self.assertEqual(style.straight_down([(0, 0, 4), (0.2, 0.3, 1)]), 0)
+        self.assertAlmostEqual(style.straight_down([(0, 0, 4), (-1.0, -2.0, 1)]), 1.4)   # out to the side
+        self.assertAlmostEqual(style.straight_down([(0, 0, 4), (0, 0, 3)]), 0.5)         # hardly drops
+
     def test_pose_intent(self):
         self.passes("pose intent", 0)
         self.fails("pose intent", 0.3)

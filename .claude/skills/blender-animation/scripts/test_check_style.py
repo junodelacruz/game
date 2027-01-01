@@ -81,6 +81,13 @@ assert any(f.startswith("FAIL arm wander: frame 6, LeftUpperArm") for f in found
 assert not any("arm whip" in f for f in found), found
 assert not any("arm w" in f for f in swing_arm(0, -25, -50, -75, -100, -125, -150)), "a steady swing should pass"
 
+# A forearm folded backward under a hanging arm
+pose("LeftLowerArm", turn=(lambda m: m.inverted() @ Matrix.Rotation(math.radians(70), 4, "X") @ m)(arm.data.bones["LeftLowerArm"].matrix_local.to_3x3().to_4x4()))
+found = failures()
+assert any(f.startswith("FAIL elbow wrong way: frame 0, LeftLowerArm") for f in found), f"backward elbow not reported: {found}"
+pose("LeftLowerArm", turn=(lambda m: m.inverted() @ Matrix.Rotation(math.radians(-70), 4, "X") @ m)(arm.data.bones["LeftLowerArm"].matrix_local.to_3x3().to_4x4()))
+assert not any("elbow" in f for f in failures()), "a forward elbow is natural"
+
 # A pose the script says it reaches: the rest pose is no overhead, and its sword is in view
 blade = sword.attach()
 pose()

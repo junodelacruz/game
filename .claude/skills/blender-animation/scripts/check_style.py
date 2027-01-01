@@ -107,6 +107,8 @@ def measure_body(first, last):
                 before[n] = now
             torso = turned(arm, "UpperTorso").inverted()
             for s, _ in SIDES:
+                ways = [tuple(torso @ turned(arm, s + part) @ Vector((0, 0, -1))) for part in ("UpperArm", "LowerArm")]
+                add("elbow wrong way", s + "LowerArm", f, style.elbow(*ways, s == "Left"))
                 for part in ("UpperArm", "LowerArm"):     # which way the box hangs, against the chest
                     way = torso @ turned(arm, s + part) @ Vector((0, 0, -1))
                     points_of.setdefault(s + part, []).append((f, tuple(way)))
@@ -186,7 +188,15 @@ def sword_seen(blade, posed):
     return max(0.0, share - .5) * length
 
 
+def cut_down(blade, posed):
+    """(x of the sword hand, x and z of the blade) now, for straight_down to compare over the cut."""
+    v, _ = check_sword.verts(blade)
+    mean = sum((v[i] for i in blade["blade"]), Vector()) / len(blade["blade"])
+    return ((posed["RightHand"].low + posed["RightHand"].high) / 2).x, mean.x, mean.z
+
+
 INTENTS = {"overhead": overhead, "sword seen": sword_seen}
+OVER_FRAMES = {"cut down": (cut_down, style.straight_down)}      # "13-20:cut down"
 
 
 def measure_intent(blade, intents):
@@ -196,6 +206,15 @@ def measure_intent(blade, intents):
     found = {}
     for item in intents.split(";"):
         frame, name = item.split(":")
+        if name in OVER_FRAMES:
+            sample, judge = OVER_FRAMES[name]
+            first, last = (int(x) for x in frame.split("-"))
+            samples = []
+            for f in range(first, last + 1):
+                sc.frame_set(f); bpy.context.view_layer.update()
+                samples.append(sample(blade, {n: Part(n) for n in names}))
+            found.setdefault(("pose intent", name), []).append((last, judge(samples)))
+            continue
         sc.frame_set(int(frame)); bpy.context.view_layer.update()
         found.setdefault(("pose intent", name), []).append((int(frame), INTENTS[name](blade, {n: Part(n) for n in names})))
     return found
@@ -216,6 +235,8 @@ def main():
     if sc.get("layered_run") and "sword_swap" in sc:
         found, accepted = style.split_swap(found, sc["sword_swap"])
         for line in style.judge(accepted): print(line.replace("FAIL", "ACCEPTED", 1), "- at the swap while running (issue #58)")
+    if "sword_swap" in sc:                               # the draw and sheathe reach over the shoulder to the back
+        found.pop(("elbow wrong way", "RightLowerArm"), None)
     failures = style.judge(found)
     for line in failures: print(line)
     warnings = len(failures) - len(style.failed(failures))

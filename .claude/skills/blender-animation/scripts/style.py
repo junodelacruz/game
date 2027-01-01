@@ -13,6 +13,7 @@ LIMITS = {
     # An arm flipping. Set from the approved swings: one frame turns 70 at most, and 6 frames wander 101 (attack 3's left arm)
     "arm whip": (72, "deg in one frame"),   # how far the upper arm or forearm points elsewhere
     "arm wander": (105, "deg there and back"),  # upper arm, over WANDER frames: the path minus the straight way
+    "elbow wrong way": (100, "deg turned outward"),  # the forearm folding where a shoulder cannot take it
     "pose intent": (0, "studs short"),      # a pose the make script says it reaches, see INTENTS in check_style.py
     "hip shift": (0.02, "studs"),           # sideways travel over the clip
     "hip tilt": (0.5, "deg"),               # change in side tilt over the clip
@@ -40,6 +41,7 @@ SWAP_FRAMES = 3
 
 
 WANDER = 6                       # frames
+ELBOW_BENT = 25                  # degrees: a straighter elbow folds no way that shows
 # The combat camera (Config/Camera combat), as Blender coordinates: the character faces -Y, the floor is at FLOOR
 FLOOR = -2.0035
 PITCH, DISTANCE, SHOULDER, FOCUS = 12.0, 12.0, 1.75, 4.5
@@ -63,6 +65,27 @@ def wanders(directions, window=WANDER):
             for i in range(len(directions) - window)]
 
 
+def elbow(upper, fore, left):
+    """Degrees the forearm folds away from the natural way, outward being positive: 0 forward, 90 out to the side,
+    180 backward. Directions are against the chest (x = the character's left, -y = forward, z = up). The natural way
+    is where forward ends up when the hanging arm is swung the shortest way to the upper arm's direction. A nearly
+    straight elbow has no way."""
+    if angle(upper, fore) < ELBOW_BENT: return 0.0
+    unit = lambda v: tuple(x / math.sqrt(sum(y * y for y in v)) for x in v)
+    dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+    cross = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+    u, down, forward = unit(upper), (0.0, 0.0, -1.0), (0.0, -1.0, 0.0)
+    axis, cos = cross(down, u), dot(down, u)
+    if cos < -0.98: return 0.0                                   # straight up: no shortest way to swing there
+    n = tuple(f * cos + c + a * dot(axis, forward) / (1 + cos)    # Rodrigues' rotation of forward
+              for f, c, a in zip(forward, cross(axis, forward), axis))
+    n = unit(tuple(x - y * dot(n, u) for x, y in zip(n, u)))
+    fold = tuple(x - y * dot(fore, u) for x, y in zip(fore, u))
+    turned = math.degrees(math.atan2(dot(cross(n, fold), u), dot(n, fold)))
+    outward = -turned if left else turned
+    return -outward if outward < -150 else max(0.0, outward)      # near 180 either way round is straight back
+
+
 def on_screen(point):
     """(right, up) of a point as the combat camera sees it: bigger is further right and higher."""
     p = math.radians(PITCH)
@@ -70,6 +93,14 @@ def on_screen(point):
     x, y, z = (a - b for a, b in zip(point, eye))
     depth = -y * math.cos(p) - z * math.sin(p)
     return -x / depth * DISTANCE, (-y * math.sin(p) + z * math.cos(p)) / depth * DISTANCE
+
+
+def straight_down(samples):
+    """Studs short of a cut straight down. samples: (hand x, blade x, blade height) on each frame of the cut.
+    The blade must drop at least 1.5 studs, and neither it nor the hand may travel more than 0.6 sideways."""
+    hands, blades, heights = zip(*samples)
+    sideways = max(max(hands) - min(hands), max(blades) - min(blades))
+    return max(0.0, sideways - 0.6, 1.5 - (heights[0] - heights[-1]))
 
 
 def split_swap(measurements, swap):
