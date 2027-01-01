@@ -62,13 +62,14 @@ local Swordsman: Types.EnemyDefinition = {
 		heldGuard = 0.6,
 	},
 
-	-- Its guard (issue #165): against a swing it sees coming it parries or blocks now and then
+	-- Its guard (issue #165): against a swing it sees coming and does not roll from, it parries or blocks. parryChance
+	-- and blockChance are of all swings, and with dodge.chance they make 1 (issue #203)
 	guard = {
 		parryChance = 0.12,
 		blockChance = 0.38,
 		reaction = 0.12, -- the player's blade arrives 0.3 s after the click
 		holdTime = 0.9, -- long enough for the next hit of a combo
-		cooldown = 1.2,
+		cooldown = 0,
 		parryWindow = 0.2,
 		halfAngle = 70,
 		range = 11,
@@ -76,15 +77,15 @@ local Swordsman: Types.EnemyDefinition = {
 		breakCooldown = 5, -- down this long after a blocked blow filled the stagger meter
 	},
 
-	-- Its dodge: now and then it rolls sideways or back from a swing instead of guarding, with the player's roll clip
+	-- Its dodge: from half the swings it rolls sideways or back instead of guarding, with the player's roll clip
 	dodge = {
-		chance = 0.2,
+		chance = 0.5,
 		range = 16, -- the dash swing is begun from farther than a normal attack
 		halfAngle = 90,
 		reaction = 0.1, -- the player's blade arrives 0.13 to 0.3 s after the click
 		duration = 0.5, -- as long as the roll clip
 		protect = 0.3, -- short, so that the second hit of a dash or charged swing can still reach it
-		cooldown = 5,
+		cooldown = 0.5, -- no longer than the roll, so that the next swing can be rolled from too
 		distance = 9,
 		backChance = 0.3,
 		startSpeed = 1.5,
