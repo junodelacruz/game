@@ -28,7 +28,8 @@ each combo attack, the hit, dust under the feet, sounds, and a light camera shak
 - `BeamStrip` and `EffectLoop`: what the views share. The other shapes are made of `Beam`s, which need no uploaded images, and
   finished effects are kept and reused.
 
-Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from the sword hip to the target.
+All four attacks are crescent arcs; attack 4's comes straight down. The named shape `thrust` is a spear of light from the
+sword hip to the target, for the charged slash's second hit, the finisher's stab and the enemies' thrusts.
 
 ### The glint
 - It starts with the attack's clip, not at a marker, and is over about when the slash starts.
@@ -49,10 +50,10 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
   dust.
 - The charged slash and the dash swing have two hits, each with its own marker (`SlashStart`, `SlashStart2`), slash,
   sounds, hit flash, freeze and shake (`hits` in `Config/Attack`). The dash swing's are the shapes `rising` and `spin`,
-  a full circle around the character; the charged slash uses the combo's first cut and the finisher's thrust.
+  a full circle around the character; the charged slash uses the combo's first cut and the shape `thrust`.
 - An attack whose clip moves differently names its own slash shape (`slash`, from `slash.named` in the config): the red
-  sweep `sweepLeft` (level, right to left) and the delayed cut `overhead`. The sound and hit flash stay the effect's,
-  but `sweepLeft` has a `push` of its own, so the flash goes right to left like the blade.
+  sweep `sweepLeft` (level, right to left) the delayed cut `overhead` and both of its thrusts `thrust`. The sound and hit flash stay the effect's,
+  but `sweepLeft` and `thrust` have a `push` of their own, so the flash goes the way the blade does.
 - `EnemySwingView` plays its clip on each client from the server's clock. It holds the raised pose before `SlashStart`
   (see [enemy.md](enemy.md#swings)), then the slash sweeps out at normal speed.
 - When the enemy is defeated or removed, its slash disappears and its sound fades out within `cutTime`. `TargetWatch`

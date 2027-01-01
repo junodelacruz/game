@@ -18,7 +18,7 @@ return {
 	combo = {
 		hits = {
 			{ -- diagonal, upper right to lower left
-				clip = "rbxassetid://135136507416662",
+				clip = "rbxassetid://85843260778514",
 				duration = 26 / 30,
 				hitTime = 9 / 30,
 				chainAt = 16 / 30,
@@ -26,7 +26,7 @@ return {
 				step = { { time = 4 / 30, distance = 0 }, { time = 10 / 30, distance = 2 } },
 			},
 			{ -- level, left to right, with hardly any step
-				clip = "rbxassetid://108904588630730",
+				clip = "rbxassetid://102330259480653",
 				duration = 26 / 30,
 				hitTime = 9 / 30,
 				chainAt = 16 / 30,
@@ -34,15 +34,15 @@ return {
 				step = { { time = 5 / 30, distance = 0 }, { time = 9 / 30, distance = 0.5 } },
 			},
 			{ -- two-handed, lower right to upper left
-				clip = "rbxassetid://130439569838233",
+				clip = "rbxassetid://118320992077104",
 				duration = 27 / 30,
 				hitTime = 10 / 30,
 				chainAt = 17 / 30,
 				damage = 20,
 				step = { { time = 1 / 30, distance = 0 }, { time = 8 / 30, distance = 2 } },
 			},
-			{ -- the finisher, a lunging two-handed thrust
-				clip = "rbxassetid://127117862549744",
+			{ -- the last, a two-handed overhead cut straight down
+				clip = "rbxassetid://88620968761929",
 				duration = 32 / 30,
 				hitTime = 11 / 30,
 				damage = 35,
@@ -66,10 +66,10 @@ return {
 		recovery = 1.1,
 		-- Held while charging (issue #122): the wind-up clip plays once and stops at holdTime, keeping that pose. It
 		-- flicks the sword up as the charge is full.
-		pose = { clip = "rbxassetid://84322741706612", holdTime = 1.1, fadeTime = 0.1 },
+		pose = { clip = "rbxassetid://138078238122954", holdTime = 1.1, fadeTime = 0.1 },
 		-- Let go: a cut from the top right to the bottom left, then a lunging thrust
 		release = {
-			clip = "rbxassetid://99796618075329",
+			clip = "rbxassetid://97836616952128",
 			fadeTime = 0.05,
 			duration = 30 / 30, -- also how long until the next attack; nothing chains from it
 			hitTime = 4 / 30, -- the first hit's
@@ -98,6 +98,7 @@ return {
 					damage = 30,
 					marker = "SlashStart2",
 					effect = 4,
+					slash = "thrust",
 					range = 12,
 					halfAngle = 90,
 					maxHeight = 4,
@@ -126,7 +127,7 @@ return {
 		distanceSlack = 6,
 
 		-- A two-handed rising cut on a long lunge, then a full turn into a spin slash (issue #169)
-		clip = "rbxassetid://124964730946675",
+		clip = "rbxassetid://105678413024033",
 		fadeTime = 0.05,
 		duration = 33 / 30,
 		hitTime = 7 / 30, -- the first hit's

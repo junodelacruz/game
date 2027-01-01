@@ -158,8 +158,17 @@ def misses(arm):
     return out
 
 
-def clip(arm, name, rows):
-    """A whole clip from rows of (frame, {parts}); a later row wins. Smooth curves without overshoot between the keys."""
+def smooth(arm):
+    """Smooth curves without overshoot between the keys."""
+    for fc in curves(arm):
+        for p in fc.keyframe_points: p.interpolation = "BEZIER"; p.handle_left_type = p.handle_right_type = "AUTO_CLAMPED"
+        fc.update()
+
+
+def clip(arm, name, rows, body_first=True):
+    """A whole clip from rows of (frame, {parts}); a later row wins. The body is keyed before the limbs: elbows, and hands
+    placed on the chest (cR, cL), need to know where the chest will really be on their frame. body_first=False is how
+    the finisher, the deaths and combo attack 1 were keyed and approved."""
     old = bpy.data.actions.get(name)
     for p in ("location", "rotation_euler", "rotation_quaternion"):
         for b in arm.pose.bones:
@@ -169,14 +178,14 @@ def clip(arm, name, rows):
     arm.animation_data.action = None
     if old: bpy.data.actions.remove(old)
     arm.animation_data.action = bpy.data.actions.new(name); arm.animation_data.action.use_fake_user = True
-    short = {}
-    for f, P in sorted(rows, key=lambda r: r[0]):
+    short = {}; rows = sorted(rows, key=lambda r: r[0])
+    if body_first:
+        for f, P in rows: key(arm, f, **{n: P[n] for n in ("hips", "chest", "head") if n in P})
+        smooth(arm); rows = [(f, {n: v for n, v in P.items() if n not in ("hips", "chest", "head")}) for f, P in rows]
+    for f, P in rows:
         m = key(arm, f, **P)
         if m: short[f] = m
-    for fc in curves(arm):
-        for p in fc.keyframe_points: p.interpolation = "BEZIER"; p.handle_left_type = p.handle_right_type = "AUTO_CLAMPED"
-        fc.update()
-    return short
+    smooth(arm); return short
 
 
 def curves(arm):
