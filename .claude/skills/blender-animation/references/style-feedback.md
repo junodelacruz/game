@@ -59,6 +59,8 @@ One row after each approval, to see whether rounds are going down.
 | Upper body sways when the chest twists | Twist first, then lean: `rot(lean) @ rot(yaw=twist)` |
 | Arms cut into the torso | Tilt the arm outward first, then swing: `rot(swing) @ rot(roll=out)`, plus a small `SHOULDER_OUT` |
 | Leg overstretches or the knee locks | Legs ease off at 95% of full length in the air. If the script still stops, raise `HIP_DROP` or shorten the reach |
+| An arm flips between key poses (reaching for the hand's position on every frame) | Solve each key pose once, then turn every joint the shortest way between them; overshoot past the ends if wanted |
+| Two hands cannot go overhead: the arms are short, and cut into the head or each other | Make a big overhead one-handed, the free arm countering, or ask |
 | Hold and snap | `SNAP` for arms and chest, `SWING` rows for the legs |
 
 ## Mistakes not to repeat
