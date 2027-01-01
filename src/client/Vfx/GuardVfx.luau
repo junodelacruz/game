@@ -1,5 +1,6 @@
 --!strict
--- The sparks or flash, sound and shake of a blocked or parried hit, on every client. The server says which.
+-- The sparks or flash, sound, shake and screen warp of a blocked or parried hit and of a stun, on every client. The
+-- server says which.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config.Guard)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
 local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
-local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
+local ScreenPunch = require(script.Parent.Parent.Camera.ScreenPunch)
 local AttackSound = require(script.Parent.AttackSound)
 local GuardSparkView = require(script.Parent.GuardSparkView)
 local HitView = require(script.Parent.HitView)
@@ -39,8 +40,8 @@ local function show(defender: Model?, attacker: BasePart?, outcome: string)
 	-- The local player's camera, when their guard met a blow, and when an enemy's guard parried or broke under theirs
 	local character = Players.LocalPlayer.Character
 	local mine = defender == character or (outcome ~= "block" and attacker ~= nil and attacker.Parent == character)
-	if feedback.shake and mine then
-		CameraShake.play(feedback.shake)
+	if mine then
+		ScreenPunch.play(feedback.punch)
 	end
 	if defended and defender == Players.LocalPlayer.Character then
 		defended(outcome)
@@ -48,11 +49,16 @@ local function show(defender: Model?, attacker: BasePart?, outcome: string)
 end
 
 local function onResult(defender: Model?, attacker: BasePart?, outcome: string)
-	-- A stun only sounds here; its clip and the rest come with the hit
+	-- A stun only sounds and warps here; its clip and the rest come with the hit
 	if outcome == StunConfig.outcome then
 		local root = defender and defender:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			AttackSound.stun(root)
+		end
+		-- Your own stun, or one your blow gave
+		local character = Players.LocalPlayer.Character
+		if character and (defender == character or (attacker ~= nil and attacker.Parent == character)) then
+			ScreenPunch.play("stagger")
 		end
 		return
 	end

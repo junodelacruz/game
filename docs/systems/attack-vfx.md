@@ -79,6 +79,7 @@ Attacks 1 to 3 are crescent arcs. Attack 4 is a thrust: a spear of light from th
 - The first push goes the way the sword goes. The finisher's is stronger and longer. A new shake replaces the last one.
 - `CameraController` adds it to the picture only. Aiming and moving do not shake.
 - Players who turned on reduced motion on their device get no shake.
+- A guard, a stun and the finisher also warp the picture; see [guard.md](guard.md#shake-and-screen-warp).
 
 ### Layers
 Every effect has these layers.

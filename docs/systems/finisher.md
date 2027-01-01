@@ -38,9 +38,9 @@ finisher.
 | --- | --- |
 | 0 | The attacker starts walking up |
 | `walk.time` 0.93 | They arrive and wind up |
-| `hitTime` 1.63 | Stab to the chest: impact frames, freeze, shake, hit flash and sound |
+| `hitTime` 1.63 | Stab to the chest: impact frames, freeze, heavy shake and screen warp, hit flash and sound |
 | to `pullTime` | The blade is held in |
-| `pullTime` 2.93 | It is pulled straight out along its own line: second flash and sound |
+| `pullTime` 2.93 | It is pulled straight out along its own line: second flash and sound, with a smaller shake and warp |
 | after | The attacker slowly wipes the blade over the left forearm, facing on; from behind, their body hides it |
 | `defeatTime` 3.87 | The enemy is defeated, on the ground where the pull left it, and stays until it respawns |
 | `duration` 5.27 | Control returns |
@@ -49,9 +49,12 @@ The camera is not changed: the normal combat camera stays as the player has it. 
 aiming it does not turn the attacker away from the enemy.
 
 ## Impact frames
-Only on the attacker's screen. Two held tones, black figures on paper (0.12 s) and white figures on ink (0.16 s), with a
-red cut across, then a 0.25 s fade. One change of tone, so it does not flash. With reduced motion on the device there
-is no change of brightness or silhouettes, and no camera shake: only drained color and the red cut.
+Only on the attacker's screen. Two held tones, black figures on paper (0.12 s) and white figures on ink (0.16 s), then a
+0.25 s fade. One change of tone, so it does not flash. With reduced motion on the device there is no change of
+brightness or silhouettes, and no shake or warp: only drained color.
+
+The shake and warp at `hitTime` (`finisher`) and `pullTime` (`finisherPull`) are the same system as the guard's; see
+[guard.md](guard.md#shake-and-screen-warp).
 
 ## Remotes
 In `ReplicatedStorage.FinisherRemotes`, created by the server.

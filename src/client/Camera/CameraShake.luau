@@ -13,12 +13,12 @@ local CameraShake = {}
 local current: ShakeLogic.Shake? = nil
 local startedAt = 0
 
--- For a hit by one attack of the combo. Players who asked their device for less motion get none.
-function CameraShake.play(attack: number)
+-- attack is one of the combo's, or a name of Config's named. Players who asked their device for less motion get none.
+function CameraShake.play(attack: number | string)
 	if GuiService.ReducedMotionEnabled then
 		return
 	end
-	current = Config.attacks[attack]
+	current = if type(attack) == "number" then Config.attacks[attack] else (Config.named :: any)[attack]
 	startedAt = os.clock()
 end
 

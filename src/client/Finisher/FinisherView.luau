@@ -13,7 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Finisher)
 local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
-local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
+local ScreenPunch = require(script.Parent.Parent.Camera.ScreenPunch)
 local CombatFacing = require(script.Parent.Parent.Movement.CombatFacing)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
@@ -156,7 +156,12 @@ local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
 		if humanoid.Health > 0 then
 			ImpactFrames.play({ character, enemy })
 			freeze({ character, enemy })
-			CameraShake.play(FINISHER_ATTACK)
+			ScreenPunch.play("finisher")
+		end
+	end)
+	task.delay(Config.pullTime, function()
+		if humanoid.Health > 0 then
+			ScreenPunch.play("finisherPull")
 		end
 	end)
 	task.delay(Config.duration, function()
