@@ -24,9 +24,13 @@ LIMITS = {
     "leg in torso": (0.75, "of its volume"),  # leaning runs bury 63% of a thigh, and look fine
     "leg in leg": (0.15, "of its volume"),
     "head in torso": (0.20, "of its volume"),
+    "arm through body": (15, "deg in one frame"),  # an arm still turning while over the "arm in body" limit: a flip
     "sword clipping": (0, "intersecting face pairs"),
     "sword below floor": (0, "studs"),
 }
+# Body clipping is tolerated up to here: over its LIMITS value is a WARN, which blocks nothing; over this it FAILs.
+# The worst approved arm overlap is 0.47 (combo attack 3's hands). Legs keep their one limit, 0.75
+HEAVY = {"arm in body": 0.50, "arm in arm": 0.50, "leg in leg": 0.50, "head in torso": 0.50}
 # These are judged on how much they change, so a constant lean or head tilt passes
 CHANGE = {"hip shift", "hip tilt", "head nod", "head bob"}
 # While running, the sheathed sword already sits inside these parts (issue #58), so the blade has to cross them
@@ -79,8 +83,18 @@ def split_swap(measurements, swap):
     return judged, accepted
 
 
+def through(shares, turns):
+    """[(frame, deg)]: how far the arm turned on each sample where it is further inside the body than slight."""
+    turned = dict(turns)
+    return [(f, turned.get(math.ceil(f), 0) if share > LIMITS["arm in body"][0] else 0) for f, share in shares]
+
+
+def failed(lines):
+    return [line for line in lines if line.startswith("FAIL")]
+
+
 def judge(measurements):
-    """One line for each check and body part that fails, naming the worst frame."""
+    """One FAIL or WARN line for each check and body part over its limit, naming the worst frame."""
     failures = []
     for (check, parts), samples in measurements.items():
         limit, unit = LIMITS[check]
@@ -95,9 +109,13 @@ def judge(measurements):
         else:
             frame, value = max(samples, key=lambda s: s[1])
             if value > limit:
-                over = sum(1 for s in samples if s[1] > limit)
-                failures.append(f"FAIL {check}: frame {frame:g}, {parts}, {value:.3f} {unit} "
-                                f"(limit {limit:g}, over it in {over} samples)")
+                word, bound = "FAIL", limit
+                if check in HEAVY:
+                    if value > HEAVY[check]: bound = HEAVY[check]
+                    else: word = "WARN"
+                over = sum(1 for s in samples if s[1] > bound)
+                failures.append(f"{word} {check}: frame {frame:g}, {parts}, {value:.3f} {unit} "
+                                f"(limit {bound:g}, over it in {over} samples)")
     return failures
 
 

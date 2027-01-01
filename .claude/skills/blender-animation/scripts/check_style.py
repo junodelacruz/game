@@ -1,6 +1,7 @@
 """Fail an animation that breaks the style. Changes nothing. Limits and rules are in style.py.
+Slight body clipping only prints WARN.
 Run: blender --background --factory-startup run_v9.blend --python-exit-code 1 --python check_style.py
-Exits 1 on any failure."""
+Exits 1 on any FAIL."""
 import bpy, math, os, sys
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -137,6 +138,10 @@ def measure_body(first, last):
     for (check, name), samples in clips.items():     # name the other part from the deepest sample
         _, share, other = max(samples, key=lambda x: x[1])
         found[check, f"{name}/{other}" if share else name] = [(f, v) for f, v, _ in samples]
+        if check == "arm in body":          # a hand moves with its forearm
+            segment = name.replace("Hand", "LowerArm")
+            found["arm through body", f"{name}/{other}" if share else name] = style.through(
+                [(f, v) for f, v, _ in samples], style.whips(points_of[segment]))
     return found
 
 
@@ -213,8 +218,10 @@ def main():
         for line in style.judge(accepted): print(line.replace("FAIL", "ACCEPTED", 1), "- at the swap while running (issue #58)")
     failures = style.judge(found)
     for line in failures: print(line)
+    warnings = len(failures) - len(style.failed(failures))
+    failures = style.failed(failures)
     gate.stamp(bpy.data.filepath, failures)
-    print("STYLE", f"{len(failures)} failed" if failures else "passed")
+    print("STYLE", f"{len(failures)} failed" if failures else "passed", f"({warnings} warnings)" if warnings else "")
     if failures: sys.exit(1)
 
 

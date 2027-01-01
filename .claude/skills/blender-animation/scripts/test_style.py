@@ -86,13 +86,26 @@ class Rules(unittest.TestCase):
         self.passes("gap", 0, 0.024)
         self.fails("gap", 0, 0.3)
 
-    def test_clipping(self):
-        for check, slight, far in (("arm in body", 0.08, 0.5), ("arm in arm", 0.05, 0.4),
-                                   ("leg in torso", 0.63, 0.9), ("leg in leg", 0.05, 0.4),
-                                   ("head in torso", 0.09, 0.4)):
+    def test_slight_clipping_only_warns_and_heavy_fails(self):
+        for check, approved, slight, heavy in (("arm in body", 0.19, 0.4, 0.9), ("arm in arm", 0.14, 0.47, 0.8),
+                                               ("leg in leg", 0.1, 0.4, 0.8), ("head in torso", 0.09, 0.4, 0.8)):
             with self.subTest(check):
-                self.passes(check, 0, slight)
-                self.fails(check, 0, far)
+                self.passes(check, 0, approved)
+                warned = judge(check, 0, slight)
+                self.assertTrue(warned[0].startswith(f"WARN {check}: frame"), warned)
+                self.assertEqual(style.failed(warned), [])
+                self.fails(check, 0, heavy)
+
+    def test_legs_have_one_limit(self):
+        self.passes("leg in torso", 0.72)
+        self.fails("leg in torso", 0.8)
+
+    def test_an_arm_turning_while_inside_the_body_is_a_flip(self):
+        turns = [(1, 4), (2, 40), (3, 5)]
+        shares = [(0.5, 0.0), (1, 0.3), (1.5, 0.3), (2, 0.3), (3, 0.1)]
+        self.assertEqual(style.through(shares, turns), [(0.5, 0), (1, 4), (1.5, 40), (2, 40), (3, 0)])
+        self.passes("arm through body", 10)          # a guard held still against the chest
+        self.fails("arm through body", 19)
 
     def test_sword_clipping(self):
         self.passes("sword clipping", 0)

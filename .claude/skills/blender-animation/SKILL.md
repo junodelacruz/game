@@ -53,7 +53,7 @@ The last form uses the frames `build.sh` already rendered. Name the output `.gif
 FAIL gap: frame 13.5, LeftUpperArm/UpperTorso, 0.512 studs (limit 0.05, over it in 61 samples)
 ```
 
-It covers arm flips (`arm whip`, `arm wander`), declared poses, hand rotation, sideways hip shift and tilt, head nod and bob, gaps at the joints, clipping and the drawn sword. The limits are in `style.py`, set from the approved animations; how each is meant is in style-feedback.md. **Do not raise a limit or change an approved animation to get a pass.** Show the user the frame and ask.
+Slight body clipping prints `WARN` and blocks nothing; heavy clipping, and an arm turning while inside the body, `FAIL`. It covers arm flips (`arm whip`, `arm wander`, `arm through body`), declared poses, hand rotation, sideways hip shift and tilt, head nod and bob, gaps at the joints, clipping and the drawn sword. The limits are in `style.py`, set from the approved animations; how each is meant is in style-feedback.md. **Do not raise a limit or change an approved animation to get a pass.** Show the user the frame and ask.
 
 **Declare what each version is meant to show.** In the make script, set `sc["intent"]` to `"frame:name"` pairs joined by `;`: `overhead` (each holding hand above the head and over it, the blade above it from the combat camera) and `sword seen` (at least half the blade not behind the body from the combat camera). Add a measure to `INTENTS` in `check_style.py`, with a test, when a plan names a pose these do not cover.
 

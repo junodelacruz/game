@@ -6,6 +6,7 @@ Add to this file when the user gives feedback that should apply to later animati
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly, as `SHOULDER_OUT` does.
 - **Slight clipping between the character's own body parts is fine** (limbs, torso, head). Fix it only when it is easy to see in the game view at in-game speed, or a part passes well into or through another. Do not change an approved pose to remove slight clipping.
+- **Flipping arms, poses that are not reached, gaps and sword clipping are always failures** (2026-12-31: "some amount of body clipping is allowed. but the flipping arms and whatnot shouldnt be"). Body clipping only blocks a preview when heavy, or while the arm is still turning.
 - **The sword and other objects should not clip** into the body or the floor. The sheathed sword while running is an accepted exception (issue #58).
 - **No sideways hip shift or tilt.** Disliked in the idle; kept at 0 in the run.
 - **Almost no head bob or nod.** 22° of nod was too much; about 4° in total was approved. A small turn with the chest is fine.
@@ -76,7 +77,7 @@ Add a row when the user rejects something a check could have caught, or when you
 | A key pose change the camera cannot see: it looks along the character's facing, so leaning forward or back barely shows | Make differences in height, width, torso turn and where the sword is on screen |
 
 ## What the build fails on
-`scripts/style.py` turns the rules above into limits. The arm limits were set on 2026-12-31 from the approved combo, dash, charge, release and sword attack; the approved combo attacks 3 and 4 still fail only `arm in arm`, which was accepted. The "approved" column is the worst value of idle v3, run v9 (since replaced by v7, which also passes), sword idle v9 and sword run v10.
+`scripts/style.py` turns the rules above into limits. The arm limits were set on 2026-12-31 from the approved combo, dash, charge, release and sword attack; the clipping tolerance was set from every approved clip, and the combo and dodge roll now only warn where they overlap. A `WARN` blocks nothing: look at the frame, and say so when reporting. The "approved" column is the worst value of idle v3, run v9 (since replaced by v7, which also passes), sword idle v9 and sword run v10.
 
 | Check | Fails above | Approved |
 | --- | --- | --- |
@@ -89,11 +90,12 @@ Add a row when the user rejects something a check could have caught, or when you
 | Upper arm's path beyond the straight way, over 6 frames | 105° | 101 (combo attack 3's left arm) |
 | A declared pose not reached (`sc["intent"]`) | any | none |
 | Gap at a joint | 0.05 studs | 0.024 |
-| Arm inside torso, head or legs (share of the arm part) | 20% | 8% |
-| Arm inside the other arm | 15% | 0 |
-| Leg inside torso | 75% | 63% |
-| Leg inside the other leg | 15% | 0 |
-| Head inside upper torso | 20% | 9% |
+| Arm inside torso, head or legs (share of the arm part) | warn 20%, fail 50% | 23% (roll) |
+| Arm turning while over 20% inside | 15° in one frame | 10° (roll) |
+| Arm inside the other arm | warn 15%, fail 50% | 47% (combo attack 3) |
+| Leg inside torso | 75% | 72% (roll) |
+| Leg inside the other leg | warn 15%, fail 50% | 10% |
+| Head inside upper torso | warn 20%, fail 50% | 9% |
 | Drawn sword into the body or floor | any | none |
 
 Hips and head are judged on how much they change, so a constant lean or head tilt passes: the sword idle holds its hips 0.10 studs and 2° toward the sword side.
