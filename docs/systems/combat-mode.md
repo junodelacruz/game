@@ -71,6 +71,8 @@ rules and has the tests.
 - Left Alt enters UI mode, and pressed again returns to the mode it came from.
 - Both keys toggle. Entering or leaving combat resets to locked.
 - The shoulder offset is the same in every mode.
+- The view eases toward where the mouse points over `smoothTime` in `combat` in `Config/Camera`. Aiming and movement
+  use the mouse's direction at once.
 - The keys and the dot (`Crosshair`, built in code until the HUD, #77) are in `combat` in `Config/Camera`.
 
 ## Facing with the sword drawn
@@ -80,7 +82,12 @@ alive and not sitting. `FacingLogic` holds the rules and has the tests. `AutoRot
 that turns the humanoid's `AutoRotate` off: the combat facing and a conversation each hold it by name, so neither can
 leave it off after the other.
 
-- It turns at `combatTurnRate`. It is the only code that rotates the character in combat; a swing does not.
+- It is the only code that rotates the character in combat; a swing does not.
+- The body follows the camera on a critically damped spring (`combatTurn` in `Config/Movement`, rules in
+  `FacingLogic.follow`): it starts slowly, about `smoothTime` behind a turning camera, and eases in. A standing body
+  waits until the camera is `deadZone` degrees away, then turns all the way.
+- While attacking, charging or guarding it turns at `actionRate` with no spring or dead zone, so the aim is where the
+  camera is.
 - Forward is full speed; sideways and backward are `combatSpeed` in `Config/Movement`, blended on the diagonals.
   `CombatMovement` shortens the move vector, so `WalkSpeed` is not changed.
 - Sheathing, leaving locked mode (V or Left Alt) or leaving combat gives facing back to the Humanoid at full speed. There

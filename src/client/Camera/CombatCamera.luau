@@ -29,6 +29,9 @@ local active = false
 local cursor = CursorModeLogic.new()
 local yaw = 0
 local pitch = SETTINGS.startPitch
+-- What the view shows, which eases toward yaw and pitch
+local shownYaw = yaw
+local shownPitch = pitch
 -- Where the camera and cursor were when it was last left, so a conversation returns to them
 local kept: { yaw: number, pitch: number, cursor: CursorModeLogic.State }? = nil
 local focus: Vector3? = nil
@@ -64,8 +67,10 @@ local function update(deltaTime: number): CameraController.View?
 		return nil
 	end
 
-	local sideX, sideZ = CombatCameraMath.shoulder(yaw, SETTINGS.shoulderOffset)
-	local x, y, z = CameraMath.offset(pitch, yaw, SETTINGS.distance)
+	shownYaw = CombatCameraMath.smooth(shownYaw, yaw, SETTINGS.smoothTime, deltaTime)
+	shownPitch = CombatCameraMath.smooth(shownPitch, pitch, SETTINGS.smoothTime, deltaTime)
+	local sideX, sideZ = CombatCameraMath.shoulder(shownYaw, SETTINGS.shoulderOffset)
+	local x, y, z = CameraMath.offset(shownPitch, shownYaw, SETTINGS.distance)
 	local lookYaw, lookPitch = GlideLogic.lookAngles(-x, -y, -z)
 	-- The pivot is inside the character's outline, so it is never behind a wall
 	local pivot = target + Vector3.new(0, SETTINGS.focusHeight, 0)
@@ -93,6 +98,7 @@ local function setActive(value: boolean)
 		yaw = if view then view.yaw else TopDownCamera.getYaw()
 		pitch = if view then view.pitch else SETTINGS.startPitch
 		cursor = if view then view.cursor else CursorModeLogic.new()
+		shownYaw, shownPitch = yaw, pitch
 	else
 		kept = { yaw = yaw, pitch = pitch, cursor = cursor }
 		cursor = CursorModeLogic.new()
