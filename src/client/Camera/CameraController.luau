@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Camera)
 local CameraShake = require(script.Parent.CameraShake)
 local GlideLogic = require(script.Parent.GlideLogic)
 local LocalVisibility = require(script.Parent.LocalVisibility)
+local ScreenPunch = require(script.Parent.ScreenPunch)
 local ViewProbe = require(script.Parent.ViewProbe)
 
 local CameraController = {}
@@ -140,7 +141,7 @@ local function update(deltaTime: number)
 	end
 	-- Set every frame because Roblox can reset these, for example on respawn
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.FieldOfView = view.fieldOfView
+	camera.FieldOfView = view.fieldOfView + ScreenPunch.fieldOfView()
 	local direction = CFrame.fromOrientation(view.pitch, view.yaw, 0)
 	camera.CFrame = CFrame.new(view.position) * direction * CameraShake.offset()
 end

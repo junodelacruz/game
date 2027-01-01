@@ -17,7 +17,7 @@ the swing and leaves the enemy open (issue #86).
 - `StaggerBar` (client): the temporary bar, until the HUD (#77).
 - `GuardPredict` (client): shows a block or parry of your own as the blade arrives, without waiting for the server.
 - `GuardInput` (client): the key and telling the server. `GuardLogic` (with tests) says when the guard may be up.
-- `GuardAnimation` (client): the clips. `GuardVfx` (client): the effects, sound and shake of a blocked or parried hit.
+- `GuardAnimation` (client): the clips. `GuardVfx` (client): the effects, sound, shake and screen warp of a blocked or parried hit and of a stun.
   `GuardSparkView` (client) draws the sparks, with their shapes over time in `GuardShape` (with tests).
 
 ### Rules
@@ -114,6 +114,22 @@ In `ReplicatedStorage.GuardRemotes`, created by the server.
 | `GuardResult` | server to all | defender (a player's or an enemy's character), attacker's root part, `"block"`, `"parry"` or `"broken"` (no attacker) | none |
 
 The meter reaches its owner as the player attribute `StaggerMeter`, and a guard break as `GuardBrokenAt` (server clock).
+
+## Shake and screen warp
+
+The camera's angle and mode do not change; these are added to the picture and end at zero (issue #195). The shake is
+`named` in `Config/CameraShake`, the warp is `Config/ScreenPunch`: a kick of the field of view that wobbles, a blur,
+less color and more contrast, never more or less brightness, so nothing flashes. `Camera/ScreenPunch` shows both,
+`ScreenPunchShape` (with tests) is the warp over time. A new one replaces the last.
+
+| Name | When, on whose screen | Feel |
+| --- | --- | --- |
+| `block` | Your guard blocks a blow | Small, short, no blur |
+| `parry` | You parry, or an enemy parries you | Stronger shake, the picture pushes in and wobbles, blur |
+| `stagger` | You are stunned or your guard breaks, or your blow stuns or breaks an enemy | The picture swells and blurs, most color gone |
+| `finisher`, `finisherPull` | Your own [finisher](finisher.md): the stab, then the pull | The heaviest |
+
+With reduced motion on the device there is no shake, field of view change, blur or contrast: only less color.
 
 ## Sparks and sounds
 

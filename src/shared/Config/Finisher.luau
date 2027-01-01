@@ -61,6 +61,5 @@ return {
 			paper = { brightness = 0.35, contrast = 0.5, tint = { 250, 243, 226 }, figure = { 16, 13, 18 } },
 			ink = { brightness = -0.45, contrast = 0.6, tint = { 226, 224, 235 }, figure = { 238, 232, 218 } },
 		},
-		slash = { color = { 176, 36, 32 }, thickness = 10, angle = -24 }, -- the red cut across the screen
 	},
 }
