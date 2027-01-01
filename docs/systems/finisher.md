@@ -67,7 +67,7 @@ Clients learn of it from the model's attributes: `EnemyFinisherUntil` (open unti
 `EnemyFinisherBy`.
 
 ## Assets
-- Animations: `assets/animation/drafts/make_finisher_v5.py`, previews with `render_finisher_v5.py`. IDs in `clips`.
+- Animations: `assets/animation/finisher`, made live in Blender with the `animation` skill. IDs in `clips`.
 - Sounds: `assets/sounds/finisher/build_finisher_sounds.py`. IDs in `sounds`.
 
 ## Known limits

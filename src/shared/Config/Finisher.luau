@@ -25,7 +25,7 @@ return {
 	defeatTime = 116 / 30, -- the enemy is dead, and still staggering
 	enemyLength = 216 / 30, -- the enemy's clip, which outlasts the attacker's
 
-	-- Made by assets/animation/drafts/make_finisher_v5.py. "" plays a placeholder: the combo's thrust for the player (with
+	-- Made by assets/animation/finisher. "" plays a placeholder: the combo's thrust for the player (with
 	-- no walking legs), the enemy's stagger for the enemy.
 	clips = {
 		player = "rbxassetid://94820640636118",

@@ -1,4 +1,5 @@
-"""Key the clips again from attacker.py and enemy.py, and say what does not reach."""
+"""Key the approved finisher and death clips again (issues #209, #194), and say what does not reach.
+Exported with export_rbxmx: Armature to frame 170 with travel=stage.advance, Enemy to 218, Death to 100."""
 import bpy, importlib
 import controls as c, stage, setup, stageview as sv, attacker, enemy, death
 

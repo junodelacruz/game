@@ -1,4 +1,4 @@
-"""Live controls for the finisher (issue #209), for a working copy of rig_working.blend open in Blender.
+"""Live controls for a working copy of rig_working.blend open in Blender.
 Run through the Blender MCP, one pose at a time; nothing here starts or saves Blender.
 
 Space of every pose value: x to the character's left, y up from the floor, z forward, in studs, where the clip starts.

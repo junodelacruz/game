@@ -329,4 +329,4 @@ With a clip in `Config/Death`, a defeated enemy staggers, drops to its knees, fa
 (`EnemyBody.die`); the player does the same from `client/Combat/DeathView`, and the server keeps the character's joints
 whole for it. Roblox switches an avatar's joints off at death anyway, so `KeepJoints` holds them on, and
 `Players.RespawnTime` is raised to cover the clip and `linger`. The clip is the ending of the finisher's, so both deaths look alike (issue #194). While `clip` is `""`,
-Roblox's normal death happens and the body falls apart. The draft is `make_finisher_v5.py <out> death`.
+Roblox's normal death happens and the body falls apart. The clip is `assets/animation/finisher/death.py`.

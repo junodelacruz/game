@@ -1,5 +1,5 @@
 """Measures every frame of a live clip: floor, sword in the own body, arms and legs in the torso, elbows, sudden turns,
-sliding feet. Worst value and frame per fault. Limits follow .claude/skills/blender-animation/scripts/style.py."""
+sliding feet. Worst value and frame per fault. Lines are measurements to judge, not verdicts."""
 import bpy, math
 from mathutils import Vector, Matrix
 import controls as c
