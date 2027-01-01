@@ -14,7 +14,7 @@ return {
 		block = { pitch = 0.5, yaw = -0.35, roll = -0.3, life = 0.22 },
 		parry = { pitch = 1.4, yaw = 1, roll = 1.2, life = 0.4 },
 		stagger = { pitch = -2, yaw = 1.4, roll = -2, life = 0.55 },
-		finisher = { pitch = 3.2, yaw = -2.2, roll = -3.2, life = 0.75 },
+		finisher = { pitch = 4.5, yaw = -3, roll = -5, life = 1.3 },
 		finisherPull = { pitch = -1.6, yaw = 1.2, roll = 1.4, life = 0.45 },
 	},
 	frequency = 13, -- swings per second

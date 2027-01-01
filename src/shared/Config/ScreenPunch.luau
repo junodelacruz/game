@@ -20,7 +20,7 @@ local punches: { [string]: Punch } = {
 	block = { attack = 0.03, life = 0.18, fov = -1.5, swings = 5, blur = 0, saturation = -0.15, contrast = 0.05 },
 	parry = { attack = 0.04, life = 0.45, fov = -7, swings = 5, blur = 10, saturation = -0.5, contrast = 0.2 },
 	stagger = { attack = 0.05, life = 0.6, fov = 8, swings = 3.5, blur = 14, saturation = -0.7, contrast = 0.15 },
-	finisher = { attack = 0.05, life = 0.8, fov = -12, swings = 4, blur = 18, saturation = -0.4, contrast = 0.2 },
+	finisher = { attack = 0.05, life = 1.2, fov = -14, swings = 3, blur = 18, saturation = -0.4, contrast = 0.2 },
 	finisherPull = { attack = 0.05, life = 0.5, fov = 6, swings = 4, blur = 8, saturation = -0.25, contrast = 0.1 },
 }
 
