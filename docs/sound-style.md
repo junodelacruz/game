@@ -67,7 +67,7 @@ sword blades. The variants are built by `assets/sounds/stun/build_stun_sounds.py
 
 ## Finisher
 The pierce has a low, heavy "oomf" under the wet cut, to make it uneasy (issue #167): body blows played at about half
-speed, mostly 80-260 Hz. It is the exception to light weight above. Draft, not approved.
+speed, mostly 80-260 Hz. It is the exception to light weight above.
 
 ## Making or changing a sound
 1. Use recordings with a CC0 license, and add them to `docs/assets.md`. Creator Store audio is often copied from other

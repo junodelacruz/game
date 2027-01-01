@@ -25,6 +25,8 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Enemy swing animation, `enemy_swing_2` (`138234817161006`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy swing animation, `enemy_swing_4` (`108133055352364`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy fast cut animation, `enemy_fast_cut` (`133032732319839`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Turn step animation, `turn_left` (`113546089253608`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Turn step animation, `turn_right` (`121012431043028`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy delayed cut animation, `enemy_delayed_cut` (`106778136999329`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy red sweep animation, `enemy_red_sweep` (`88744043349071`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy blue thrust animation, `enemy_blue_thrust` (`127943393745239`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
@@ -57,7 +59,10 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Guard break animation, `guard_break` (`122177827456041`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Animation rig (`rig_working.blend` in the `blender-animation` skill) | Official Roblox rig, imported into Blender | Downloaded from Roblox | Publicly shared by Roblox | junodelacruz | 2026-12-26 |
 | Starter sword model (`StarterSword.fbx` and its palette) | Original, made in Blender from concept art | `assets/sword/build_sword.py` | Original | junodelacruz | 2026-12-26 |
-| Draft finisher sounds `assets/sounds/finisher/*.wav`, not approved or uploaded | Layered from the CC0 recordings listed here | `assets/sounds/finisher/build_finisher_sounds.py` | Original mix of CC0 recordings | junodelacruz | 2026-12-31 |
+| Finisher animation, `finisher_execute` (`94820640636118`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Finished enemy animation, `finisher_executed` (`90726515985275`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Finisher pierce sound, `finisher_hit` (`136436253184719`) | Layered from the CC0 recordings listed here | `assets/sounds/finisher/build_finisher_sounds.py`, published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2027-01-01 |
+| Finisher pull sound, `finisher_pull` (`121613776020806`) | Layered from the CC0 recordings listed here | `assets/sounds/finisher/build_finisher_sounds.py`, published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2027-01-01 |
 | Recordings `starninjas-sword-*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: 20 Sword Sound Effects by StarNinjas | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 | junodelacruz | 2026-12-30 |
 | Recordings `swish-*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: Swishes Sound Pack | https://opengameart.org/content/swishes-sound-pack | CC0 | junodelacruz | 2026-12-30 |
 | Recordings `hit11`, `hit12`, `hit15`, `hit19` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: 37 hits/punches | https://opengameart.org/content/37-hitspunches | CC0 | junodelacruz | 2026-12-30 |

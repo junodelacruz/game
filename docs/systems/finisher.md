@@ -9,7 +9,7 @@
 A special move that ends a fight (issue #167). It is separate from the fourth hit of the combo, which is also called a
 finisher.
 
-**Status:** not playtested. The animations and sounds are drafts that await approval; placeholders play instead.
+**Status:** animations and sounds approved and published (2027-01-01).
 
 ## How it works
 - `FinisherRules` (shared, with tests): when an enemy may be finished, and from how far.
@@ -63,14 +63,12 @@ In `ReplicatedStorage.FinisherRemotes`, created by the server.
 Clients learn of it from the model's attributes: `EnemyFinisherUntil` (open until), `EnemyFinisherStartedAt` and
 `EnemyFinisherBy`.
 
-## Drafts awaiting approval
-- Animations: `assets/animation/drafts/make_finisher_v4.py`, previews with `render_finisher_v4.py`. After
-  approval, publish and set `clips.player` and `clips.enemy`. The enemy's has no sword in the preview.
-- Sounds: `assets/sounds/finisher/build_finisher_sounds.py`. After approval, upload and set `sounds.hit` and `sounds.pull`.
+## Assets
+- Animations: `assets/animation/drafts/make_finisher_v4.py`, previews with `render_finisher_v4.py`. IDs in `clips`.
+- Sounds: `assets/sounds/finisher/build_finisher_sounds.py`. IDs in `sounds`.
 
 ## Known limits
-- In the draft clip the sword handle grazes the right upper arm on the way in and out (the style check's only failure;
+- In the clip the sword handle grazes the right upper arm on the way in and out (the style check's only failure;
   accepted as slight clipping).
-- The placeholder clip has no walking legs: the character glides in until the real clip is published.
 - Touch and gamepad players cannot start one.
 - Another player sees no impact frames, by design.

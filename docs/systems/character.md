@@ -50,6 +50,11 @@ With the sword drawn (character attribute `SwordDrawn`), `SwordAnimation` plays 
 world, because loading at the first draw made the pose late by about half a second. Each client plays them on
 its own character and Roblox shows them to the others.
 
+**Turn steps:** a standing character with the sword drawn that is turned steps round (`TurnSteps`, rules and tests in
+`TurnStepLogic`, values in `swordTurn` in `Config/Animation.luau`). The left and right clips key only the hips and legs,
+over the sword idle. They are made for `authoredRate` degrees a second, where a planted foot stays put, and play
+faster or slower with the real turn. Nothing plays during an attack, guard, roll or stagger.
+
 **Movement directions:** `swordMove` is an animation graph ("Sword movement") that blends four clips: forward, back,
 left and right. A diagonal is an even mix of two. The side and back clips play only while the character faces the
 camera (`CombatFacing.isFacing()`); otherwise it faces the way it moves and runs forward. The script sends the graph

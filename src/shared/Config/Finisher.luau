@@ -23,17 +23,17 @@ return {
 	pullTime = 88 / 30, -- it comes out
 	defeatTime = 116 / 30, -- the enemy falls apart
 
-	-- The draft clips are not approved or published yet (assets/animation/drafts/make_finisher_v4.py). "" plays a
-	-- placeholder: the combo's thrust for the player (with no walking legs), the enemy's stagger for the enemy.
+	-- Made by assets/animation/drafts/make_finisher_v4.py. "" plays a placeholder: the combo's thrust for the player (with
+	-- no walking legs), the enemy's stagger for the enemy.
 	clips = {
-		player = "",
-		enemy = "",
+		player = "rbxassetid://94820640636118",
+		enemy = "rbxassetid://90726515985275",
 		priority = "Action4", -- an Enum.AnimationPriority name
 		fadeTime = 0.08,
 	},
 
-	-- Not approved yet (assets/sounds/finisher). "" plays the combo finisher's hit sound at hitTime.
-	sounds = { hit = "", pull = "", volume = 1 },
+	-- Built by assets/sounds/finisher. "" plays the combo finisher's hit sound at hitTime.
+	sounds = { hit = "rbxassetid://136436253184719", pull = "rbxassetid://121613776020806", volume = 1 },
 
 	-- On the enemy model. openUntil and startedAt are in Workspace:GetServerTimeNow() time.
 	openAttribute = "EnemyFinisherUntil",

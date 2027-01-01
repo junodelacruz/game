@@ -16,6 +16,16 @@ function CombatCameraMath.look(
 	return (yaw - deltaX * sensitivity) % 360, math.clamp(pitch + deltaY * sensitivity, minPitch, maxPitch)
 end
 
+-- The shown angle on the way to the wanted one, the short way round. It closes the same share of the difference in
+-- the same time at any frame rate.
+function CombatCameraMath.smooth(current: number, target: number, smoothTime: number, deltaTime: number): number
+	if smoothTime <= 0 then
+		return target
+	end
+	local difference = (target - current + 180) % 360 - 180
+	return current + difference * (1 - math.exp(-deltaTime / smoothTime))
+end
+
 -- How far out the camera is this frame. A wall moves it in at once, so it is never inside one; it goes back
 -- out gradually. current is nil on the first frame.
 function CombatCameraMath.follow(current: number?, allowed: number, speed: number, deltaTime: number): number
