@@ -32,7 +32,8 @@ the swing and leaves the enemy open (issue #86).
 - A blocked hit does no damage, also from the heavy thrust. An enemy's red (unblockable) attack goes through a block or
   a parry: see [varied attacks](enemy.md#varied-attacks).
 - A hit within `parryWindow` of the press is parried: no damage, and the enemy loses its swing and stands helpless for
-  `parryStagger`, also out of a heavy attack. Player hits during that do not shorten it.
+  `parryRecovery` (1.1 s), also out of a heavy attack. It is not a stun: it cannot attack or guard, and its
+  [stagger meter](#stagger-meter) fills. Player hits during that do not shorten it.
 - A press sooner than `rearmTime` after the last one cannot parry, so mashing does not work. Nor can a guard that a
   held key raised again by itself.
 - A tap keeps the guard up for `minHold`.
@@ -46,6 +47,7 @@ stunned and it empties. The rules are in `server/Combat/StaggerMeter`, which ene
 | Taking a hit | +`hitCost` (1.8) per point of damage: a slash 27, the heavy thrust 54 |
 | Blocking | +`blockCost` (1.5) per point of damage: a slash 22.5, the heavy thrust 45 |
 | Parrying | -`parryRelief` (25), and no cost |
+| An enemy parries your blow | +`parriedFill` (45) |
 | Holding the guard | nothing |
 | Left alone | -`drain` (25) per second, from `drainDelay` (1 s) after the latest blow |
 
@@ -61,10 +63,10 @@ Blocking an enemy's guard breaking attack (the heavy thrust, amber warning) brea
 meter holds and also within the immunity; see [enemy.md](enemy.md#breaking-the-players-guard).
 
 ### Parried by an enemy
-An enemy can [parry](enemy.md#its-guard) the player. Their swing under way does not land, their guard comes down and they
-are staggered for `enemyParry.stagger` (0.8 s), with a stun's rules and the `parried` clip of
-[hit reactions](hit-reactions.md). The server sets the player
-attribute `ParriedAt`. The stagger meter is not touched.
+An enemy can [parry](enemy.md#its-guard) the player. Their swing under way does not land, the combo starts over and
+they cannot attack for `enemyParry.recovery` (0.8 s). It is not a stun: moving, rolling and guarding stay open, and
+any of those cuts the `parried` clip of [hit reactions](hit-reactions.md). Their stagger meter fills by `parriedFill`
+(45); only if that fills it are they stunned. The server sets the player attribute `ParriedAt`.
 
 ### Late presses
 Guard presses use the same wait as [dodges](dodge.md#late-presses): the client sends the time of the press, the server

@@ -18,11 +18,12 @@ return {
 	minHold = 0.25, -- a tap keeps the guard up this long, so that it can still parry
 	rearmTime = 0.5, -- a press sooner than this after the last one cannot parry, so mashing the key does not work
 	halfAngle = 90, -- each side of the facing; a hit from farther round goes through
-	parryStagger = 1.2, -- a parried enemy stands helpless this long
+	-- A parried enemy cannot attack or guard this long. Not a stun: a chance to hit back, and its stagger meter fills
+	parryRecovery = 1.1,
 
-	-- A player whose blow an enemy parries is helpless this long; the attribute, on the player, is when it began, in
-	-- Workspace:GetServerTimeNow() time
-	enemyParry = { stagger = 0.8, attribute = "ParriedAt" },
+	-- A player whose blow an enemy parries cannot attack this long, but can still move, roll and guard. The attribute,
+	-- on the player, is when it began, in Workspace:GetServerTimeNow() time
+	enemyParry = { recovery = 0.8, attribute = "ParriedAt" },
 
 	-- The stagger meter (issue #175): starts empty, filled by blows taken and blocked; full, a stun. See
 	-- server/Combat/StaggerMeter. The swordsman has its own, in its type's file.
@@ -31,6 +32,7 @@ return {
 		hitCost = 1.8, -- per point of damage taken: a slash 27, so a slash, a sweep and a thrust in a row fill it
 		blockCost = 1.5, -- per point of damage blocked: a slash 22.5, the heavy thrust 45
 		parryRelief = 25, -- a parry takes this much off
+		parriedFill = 45, -- added when an enemy parries the player's blow
 		drain = 25, -- per second
 		drainDelay = 1, -- after the latest blow
 		stunTime = 0.8,

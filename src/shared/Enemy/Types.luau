@@ -104,6 +104,8 @@ export type EnemyDefinition = {
 		hitCost: number,
 		blockCost: number,
 		parryRelief: number,
+		parriedFill: number,
+		chargedFill: number,
 		drain: number,
 		drainDelay: number,
 		stunTime: number,

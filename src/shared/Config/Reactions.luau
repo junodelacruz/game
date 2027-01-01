@@ -26,7 +26,7 @@ return {
 		left = "rbxassetid://114590552063307", -- 0.3 s
 		right = "rbxassetid://77523534033912", -- 0.3 s
 		stagger = "rbxassetid://80774824910768", -- 0.6 s
-		parried = "rbxassetid://126839801886897", -- parriedLength, slowed to last the whole stagger of a parry; a parried player plays it too
+		parried = "rbxassetid://126839801886897", -- parriedLength, slowed to last the whole recovery from a parry; a parried player plays it too
 		parriedLength = 0.6, -- seconds
 		heavyDamage = 35, -- a hit of at least this stuns: the combo's finisher, a full charge and the dash swing
 		priority = "Action3",

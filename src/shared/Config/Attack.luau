@@ -62,6 +62,8 @@ return {
 		holdTime = 0.17,
 		fullTime = 1, -- from the press to a full charge
 		damage = 50, -- of a full charge; letting go sooner does a normal attack's damage (combo.hits[1])
+		-- A full charge does not stun. An enemy it reaches, unless mid-swing, cannot attack or guard this long
+		recovery = 1.1,
 		-- Placeholders until the clips of issue #122 are published: the first attack's clip, held in its wind-up, and
 		-- played on from there
 		pose = { clip = "rbxassetid://85422700110408", time = 5 / 30, fadeTime = 0.1 },

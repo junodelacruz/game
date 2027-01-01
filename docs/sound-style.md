@@ -63,7 +63,7 @@ The same idea as the visual effects (`docs/systems/attack-vfx.md`): every sound 
 A long, low impact with a very faint sparkle under it (issue #173). A thump with a whoosh, and a sparkle alone, were
 tried first and disliked. The impact is the one sound with real weight and length: slowed recordings, mostly between 90
 and 600 Hz so that laptop speakers carry it. The sparkle is single ringing tones filtered out of a metal bottle and
-sword blades. The variants are built by `assets/sounds/stun/build_stun_sounds.py`.
+sword blades. The variants are built by `assets/sounds/stun/build_stun_sounds.py`; `stun2` was chosen.
 
 ## Making or changing a sound
 1. Use recordings with a CC0 license, and add them to `docs/assets.md`. Creator Store audio is often copied from other

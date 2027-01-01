@@ -166,12 +166,6 @@ local function stun(player: Player, now: number, untilTime: number, attribute: s
 	fire(player, nil, StunConfig.outcome)
 end
 
--- An enemy has parried the player: they are stunned for duration
-function GuardService.stagger(player: Player, duration: number)
-	local now = os.clock()
-	stun(player, now, StunRules.earned(Stagger.endsAt(player), now, duration), Config.enemyParry.attribute)
-end
-
 -- A heavy blow has got through. False if it does not stun, during a stun or just after one.
 function GuardService.stunByHit(player: Player): boolean
 	local now = os.clock()
@@ -181,6 +175,20 @@ function GuardService.stunByHit(player: Player): boolean
 	end
 	stun(player, now, untilTime, StunConfig.attribute)
 	return true
+end
+
+-- An enemy has parried the player: their blow is lost, they cannot attack for a moment and their meter fills. Not a
+-- stun unless that filled it: they can still move, roll and guard.
+function GuardService.parriedByEnemy(player: Player)
+	local now = os.clock()
+	local meter, full = StaggerMeter.fill(meterOf(player), METER.parriedFill, now, isImmune(player, now), METER)
+	setMeter(player, meter)
+	Stagger.setRecovery(player, now + Config.enemyParry.recovery)
+	AttackService.stagger(player)
+	player:SetAttribute(Config.enemyParry.attribute, Workspace:GetServerTimeNow())
+	if full then
+		stun(player, now, StunRules.earned(Stagger.endsAt(player), now, METER.stunTime), StunConfig.attribute)
+	end
 end
 
 -- Every client draws the flash and plays the sound of a blow met by the guard of a character, player or enemy

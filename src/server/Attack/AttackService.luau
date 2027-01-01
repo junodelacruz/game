@@ -51,7 +51,7 @@ local function findRoot(player: Player): BasePart?
 end
 
 -- Along the way the character faces. The client owns that, as it did the aim.
-local function hit(attacker: Player, root: BasePart, damage: number, shape: HitShape.Shape)
+local function hit(attacker: Player, root: BasePart, damage: number, shape: HitShape.Shape, charged: boolean?)
 	local look = root.CFrame.LookVector
 	local forwardX, forwardZ = AimMath.horizontal(look.X, look.Z)
 	if not forwardX or not forwardZ then
@@ -62,7 +62,7 @@ local function hit(attacker: Player, root: BasePart, damage: number, shape: HitS
 		local inside = HitShape.contains(offset.X, offset.Y, offset.Z, forwardX, forwardZ, shape)
 		-- The rays come last, so only targets within reach cost any
 		if inside and LineOfSight.isClear(root.Position, target.position) then
-			DamageTargets.damage(target.model, damage, attacker)
+			DamageTargets.damage(target.model, damage, attacker, charged)
 		end
 	end
 end
@@ -73,6 +73,7 @@ local function isReady(player: Player): boolean
 		and SwordService.isReady(player)
 		and not DodgeService.isRolling(player)
 		and not Stagger.isStaggered(player)
+		and not Stagger.isRecovering(player)
 end
 
 local function started(player: Player)
@@ -88,7 +89,8 @@ local function landAfter(
 	swing: AttackState.Swing,
 	delay: number,
 	damage: number,
-	shape: HitShape.Shape?
+	shape: HitShape.Shape?,
+	charged: boolean?
 )
 	task.delay(delay, function()
 		local current = states[player]
@@ -100,7 +102,7 @@ local function landAfter(
 		local after, landed = AttackState.land(current, swing, root ~= nil and SwordService.isReady(player))
 		states[player] = after
 		if landed and root then
-			hit(player, root, damage, shape or Config)
+			hit(player, root, damage, shape or Config, charged)
 		end
 	end)
 end
@@ -149,7 +151,8 @@ local function onCharge(player: Player, charging: unknown)
 	states[player] = state
 	started(player)
 	local damage = ChargeRules.damage(held, Config.charge, Config.cooldownSlack, Config.combo.hits[1].damage)
-	landAfter(player, state.swing :: AttackState.Swing, release.hitTime, damage, release)
+	local full = damage == Config.charge.damage
+	landAfter(player, state.swing :: AttackState.Swing, release.hitTime, damage, release, full)
 end
 
 local function afterDash(now: number): AttackState.Last

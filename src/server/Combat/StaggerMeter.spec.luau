@@ -1,4 +1,5 @@
 --!strict
+local AttackConfig = require("../../shared/Config/Attack")
 local GuardConfig = require("../../shared/Config/Guard")
 local StunConfig = require("../../shared/Config/Stun")
 local Swordsman = require("../../shared/Config/Enemies/Swordsman")
@@ -9,6 +10,7 @@ local RULES: StaggerMeter.Rules = {
 	hitCost = 2,
 	blockCost = 1.5,
 	parryRelief = 25,
+	parriedFill = 45,
 	drain = 20,
 	drainDelay = 1,
 	stunTime = 0.8,
@@ -72,6 +74,15 @@ return {
 	["a parry takes some off, down to empty"] = function()
 		near(StaggerMeter.parried(taken(30), 0, RULES).value, 35)
 		near(StaggerMeter.parried(taken(5), 0, RULES).value, 0)
+	end,
+	["config: being parried or fully charged fills much more than a hit or a block, without filling it at once"] = function()
+		local player, enemy = GuardConfig.stagger, Swordsman.stagger :: StaggerMeter.Rules
+		local slash = Swordsman.attacks[1].damage
+		assert(player.parriedFill >= 1.5 * slash * math.max(player.hitCost, player.blockCost), "parried: too little")
+		assert(enemy.parriedFill >= 1.5 * 20 * math.max(enemy.hitCost, enemy.blockCost), "parried: too little")
+		local charged = enemy.chargedFill :: number
+		assert(charged > AttackConfig.charge.damage * enemy.hitCost, "a full charge adds no more than its damage")
+		assert(player.parriedFill < player.max and enemy.parriedFill < enemy.max and charged < enemy.max, "at once")
 	end,
 	["an earlier time changes nothing"] = function()
 		local state = StaggerMeter.advance(taken(10), 5, RULES)

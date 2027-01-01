@@ -18,6 +18,7 @@ local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
 local ReactionRules = require(ReplicatedStorage.Shared.Combat.ReactionRules)
 local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
+local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local GuardService = require(script.Parent.Parent.Guard.GuardService)
@@ -150,7 +151,7 @@ local function look(enemy: Enemy, root: BasePart, living: { LivingPlayer }, now:
 			rolledAgo = if instance then DodgeService.sinceRoll(instance, now) else nil,
 			attackedAgo = if attackedAt[player.id] then now - attackedAt[player.id] else nil,
 			guardedFor = if instance then GuardService.heldFor(instance, now) else nil,
-			staggered = instance ~= nil and Stagger.isStaggered(instance),
+			staggered = instance ~= nil and (Stagger.isStaggered(instance) or Stagger.isRecovering(instance)),
 		})
 	end
 
@@ -297,9 +298,9 @@ local function hideBody(enemy: Enemy)
 	end
 end
 
--- Shows how a hit from attackerRoot, which took the health from before, landed on the body. stunned is whether it
--- stunned it just now.
-local function react(enemy: Enemy, before: EnemyState.State, stunned: boolean, attackerRoot: BasePart)
+-- Shows how a hit from attackerRoot, which took the health from before, landed on the body. reel is how long a hit
+-- that stunned it, or left it recovering, holds it; nil for any other.
+local function react(enemy: Enemy, before: EnemyState.State, reel: number?, attackerRoot: BasePart)
 	local body, state = enemy.body, enemy.state
 	if not body or state.mode == "defeated" or state.health == before.health then
 		return
@@ -308,10 +309,9 @@ local function react(enemy: Enemy, before: EnemyState.State, stunned: boolean, a
 	local lookX, lookZ = AimMath.horizontal(facing.X, facing.Z)
 	local direction =
 		ReactionRules.direction(lookX or 0, lookZ or -1, offset.X, offset.Z, ReactionConfig.frontHalfAngle)
-	local reaction = ReactionRules.enemy(stunned, state.mode == "flinch" and before.mode ~= "flinch", direction)
+	local reaction = ReactionRules.enemy(reel ~= nil, state.mode == "flinch" and before.mode ~= "flinch", direction)
 	if reaction then
-		local left = math.max(0.1, (state.stunUntil or 0) - os.clock())
-		local speed = if reaction == "stagger" then ReactionConfig.staggerLength / left else 1
+		local speed = if reel then ReactionConfig.staggerLength / math.max(0.1, reel) else 1
 		EnemyBody.react(body, reaction, speed)
 	end
 end
@@ -325,7 +325,7 @@ local function showHit(hit: PendingHit)
 end
 
 -- A player's blow has reached it: its guard may stop it
-local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacker: Player)
+local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacker: Player, charged: boolean?)
 	local character = attacker.Character
 	local found = character and character:FindFirstChild("HumanoidRootPart")
 	local root = if found and found:IsA("BasePart") then found else nil
@@ -338,22 +338,30 @@ local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacke
 		covered = EnemyGuard.covers(facingX or 0, facingZ or -1, offset.X, offset.Z, rules)
 	end
 	local previous = enemy.state
+	local recovery = if charged then AttackConfig.charge.recovery else nil
 	local state, outcome, staggered =
-		EnemyState.struck(previous, amount, covered, os.clock(), enemy.definition, StunConfig.immunity)
+		EnemyState.struck(previous, amount, covered, os.clock(), enemy.definition, StunConfig.immunity, recovery)
 	-- A hit tells it who is there, unless the hit did nothing
 	if state ~= previous and root then
 		local at = root.Position
 		state = EnemyState.alert(state, attacker.UserId, { x = at.X, y = at.Y, z = at.Z }, Config.detection)
 	end
 	local stunned = staggered and not outcome -- a broken guard is shown below
-	if not outcome and state.health < previous.health and amount >= ReactionConfig.enemy.heavyDamage then
+	local heavy = not charged and amount >= ReactionConfig.enemy.heavyDamage -- a full charge does not stun
+	if not outcome and state.health < previous.health and heavy then
 		local after = EnemyState.stun(state, os.clock(), StunConfig.heavyHit, StunConfig.immunity, enemy.definition)
 		stunned = stunned or after ~= state
 		state = after
 	end
 	apply(enemy, state)
 	if root then
-		react(enemy, previous, stunned, root) -- nothing if the guard stopped it
+		local reel: number? = nil
+		if stunned then
+			reel = (enemy.state.stunUntil or 0) - os.clock()
+		elseif charged and not outcome and not enemy.state.swing then
+			reel = recovery
+		end
+		react(enemy, previous, reel, root) -- nothing if the guard stopped it
 	end
 	if stunned and enemy.body == body then
 		GuardService.show(body.model, root, StunConfig.outcome)
@@ -366,7 +374,7 @@ local function onHit(enemy: Enemy, body: EnemyBody.Body, amount: number, attacke
 			GuardService.show(body.model, root, StunConfig.outcome)
 		end
 		if outcome == "parry" then
-			GuardService.stagger(attacker, GuardConfig.enemyParry.stagger)
+			GuardService.parriedByEnemy(attacker)
 		end
 	end
 end
@@ -390,8 +398,8 @@ local function spawnBody(enemy: Enemy)
 	model:SetAttribute(DamageableConfig.healthAttribute, enemy.state.health)
 	CollectionService:AddTag(model, Config.tag)
 	showAwareness(body, enemy.state)
-	DamageTargets.register(model, function(amount, attacker)
-		onHit(enemy, body, amount, attacker)
+	DamageTargets.register(model, function(amount, attacker, charged)
+		onHit(enemy, body, amount, attacker, charged)
 	end)
 end
 
@@ -571,12 +579,24 @@ local function judgeHits(now: number)
 		if verdict == "parry" or verdict == "block" then
 			GuardService.report(hit.player, hit.attacker, verdict, hit.damage, hit.breaksGuard)
 			if verdict == "parry" and enemies[hit.enemy] then
-				apply(hit.enemy, EnemyState.parried(hit.enemy.state, now, GuardConfig.parryStagger))
+				local state, staggered = EnemyState.parried(
+					hit.enemy.state,
+					now,
+					GuardConfig.parryRecovery,
+					hit.enemy.definition,
+					StunConfig.immunity
+				)
+				apply(hit.enemy, state)
 				local body = hit.enemy.body
 				if body and hit.enemy.state.mode == "flinch" then
-					local speed = ReactionConfig.enemy.parriedLength / GuardConfig.parryStagger
-					EnemyBody.react(body, "parried", speed)
-					GuardService.show(body.model, hit.attacker, StunConfig.outcome)
+					local stagger = hit.enemy.definition.stagger
+					if staggered and stagger then
+						EnemyBody.react(body, "stagger", ReactionConfig.staggerLength / stagger.stunTime)
+						GuardService.show(body.model, hit.attacker, StunConfig.outcome)
+					else
+						local speed = ReactionConfig.enemy.parriedLength / GuardConfig.parryRecovery
+						EnemyBody.react(body, "parried", speed)
+					end
 				end
 			end
 		elseif verdict == "wait" then

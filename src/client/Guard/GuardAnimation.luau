@@ -102,7 +102,12 @@ function GuardAnimation.playBroken(elapsed: number)
 	playStagger(tracks.broken, elapsed, 1)
 end
 
--- The stagger of a blow an enemy parried, slowed to last duration
+-- The player is free to move, roll or guard while recovering from a parry, which ends the clip
+function GuardAnimation.stopParried()
+	stop(tracks.parried, Config.fadeOutTime)
+end
+
+-- The recoil of a blow an enemy parried, slowed to last duration
 function GuardAnimation.playParried(elapsed: number, duration: number)
 	stop(tracks.broken, Config.fadeInTime)
 	stop(tracks.stunned, Config.fadeInTime)

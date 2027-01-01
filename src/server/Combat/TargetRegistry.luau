@@ -3,7 +3,7 @@
 
 local TargetRegistry = {}
 
-export type Damage<A> = (amount: number, attacker: A) -> ()
+export type Damage<A> = (amount: number, attacker: A, charged: boolean?) -> ()
 export type Registry<T, A> = { [T]: Damage<A> }
 
 -- False if the target is already registered. The first owner keeps it, so two systems cannot share one by accident.
@@ -25,10 +25,10 @@ function TargetRegistry.remove<T, A>(registry: Registry<T, A>, target: T): boole
 end
 
 -- Does nothing to a target that is gone: one hit can remove another target of the same swing
-function TargetRegistry.damage<T, A>(registry: Registry<T, A>, target: T, amount: number, attacker: A)
+function TargetRegistry.damage<T, A>(registry: Registry<T, A>, target: T, amount: number, attacker: A, charged: boolean?)
 	local damage = registry[target]
 	if damage then
-		damage(amount, attacker)
+		damage(amount, attacker, charged)
 	end
 end
 

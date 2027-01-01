@@ -20,7 +20,7 @@ function StunRules.heavy(untilTime: number?, now: number, duration: number, immu
 	return now + duration
 end
 
--- A stun from a parry or a broken guard: always given, and never cuts a longer one short
+-- A stun from a full stagger meter or a broken guard: always given, and never cuts a longer one short
 function StunRules.earned(untilTime: number?, now: number, duration: number): number
 	return math.max(untilTime or 0, now + duration)
 end

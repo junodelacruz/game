@@ -96,7 +96,7 @@ in `combos`.
    `lungeTime` to `lungeSettle` before the hit, so that the body has also arrived on screens that see it late. The lunge stops `stopDistance` short of the target, at walls and at ledges.
 4. The clip goes on `strikeTime` before the hit. The hit reaches every player in the arc, from where they are then.
    The damage follows as soon as [their press can have arrived](dodge.md#late-presses), unless they [dodged in time](dodge.md#late-presses) or
-   [blocked or parried](guard.md). A parry ends the swing and staggers the enemy. A defeat or flinch during
+   [blocked or parried](guard.md). A parry ends the swing and leaves the enemy open, without stunning it. A defeat or flinch during
    that wait does not take the hit back.
 5. It recovers for `recovery`, then waits a random `pause`. In a combo, only the last swing does this; see
    [combos](#combos) and [the opening](#the-opening-after-an-attack).
@@ -166,7 +166,7 @@ Short, so that the player gets one hit, or two (issue #161):
 - Hit in its recovery, or up to `counter.window` (1.5 s) after its swing is over, it is not flinched and answers with a
   counter: the quick slash, wound up in `counter.windUp` (0.5 s of warning with the lead) with no hold, as soon as it
   can. A first player hit is free; a second one trades.
-- A parry earns the whole stagger: no counter comes out of it.
+- A parry earns its whole recovery: no counter comes out of it.
 - **`counterAttacks = false` in `Config/Enemy`** takes away the counter and the no-flinch time with it.
 
 ### Flinching
@@ -220,8 +220,8 @@ for none.** The rules are in `EnemyGuard`; only the server decides.
 - It cannot guard while it swings, for 0.4 s after its swing's recovery (the player's turn), when it owes a counter, or
   from behind: a blow from more than 70 degrees off its facing goes through.
 - A block takes no health and fills the stagger meter. Its answer comes as soon as the guard is down.
-- A parry (only the first blow, within 0.2 s of the guard going up) staggers the player for 0.8 s
-  ([guard.md](guard.md#parried-by-an-enemy)) and the counter swing follows, which lands while they reel.
+- A parry (only the first blow, within 0.2 s of the guard going up) stops the player attacking for 0.8 s
+  ([guard.md](guard.md#parried-by-an-enemy)) and the counter swing follows, which they can still roll or guard.
 - Clients show the player's guard clips on it, and the sparks and sound of a blocked or parried blow.
 
 ### Its stagger meter
@@ -230,6 +230,8 @@ From `stagger` in its type's file (issue #175), with the rules of the [player's]
 
 - Starts empty. A hit taken and a blocked hit each add 1.5 per point of damage, so the fourth hit of a combo fills it.
   Drains 20 per second from 2 s after the latest blow.
+- Its blow parried adds 45. A full charged slash adds 90 instead of its damage, does not stun and, outside a swing,
+  leaves it 1.1 s unable to attack or guard.
 - Full, it is stunned for 1.5 s and the meter empties, **also out of a swing**, which is then gone. If a blocked blow
   filled it, that blow is still stopped and it cannot guard for 5 s (`guard.breakCooldown`).
 - Within the stun immunity it stops just short of full, and the first hit afterwards stuns.

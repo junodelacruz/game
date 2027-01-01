@@ -29,10 +29,12 @@ Server checks are unchanged: see the remotes in [attack.md](attack.md#remotes) a
 | `charge` | holding the attack button, see [attack.md](attack.md#charged-slash) | no | yes | yes | no |
 | `roll` | the dodge roll | no | no | no | no |
 | `guard` | [guarding](guard.md) | yes | yes | no | no |
-| `stagger` | a [stun](hit-reactions.md#stun): a broken guard, a parried blow or a heavy hit, which first stops what is under way | no | no | no | no |
+| `stagger` | a [stun](hit-reactions.md#stun): a broken guard, a full stagger meter or a heavy hit, which first stops what is under way | no | no | no | no |
 
 The released slash is an attack like any other, with its own wind-up, strike and recovery. A guard key held since
 before the charge does not give it up; only a new press does.
+
+After an enemy parries a blow, `lockAttack` refuses attacks alone for a moment, whatever the phase.
 
 The table only says what may interrupt. The combo's timing, the roll's cooldown and conditions such as standing on
 the ground still apply.

@@ -144,6 +144,8 @@ local STAGGER = numbers({
 	"hitCost",
 	"blockCost",
 	"parryRelief",
+	"parriedFill",
+	"chargedFill",
 	"drain",
 	"drainDelay",
 	"stunTime",

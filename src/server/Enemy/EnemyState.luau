@@ -706,28 +706,53 @@ function EnemyState.damage(state: State, amount: number, now: number, settings: 
 	return make(damaged)
 end
 
--- It loses its swing, whatever the attack, and stands helpless for duration. Nothing flinches it meanwhile, which
--- would cut the stun short.
-local function helpless(state: State, now: number, duration: number): State
-	local staggered = table.clone(state)
-	staggered.mode = "flinch"
-	staggered.swing = nil
-	staggered.openUntil, staggered.punished = nil, nil
-	staggered.returningSince, staggered.wary = nil, nil
-	-- Left open: no guard until the stun is over
-	staggered.stunUntil = StunRules.earned(state.stunUntil, now, duration)
-	staggered.guardFrom = staggered.stunUntil
-	staggered.flinchUntil = staggered.stunUntil
-	staggered.flinchImmuneUntil = math.max(staggered.stunUntil :: number, state.flinchImmuneUntil or 0)
-	return make(staggered)
+-- It loses its swing, whatever the attack, and cannot attack or guard for duration. Nothing flinches it meanwhile,
+-- which would cut that short. Not a stun by itself: see helpless.
+local function recover(state: State, now: number, duration: number): State
+	local recovering = table.clone(state)
+	recovering.mode = "flinch"
+	recovering.swing = nil
+	recovering.openUntil, recovering.punished = nil, nil
+	recovering.returningSince, recovering.wary = nil, nil
+	local untilTime = math.max(now + duration, state.flinchUntil or 0)
+	-- Left open: no guard until it is over
+	recovering.flinchUntil, recovering.guardFrom = untilTime, untilTime
+	recovering.flinchImmuneUntil = math.max(untilTime, state.flinchImmuneUntil or 0)
+	return make(recovering)
 end
 
--- Its blow was parried
-function EnemyState.parried(state: State, now: number, duration: number): State
+-- The same as a stun: it neither moves nor turns
+local function helpless(state: State, now: number, duration: number): State
+	local untilTime = StunRules.earned(state.stunUntil, now, duration)
+	local stunned = table.clone(recover(state, now, untilTime - now))
+	stunned.stunUntil, stunned.flinchUntil, stunned.guardFrom = untilTime, untilTime, untilTime
+	return make(stunned)
+end
+
+-- Its blow was parried: it recovers for duration, and its stagger meter fills. Returns whether that stunned it.
+function EnemyState.parried(
+	state: State,
+	now: number,
+	duration: number,
+	settings: Settings?,
+	immunity: number?
+): (State, boolean)
 	if state.mode == "defeated" or state.mode == "return" then
-		return state
+		return state, false
 	end
-	return helpless(state, now, duration)
+	local after = recover(state, now, duration)
+	local meter, rules = state.stagger, settings and settings.stagger
+	if not meter or not rules then
+		return after, false
+	end
+	local immune = StunRules.isImmune(state.stunUntil, now, immunity or 0)
+	local filled, full = StaggerMeter.fill(meter, rules.parriedFill, now, immune, rules)
+	local metered = table.clone(after)
+	metered.stagger = filled
+	if full then
+		return helpless(make(metered), now, rules.stunTime), true
+	end
+	return make(metered), false
 end
 
 -- A heavy blow has reached it: it stands stunned for duration. Not during a swing the blow did not stop, whose wind-up
@@ -742,8 +767,11 @@ function EnemyState.stun(state: State, now: number, duration: number, immunity: 
 	end
 	local stunned = table.clone(state)
 	stunned.mode = "flinch"
-	stunned.stunUntil, stunned.flinchUntil, stunned.guardFrom = untilTime, untilTime, untilTime
-	stunned.flinchImmuneUntil = math.max(untilTime, state.flinchImmuneUntil or 0)
+	stunned.stunUntil = untilTime
+	-- A recovery under way that ends later still holds
+	stunned.flinchUntil = math.max(untilTime, state.flinchUntil or 0)
+	stunned.guardFrom = stunned.flinchUntil
+	stunned.flinchImmuneUntil = math.max(stunned.flinchUntil :: number, state.flinchImmuneUntil or 0)
 	stunned.returningSince, stunned.wary = nil, nil
 	if settings.guard and state.guard then
 		stunned.guard = EnemyGuard.lower(state.guard, now, settings.guard)
@@ -798,33 +826,40 @@ function EnemyState.threatened(
 end
 
 -- A blow of amount got through. It hurts, and fills the stagger meter: full, it is stunned, also out of a swing.
+-- charged is the recovery a full charged slash leaves, nil for any other blow. Returns whether the meter stunned it.
 local function takeHit(
 	state: State,
 	amount: number,
 	now: number,
 	settings: Settings,
-	immunity: number
+	immunity: number,
+	charged: number?
 ): (State, boolean)
 	local hurt = EnemyState.damage(state, amount, now, settings)
-	local meter, rules = state.stagger, settings.stagger
-	if hurt == state or hurt.mode == "defeated" or not meter or not rules then
+	if hurt == state or hurt.mode == "defeated" then
 		return hurt, false
 	end
-	local immune = StunRules.isImmune(state.stunUntil, now, immunity)
-	local filled, full = StaggerMeter.hit(meter, amount, now, immune, rules)
 	local after = table.clone(hurt)
-	after.stagger = filled
-	if not full then
-		return make(after), false
+	local meter, rules = state.stagger, settings.stagger
+	local full = false
+	if meter and rules then
+		local fill = if charged and rules.chargedFill then rules.chargedFill else amount * rules.hitCost
+		local immune = StunRules.isImmune(state.stunUntil, now, immunity)
+		after.stagger, full = StaggerMeter.fill(meter, fill, now, immune, rules)
 	end
-	if settings.guard and after.guard then
+	-- A swing the blow did not stop goes on, its wind-up readable, unless the meter is full
+	local recovers = charged ~= nil and after.swing == nil
+	if (full or recovers) and settings.guard and after.guard then
 		after.guard = EnemyGuard.lower(after.guard, now, settings.guard)
 	end
-	return helpless(make(after), now, rules.stunTime), true
+	if full and rules then
+		return helpless(make(after), now, rules.stunTime), true
+	end
+	return if recovers then recover(make(after), now, charged :: number) else make(after), false
 end
 
 -- A blow of amount reaches it. covered is whether it comes from in front, immunity how long after a stun the meter
--- cannot stun again. Returns what its guard did, nil if the blow went through, and whether the meter filled and stunned
+-- cannot stun again, charged the recovery a full charged slash leaves. Returns what its guard did, nil if the blow went through, and whether the meter filled and stunned
 -- it. After a block or a parry it answers as soon as its guard is down; a broken guard leaves it open.
 function EnemyState.struck(
 	state: State,
@@ -832,7 +867,8 @@ function EnemyState.struck(
 	covered: boolean,
 	now: number,
 	settings: Settings,
-	immunity: number
+	immunity: number,
+	charged: number?
 ): (State, EnemyGuard.Outcome?, boolean)
 	local rules, guard = settings.guard, state.guard
 	local met: EnemyGuard.State? = nil
@@ -841,7 +877,7 @@ function EnemyState.struck(
 		met, outcome = EnemyGuard.meet(guard, now, rules)
 	end
 	if not rules or not met or not outcome then
-		local hurt, staggered = takeHit(state, amount, now, settings, immunity)
+		local hurt, staggered = takeHit(state, amount, now, settings, immunity, charged)
 		return hurt, nil, staggered
 	end
 	local after = table.clone(state)

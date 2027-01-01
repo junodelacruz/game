@@ -126,6 +126,8 @@ local STAGGER = {
 	hitCost = 1,
 	blockCost = 1.5,
 	parryRelief = 0,
+	parriedFill = 45,
+	chargedFill = 90,
 	drain = 20,
 	drainDelay = 2,
 	stunTime = 1.5,
@@ -530,7 +532,7 @@ return {
 		expectChange(state, returning(), 1, nil)
 		expectChange(state, EnemyState.damage(state, 100, 1, SETTINGS), 1, nil)
 	end,
-	["parry: it loses its swing, also a locked one, and is helpless for the stagger"] = function()
+	["parry: it loses its swing, also a locked one, and cannot attack for the recovery"] = function()
 		local players = { ahead(1, 4) }
 		local state = EnemyState.update(EnemyState.new(SETTINGS), look(0, players), SETTINGS, HOME)
 		state = EnemyState.update(state, look(0.1, players), SETTINGS, HOME)
@@ -542,12 +544,12 @@ return {
 		expectMode(EnemyState.update(parried, look(2, players), SETTINGS, HOME), "flinch")
 		expectMode(EnemyState.update(parried, look(2.06, players), SETTINGS, HOME), "chase")
 	end,
-	["parry: a hit during the stagger hurts but does not cut it short"] = function()
+	["parry: a hit during the recovery hurts but does not cut it short"] = function()
 		local players = { ahead(1, 4) }
 		local state = EnemyState.update(EnemyState.new(SETTINGS), look(0, players), SETTINGS, HOME)
 		local parried = EnemyState.parried(state, 1, 1.2)
 		local damaged = EnemyState.damage(parried, 10, 1.5, SETTINGS)
-		assert(damaged.health == 90 and damaged.flinchUntil == 2.2, "the stagger changed")
+		assert(damaged.health == 90 and damaged.flinchUntil == 2.2, "the recovery changed")
 	end,
 	["parry: a defeated enemy stays defeated"] = function()
 		local state = EnemyState.defeat(EnemyState.new(SETTINGS), 1)
@@ -669,7 +671,7 @@ return {
 		local late = EnemyState.damage(over, 10, 12.7, settings)
 		assert(late.mode == "flinch" and not late.punished, "the window is over")
 	end,
-	["counter: a parry earns its whole stagger"] = function()
+	["counter: a parry earns its whole recovery"] = function()
 		local settings = countering()
 		local state = EnemyState.damage(landedSwing(settings), 10, 10.9, settings)
 		state = EnemyState.parried(state, 10.95, 1.2)
@@ -772,7 +774,8 @@ return {
 	end,
 	["stagger: within immunity of a stun it waits just short of full"] = function()
 		local settings = fighter()
-		local filling: any = table.clone(EnemyState.parried(chasing(), 1, 1.2))
+		local filling: any =
+			table.clone(EnemyState.stun(near5(EnemyState.new(settings), 0, settings), 1, 1.2, 2, settings))
 		filling.stagger = { value = 90, at = 3, restAt = 9 }
 		local state = table.freeze(filling)
 		local after, _, staggered = EnemyState.struck(state, 20, false, 3, settings, 2)
@@ -787,11 +790,37 @@ return {
 		local dead = EnemyState.defeat(chasing(), 1)
 		assert(EnemyState.stun(dead, 2, 0.8, 2, SETTINGS) == dead, "stunned when defeated")
 	end,
-	["stun: a parry and a broken guard stun, also within immunity"] = function()
-		local state = EnemyState.stun(chasing(), 1, 0.8, 2, SETTINGS)
-		local parried = EnemyState.parried(state, 2, 1.2)
-		assert(parried.stunUntil == 3.2, "expected a new stun")
-		assert(EnemyState.action(parried, look(2.5, {}), SETTINGS) == "stunned", "not stunned")
+	["parry: no stun, it faces its target and its meter fills"] = function()
+		local settings = fighter()
+		local parried, staggered = EnemyState.parried(near5(EnemyState.new(settings), 0, settings), 1, 1.1, settings, 2)
+		assert(not staggered and parried.stunUntil == nil, "stunned at once")
+		assert(EnemyState.action(parried, look(1.5, {}), settings) == "face", "expected it to stand facing")
+		assert((parried.stagger :: any).value == 45, "no meter")
+		local again = EnemyState.parried(parried, 1.5, 1.1, settings, 2)
+		local third, now_ = EnemyState.parried(again, 2, 1.1, settings, 2)
+		assert(now_ and third.stunUntil == 2 + STAGGER.stunTime, "a full meter did not stun")
+	end,
+	["charge: no stun, a recovery and a bigger fill, then a hit fills the meter"] = function()
+		local settings = fighter()
+		local after, _, staggered =
+			EnemyState.struck(near5(EnemyState.new(settings), 0, settings), 50, false, 1, settings, 2, 1.1)
+		assert(not staggered and after.stunUntil == nil and after.flinchUntil == 2.1, "unexpected")
+		assert((after.stagger :: any).value == 90, "no bigger fill")
+		local next_, _, full = EnemyState.struck(after, 20, false, 1.6, settings, 2)
+		assert(full and next_.stunUntil == 1.6 + STAGGER.stunTime, "no stun")
+	end,
+	["charge: a swing the blow did not stop goes on"] = function()
+		local settings = fighter()
+		local state = swinging()
+		local after = EnemyState.struck(state, 50, false, 10.5, settings, 2, 1.1)
+		assert(after.swing == state.swing and after.mode == "swing", "the swing was lost")
+	end,
+	["stun: a heavy hit in a recovery does not shorten it"] = function()
+		local parried = EnemyState.parried(chasing(), 1, 1.1)
+		local stunned = EnemyState.stun(parried, 1.05, 0.8, 2, SETTINGS)
+		assert(stunned.stunUntil == 1.85 and stunned.flinchUntil == 2.1, "cut short")
+	end,
+	["stun: a broken guard stuns"] = function()
 		local settings = fighter()
 		local broken = guarding(settings, 0.3)
 		for index = 1, 3 do

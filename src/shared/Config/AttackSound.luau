@@ -42,9 +42,9 @@ return {
 	},
 
 	-- A player or an enemy is stunned: a low thump and a whoosh, one variant at random. Built by
-	-- assets/sounds/stun/build_stun_sounds.py; silent until one is approved and uploaded
+	-- assets/sounds/stun/build_stun_sounds.py (stun2)
 	stuns = {
-		assets = { "" },
+		assets = { "rbxassetid://108673045365815" },
 		volume = 1,
 	},
 

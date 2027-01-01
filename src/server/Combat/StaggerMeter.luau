@@ -1,7 +1,7 @@
 --!strict
--- The stagger meter (issue #175), for players and enemies. It starts empty, fills from blows taken and blows blocked,
--- and drains once it has been left alone. Full, it empties and its owner is stunned. Plain values only, with the time
--- passed in. A state is never edited.
+-- The stagger meter (issue #175), for players and enemies. It starts empty, fills from blows taken, blows blocked and
+-- blows of one's own that are parried, and drains once it has been left alone. Full, it empties and its owner is
+-- stunned. Plain values only, with the time passed in. A state is never edited.
 --
 -- While the owner is immune (stunned, or just after a stun, see StunRules) it stops just short of full, so that the
 -- stun is not lost, only put off to the first blow afterwards, and stuns do not chain.
@@ -13,6 +13,8 @@ export type Rules = {
 	hitCost: number, -- per point of damage taken
 	blockCost: number, -- per point of damage blocked
 	parryRelief: number, -- a parry takes this much off
+	parriedFill: number, -- added when one's own blow is parried
+	chargedFill: number?, -- added by a full charged hit, in place of its damage times hitCost
 	drain: number, -- per second
 	drainDelay: number, -- after the latest blow
 	stunTime: number, -- seconds helpless once it is full
@@ -40,7 +42,8 @@ function StaggerMeter.advance(state: State, now: number, rules: Rules): State
 	return table.freeze(after)
 end
 
-local function fill(state: State, amount: number, now: number, immune: boolean, rules: Rules): (State, boolean)
+-- Adds amount. True if that filled it.
+function StaggerMeter.fill(state: State, amount: number, now: number, immune: boolean, rules: Rules): (State, boolean)
 	local current = StaggerMeter.advance(state, now, rules)
 	local value = current.value + amount
 	local full = value >= rules.max - 1e-9
@@ -54,7 +57,7 @@ end
 
 -- A blow of damage got through. True if that filled it.
 function StaggerMeter.hit(state: State, damage: number, now: number, immune: boolean, rules: Rules): (State, boolean)
-	return fill(state, damage * rules.hitCost, now, immune, rules)
+	return StaggerMeter.fill(state, damage * rules.hitCost, now, immune, rules)
 end
 
 -- The guard is broken whatever the meter holds, which empties it
@@ -72,7 +75,7 @@ function StaggerMeter.blocked(
 	immune: boolean,
 	rules: Rules
 ): (State, boolean)
-	local after, full = fill(state, damage * rules.blockCost, now, immune, rules)
+	local after, full = StaggerMeter.fill(state, damage * rules.blockCost, now, immune, rules)
 	if full then
 		return StaggerMeter.broken(after, after.at, rules), true
 	end

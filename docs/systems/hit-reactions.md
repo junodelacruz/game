@@ -14,8 +14,9 @@ The clips and limits are in `Config/Reactions`; which one plays is in `ReactionR
 | Player | A heavy blow stuns them (25 or more) | `stagger`, slowed to the stun | Left alone |
 | Enemy | It flinches from a hit under `heavyDamage` (35) | `front`, `left` or `right` | Keyed; it stands |
 | Enemy | A heavy blow stuns it (35 or more) | `stagger`, slowed to the stun | Left alone |
-| Enemy | Its blow is parried | `parried`, slowed to `parryStagger` | Keyed; it stands |
-| Player | An enemy parries their blow | `parried`, slowed to `enemyParry.stagger` | Keyed; they stand |
+| Enemy | Its blow is parried | `parried`, slowed to `parryRecovery` | Keyed; it stands |
+| Enemy | A full charge reaches it | `stagger`, slowed to `charge.recovery`; no stun | Left alone |
+| Player | An enemy parries their blow | `parried`, slowed to `enemyParry.recovery` | Keyed until they move, roll or guard |
 
 - **Side:** where the attacker is from the one hit. Within `frontHalfAngle` of the facing is the front; anything else,
   also from behind, is the nearer side.
@@ -31,10 +32,14 @@ Every stagger is a stun (issue #173): the stunned one cannot roll, attack, guard
 | Cause | Player | Enemy (Swordsman) | Stuns again within the immunity |
 | --- | --- | --- | --- |
 | Heavy hit | 0.8 s | 0.8 s | No |
-| Parried | 0.8 s (`Config/Guard` `enemyParry.stagger`) | 1.2 s (`parryStagger`) | Yes |
 | Full [stagger meter](guard.md#stagger-meter) | 0.8 s (`stagger.stunTime`) | 1.5 s (the type's `stagger.stunTime`) | No: it waits just short of full |
 | Guard breaking attack, blocked | 0.8 s | not used | Yes |
 
+- A **parry** and a **full charge** do not stun. The parried one, or the enemy a full charge reaches outside a swing,
+  recovers instead: no attacking (an enemy: nor guarding) for `enemyParry.recovery`, `parryRecovery` or
+  `charge.recovery`, and its stagger meter fills more (`parriedFill`, `chargedFill`). Only a full meter then stuns.
+- Heavy hits that stun at once: the enemy's heavy thrust (30) and red sweep (25) on a player; the player's combo
+  finisher (35) and dash swing (35) on an enemy.
 - `Config/Stun` has the heavy hit's length and the immunity, 2 s after any stun ends. A heavy hit in that time only
   flinches. The rules are `server/Combat/StunRules`, with tests.
 - An enemy is not stunned by a heavy hit during a swing that the hit did not stop. A full stagger meter does stun it,
