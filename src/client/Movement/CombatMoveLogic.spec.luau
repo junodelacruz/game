@@ -33,6 +33,11 @@ return {
 		assertScale(1, 1, 0.925)
 		assertScale(-1, -1, 0.775)
 	end,
+	["forward counts with or without left or right, nothing else does"] = function()
+		assert(CombatMoveLogic.isForward(1), "W, also with A or D")
+		assert(not CombatMoveLogic.isForward(0), "strafing or standing")
+		assert(not CombatMoveLogic.isForward(-1), "backwards")
+	end,
 	["no input does not move"] = function()
 		assertDirection(0, 0, 45, 0, 0)
 	end,

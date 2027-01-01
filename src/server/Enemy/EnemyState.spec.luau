@@ -1,4 +1,6 @@
 --!strict
+local EnemyDodge = require("./EnemyDodge")
+local EnemyGuard = require("./EnemyGuard")
 local EnemyState = require("./EnemyState")
 local EnemySwing = require("./EnemySwing")
 
@@ -165,6 +167,28 @@ local function guarding(settings: any, roll: number): EnemyState.State
 	return EnemyState.threatened(state, 1, 0, -5, 0, -1, 5, settings, function()
 		return roll
 	end)
+end
+
+-- The Swordsman's own defence, chasing player 1, who swings from 5 studs ahead
+local SWORDSMAN = require("../../shared/Config/Enemies/Swordsman")
+
+local function defender(): (any, EnemyState.State)
+	local settings = fighter()
+	settings.guard, settings.dodge = SWORDSMAN.guard, SWORDSMAN.dodge
+	return settings, near5(EnemyState.new(settings), 0, settings)
+end
+
+local function swungAt(state: EnemyState.State, now: number, settings: any, roll: number): EnemyState.State
+	return EnemyState.threatened(state, 1, 0, -5, 0, -1, now, settings, function()
+		return roll
+	end)
+end
+
+local function defence(state: EnemyState.State, now: number, settings: any): string
+	if state.dodge and EnemyDodge.isBusy(state.dodge, now, settings.dodge) then
+		return "dodge"
+	end
+	return if state.guard and EnemyGuard.isBusy(state.guard, now) then "guard" else "none"
 end
 
 local function expectMode(state: EnemyState.State, mode: string)
@@ -736,6 +760,56 @@ return {
 		local during = near5(state, 1.7, settings)
 		assert(during.mode == "flinch" and during.swing == nil, "it swung while stunned")
 		expectMode(near5(during, 1.81, settings), "chase")
+	end,
+	["defence: half of all swings are rolled from, the other half blocked or parried"] = function()
+		local settings, state = defender()
+		local count: { [string]: number } = {}
+		for index = 0, 99 do
+			local after = swungAt(state, 5, settings, (index + 0.5) / 100)
+			local what = defence(after, 5, settings)
+			if what == "guard" and (after.guard :: any).parry then
+				what = "parry"
+			end
+			count[what] = (count[what] or 0) + 1
+		end
+		assert(count.dodge == 50 and count.guard == 38 and count.parry == 12, "wrong split")
+	end,
+	["defence: every swing of a fast combo meets a roll or a guard, whatever the one before did"] = function()
+		for _, first in { 0.1, 0.9 } do
+			for _, second in { 0.1, 0.9 } do
+				local settings, state = defender()
+				for index, roll in { first, second, first, second, second, first } do
+					local now = 5 + (index - 1) * 16 / 30
+					state = swungAt(state, now, settings, roll)
+					assert(defence(state, now, settings) ~= "none", `swing {index} of {first}, {second}`)
+				end
+			end
+		end
+	end,
+	["defence: it can roll out from behind its guard, and guard again soon after"] = function()
+		local settings, state = defender()
+		local guarded = swungAt(state, 5, settings, 0.9)
+		local rolled = swungAt(guarded, 5.5, settings, 0.1)
+		assert(defence(rolled, 5.65, settings) == "dodge", "no roll")
+		assert(not EnemyGuard.isBusy(rolled.guard :: any, 5.65), "guard still up")
+		assert(defence(swungAt(rolled, 6.2, settings, 0.9), 6.2, settings) == "guard", "no guard")
+	end,
+	["defence: a swing it cannot roll from is blocked"] = function()
+		local settings, state = defender()
+		local cooling = table.clone(state)
+		cooling.dodge = table.freeze({ readyAt = 100, side = 1, back = false })
+		local after = swungAt(table.freeze(cooling), 5, settings, 0.1)
+		assert(defence(after, 5, settings) == "guard" and not (after.guard :: any).parry, "expected a block")
+	end,
+	["defence: none with its guard broken, also after the stun"] = function()
+		local settings, state = defender()
+		local broken = table.clone(state)
+		broken.guard = EnemyGuard.broken(state.guard :: any, 5, settings.guard)
+		local frozen = table.freeze(broken)
+		for _, roll in { 0.1, 0.9 } do
+			assert(swungAt(frozen, 8, settings, roll) == frozen, "defended with a broken guard")
+			assert(defence(swungAt(frozen, 11, settings, roll), 11, settings) ~= "none", "never recovered")
+		end
 	end,
 	["stun: its guard cannot go up or meet a blow"] = function()
 		local settings = fighter()

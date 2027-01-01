@@ -2,6 +2,8 @@
 Run: python contact_sheet.py <folder>/run_v6.blend"""
 import json, os, sys
 from PIL import Image, ImageDraw, ImageFont
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
+import gate
 V = os.path.splitext(os.path.basename(sys.argv[1]))[0]
 R = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "renders"); F = os.path.join(R, "frames_" + V)
 M = json.load(open(os.path.join(F, "meta.json"))); N, STEP, C = M["frames"], M["step"], M["contact"]
@@ -25,6 +27,7 @@ for i, (f, txt) in enumerate(KEYS):
     for r, v in enumerate(VIEWS): sheet.paste(im(v, f).resize((S, S)), (i*S, T+r*S))
     d.line([(i*S, 0), (i*S, T+3*S)], fill=(28, 30, 34), width=3)
 sheet.save(os.path.join(R, V + "_contact_sheet.png"))
+gate.require(os.path.abspath(sys.argv[1]))              # the sheet above is for finding faults; a GIF is for showing
 g = []
 for f in range(0, N, STEP):
     c = Image.new("RGB", (1200, 400))

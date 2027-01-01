@@ -853,7 +853,7 @@ function EnemyState.stun(state: State, now: number, duration: number, immunity: 
 end
 
 -- It decides to roll away from a swing. Only as it chases, so not while it swings, reels or is stunned, and neither in
--- the player's turn nor behind a raised guard. nil if it does not.
+-- the player's turn nor with its guard broken. A raised guard comes down for it. nil if it does not.
 local function dodged(
 	state: State,
 	dx: number,
@@ -862,6 +862,7 @@ local function dodged(
 	facingZ: number,
 	now: number,
 	settings: Settings,
+	roll: number,
 	random: EnemySwing.Random
 ): State?
 	local rules, dodge = settings.dodge, state.dodge
@@ -870,25 +871,29 @@ local function dodged(
 		or not dodge
 		or state.mode ~= "chase"
 		or (state.guardFrom and now < state.guardFrom)
-		or (state.guard and EnemyGuard.isBusy(state.guard, now))
+		or (state.guard and EnemyGuard.isBroken(state.guard, now))
 		or math.sqrt(dx * dx + dz * dz) > rules.range
 		or not EnemyGuard.covers(facingX, facingZ, dx, dz, rules :: any)
 	then
 		return nil
 	end
-	local rolling = EnemyDodge.react(dodge, now, rules, random)
+	local rolling = EnemyDodge.react(dodge, now, rules, roll, random)
 	if rolling == dodge then
 		return nil
 	end
 	local after = table.clone(state)
 	after.dodge = rolling
+	if settings.guard and after.guard then
+		after.guard = EnemyGuard.lower(after.guard, now, settings.guard)
+	end
 	if after.footwork then
 		after.footwork = Footwork.commit(after.footwork) -- it comes back in, so that the fight goes on
 	end
 	return make(after)
 end
 
--- Its target, id, swings at it from dx, dz away: perhaps it rolls away or raises its guard. Not while it swings, not
+-- Its target, id, swings at it from dx, dz away: it rolls away or raises its guard, decided by one draw, and guards if
+-- it cannot roll. Not while it swings, not
 -- during the player's turn after its own attack, and not once it has been hit and owes a counter.
 function EnemyState.threatened(
 	state: State,
@@ -907,7 +912,8 @@ function EnemyState.threatened(
 	if state.dodge and settings.dodge and EnemyDodge.isBusy(state.dodge, now, settings.dodge) then
 		return state
 	end
-	local away = dodged(state, dx, dz, facingX, facingZ, now, settings, random)
+	local roll = random()
+	local away = dodged(state, dx, dz, facingX, facingZ, now, settings, roll, random)
 	if away then
 		return away
 	end
@@ -931,11 +937,20 @@ function EnemyState.threatened(
 	then
 		return state
 	end
+	-- The part of the draw the dodge did not take. A swing it wanted to roll from but cannot, it blocks.
+	local chance = if settings.dodge then settings.dodge.chance else 0
+	local guardRoll = if roll < chance then rules.parryChance else roll - chance
+	local function draw(): number
+		return guardRoll
+	end
 	local raised = if guard.stance
 			and EnemyGuard.isBusy(guard, now)
 			and settings.footwork
 		then EnemyGuard.readyParry(guard, now, settings.footwork.stareParryChance, rules, random)
-		else EnemyGuard.react(guard, now, freeAt, rules, random)
+		else EnemyGuard.react(guard, now, freeAt, rules, draw)
+	if guardRoll < rules.parryChance + rules.blockChance then
+		raised = EnemyGuard.keepUp(raised, now, rules)
+	end
 	if raised == guard then
 		return state
 	end

@@ -4,10 +4,11 @@ Run: blender --background --factory-startup run_v6.blend --python render.py [-- 
 Name one view to render only that, so the three can run side by side. No name = all."""
 import bpy, json, os, sys
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); sys.dont_write_bytecode = True
-import render_common as rc
+import gate, render_common as rc
 sc = bpy.context.scene
 V = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
 R = os.path.join(os.path.dirname(bpy.data.filepath), "renders", f"frames_{V}"); os.makedirs(R, exist_ok=True)
+gate.mark(R, bpy.data.filepath)
 front, game = rc.setup(); rc.solid_skin()
 held = bool(sc.get("sword"))
 side = rc.side_camera(right=held)

@@ -6,6 +6,7 @@ Add to this file when the user gives feedback that should apply to later animati
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly, as `SHOULDER_OUT` does.
 - **Slight clipping between the character's own body parts is fine** (limbs, torso, head). Fix it only when it is easy to see in the game view at in-game speed, or a part passes well into or through another. Do not change an approved pose to remove slight clipping.
+- **Flipping arms, poses that are not reached, gaps and sword clipping are always failures** (2026-12-31: "some amount of body clipping is allowed. but the flipping arms and whatnot shouldnt be"). Body clipping only blocks a preview when heavy, or while the arm is still turning.
 - **The sword and other objects should not clip** into the body or the floor. The sheathed sword while running is an accepted exception (issue #58).
 - **No sideways hip shift or tilt.** Disliked in the idle; kept at 0 in the run.
 - **Almost no head bob or nod.** 22° of nod was too much; about 4° in total was approved. A small turn with the chest is fine.
@@ -59,10 +60,28 @@ One row after each approval, to see whether rounds are going down.
 | Upper body sways when the chest twists | Twist first, then lean: `rot(lean) @ rot(yaw=twist)` |
 | Arms cut into the torso | Tilt the arm outward first, then swing: `rot(swing) @ rot(roll=out)`, plus a small `SHOULDER_OUT` |
 | Leg overstretches or the knee locks | Legs ease off at 95% of full length in the air. If the script still stops, raise `HIP_DROP` or shorten the reach |
+| An arm flips between key poses (reaching for the hand's position on every frame) | Solve each key pose once, then turn every joint the shortest way between them; overshoot past the ends if wanted |
+| Two hands cannot go overhead: the arms are short, and cut into the head or each other | Make a big overhead one-handed, the free arm countering, or ask |
 | Hold and snap | `SNAP` for arms and chest, `SWING` rows for the legs |
 
+## Mistakes not to repeat
+Add a row when the user rejects something a check could have caught, or when you find you reported it wrongly.
+
+| Mistake (#115 drafts, 2026-12-31) | Now |
+| --- | --- |
+| GIFs were shown while the style checks failed in all four clips | `contact_sheet.py` and `compare_sheet.py` refuse a GIF of a file that did not pass (`gate.py`) |
+| Attack 4 was reported as passing. Its log had 10 failures, but only its first 20 lines were read, and they were all notes | Never cut a check log short: print every `FAIL` and `STYLE` line, and quote the `STYLE` line of each clip when reporting |
+| Attack 2's and 3's left arms flipped. The 90° `spin` limit missed a flip spread over frames, or just under it | `arm whip` and `arm wander`; `arm in body` already caught the arm going through the chest |
+| Attack 4 was described as an overhead and never reached one: the arm solver fell short (`fist misses by` notes) and nothing compared the result with the intention | Declare the pose, `sc["intent"] = "13:overhead;24:sword seen"`, and the build measures it |
+| The finisher's sword was hidden behind the body at the landing, seen from the combat camera | Declare `sword seen` on the frames where the blade must read |
+| The left elbow bent the wrong way; the arm solver chose it when the elbow's direction lay along the arm. Every check passed | `elbow wrong way`; look at the front and side as well as the combat camera before showing anything |
+| "The overhand doesnt go straight down": it ended out to the side | Declare `"13-20:cut down"` on an overhead cut |
+| Big new poses and slower timing were rejected: "they look off, unnatural and unrealistic... the originals are better off kept" | Change an approved clip by layering on it: arm rotations, footing and timing stay, and weight comes from the hips, chest turn and crouch |
+| The dash's "sharp side isn't front facing throughout the swing": the script aimed the edge only while the blade turned fast, so wind-ups and turnarounds drifted up to 31° | Declare `"1-20:edge leads"` over the whole swing and fix by rolling the sword about its own blade (`sc["sword_turn"]`), which leaves the path alone. The sharp side is the convex one (mesh -X, the same in Studio) |
+| A key pose change the camera cannot see: it looks along the character's facing, so leaning forward or back barely shows | Make differences in height, width, torso turn and where the sword is on screen |
+
 ## What the build fails on
-`scripts/style.py` turns the rules above into limits. The "approved" column is the worst value of idle v3, run v9 (since replaced by v7, which also passes), sword idle v9 and sword run v10.
+`scripts/style.py` turns the rules above into limits. The arm limits were set on 2026-12-31 from the approved combo, dash, charge, release and sword attack; the clipping tolerance was set from every approved clip, and the combo and dodge roll now only warn where they overlap. A `WARN` blocks nothing: look at the frame, and say so when reporting. The "approved" column is the worst value of idle v3, run v9 (since replaced by v7, which also passes), sword idle v9 and sword run v10.
 
 | Check | Fails above | Approved |
 | --- | --- | --- |
@@ -71,12 +90,18 @@ One row after each approval, to see whether rounds are going down.
 | Hips: change in side tilt | 0.5° | 0 |
 | Head: change in nod | 8° | 5.9° |
 | Head: change in height above the hips | 0.40 studs | 0.33 |
+| Upper arm or forearm turned in one frame | 72° | 70 (the combo) |
+| Upper arm's path beyond the straight way, over 6 frames | 105° | 101 (combo attack 3's left arm) |
+| Forearm folded outward or back (0° forward, 90° out, 180° back) | 100° | 57° (combo); an unused dash spin draft reaches 135°. The sword arm of a draw or sheathe is not asked, as it reaches to the back |
+| A declared pose not reached (`sc["intent"]`) | any | none |
+| Sharp edge off the way the blade moves, on `edge leads` frames faster than 0.5 studs a frame | 20° | dash as shipped: 31°; combo cuts: up to 68° (attack 4, a thrust) |
 | Gap at a joint | 0.05 studs | 0.024 |
-| Arm inside torso, head or legs (share of the arm part) | 20% | 8% |
-| Arm inside the other arm | 15% | 0 |
-| Leg inside torso | 75% | 63% |
-| Leg inside the other leg | 15% | 0 |
-| Head inside upper torso | 20% | 9% |
+| Arm inside torso, head or legs (share of the arm part) | warn 20%, fail 50% | 23% (roll) |
+| Arm turning while over 20% inside | 15° in one frame | 10° (roll) |
+| Arm inside the other arm | warn 15%, fail 50% | 47% (combo attack 3) |
+| Leg inside torso | 75% | 72% (roll) |
+| Leg inside the other leg | warn 15%, fail 50% | 10% |
+| Head inside upper torso | warn 20%, fail 50% | 9% |
 | Drawn sword into the body or floor | any | none |
 
 Hips and head are judged on how much they change, so a constant lean or head tilt passes: the sword idle holds its hips 0.10 studs and 2° toward the sword side.

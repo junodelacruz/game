@@ -1,11 +1,13 @@
 """Fail an animation that breaks the style. Changes nothing. Limits and rules are in style.py.
+Slight body clipping only prints WARN.
 Run: blender --background --factory-startup run_v9.blend --python-exit-code 1 --python check_style.py
-Exits 1 on any failure."""
+Exits 1 on any FAIL.
+More intents can be asked after --, as "6-11:edge leads"."""
 import bpy, math, os, sys
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
-import check_sword, style, sword
+import check_sword, gate, style, sword
 
 SUB = 2                                        # samples per frame
 GRID = 8                                       # volume is sampled on a GRID x GRID x GRID box around each part
@@ -63,6 +65,12 @@ def bone(arm, name):
     return arm.matrix_world @ arm.pose.bones[name].matrix
 
 
+def turned(arm, name):
+    """How far a part has turned from its rest pose, in the world."""
+    rest = arm.matrix_world @ arm.data.bones[name].matrix_local
+    return bone(arm, name).to_3x3().normalized() @ rest.to_3x3().normalized().inverted()
+
+
 def rest_volumes(arm, names):
     """Points filling each part, in its bone's space, so they follow the bone in any pose."""
     arm.data.pose_position = "REST"; bpy.context.view_layer.update()
@@ -85,7 +93,7 @@ def measure_body(first, last):
     hips_rest = (arm.matrix_world @ arm.data.bones["LowerTorso"].matrix_local).to_3x3().inverted()
     head_rest = (arm.matrix_world @ arm.data.bones["Head"].matrix_local).to_3x3().inverted()
 
-    before = {}
+    before, points_of = {}, {}
     for i in range(first * SUB, last * SUB + 1):
         f = i / SUB; sc.frame_set(i // SUB, subframe=f - i // SUB); bpy.context.view_layer.update()
         for s, _ in SIDES:
@@ -98,6 +106,13 @@ def measure_body(first, last):
                     turn = math.degrees(before[n].rotation_difference(now).angle)
                     add("spin", n, f, min(turn, 360 - turn))
                 before[n] = now
+            torso = turned(arm, "UpperTorso").inverted()
+            for s, _ in SIDES:
+                ways = [tuple(torso @ turned(arm, s + part) @ Vector((0, 0, -1))) for part in ("UpperArm", "LowerArm")]
+                add("elbow wrong way", s + "LowerArm", f, style.elbow(*ways, s == "Left"))
+                for part in ("UpperArm", "LowerArm"):     # which way the box hangs, against the chest
+                    way = torso @ turned(arm, s + part) @ Vector((0, 0, -1))
+                    points_of.setdefault(s + part, []).append((f, tuple(way)))
         hips, head = bone(arm, "LowerTorso"), bone(arm, "Head")
         side = (hips.to_3x3() @ hips_rest @ Vector((1, 0, 0))).normalized()   # the hips' left-right axis
         face = (head.to_3x3() @ head_rest @ Vector((0, -1, 0))).normalized()  # the character faces -Y
@@ -120,9 +135,16 @@ def measure_body(first, last):
                 for o in hit: inside[o] += 1
             share = total / len(volumes[name])
             clips.setdefault((check, name), []).append((f, share, max(inside, key=inside.get)))
+    for name, directions in points_of.items():
+        found["arm whip", name] = style.whips(directions)
+        if name.endswith("UpperArm"): found["arm wander", name] = style.wanders(directions)
     for (check, name), samples in clips.items():     # name the other part from the deepest sample
         _, share, other = max(samples, key=lambda x: x[1])
         found[check, f"{name}/{other}" if share else name] = [(f, v) for f, v, _ in samples]
+        if check == "arm in body":          # a hand moves with its forearm
+            segment = name.replace("Hand", "LowerArm")
+            found["arm through body", f"{name}/{other}" if share else name] = style.through(
+                [(f, v) for f, v, _ in samples], style.whips(points_of[segment]))
     return found
 
 
@@ -137,11 +159,94 @@ def measure_sword(blade, first, last):
     return found
 
 
+def overhead(blade, posed):
+    """Studs a raised sword is short of an overhead: each holding hand above the head and over it, the blade above
+    it as the combat camera sees it."""
+    head = posed["Head"]
+    top, centre = head.high.z, (head.low + head.high) / 2
+    crown = style.on_screen((centre.x, centre.y, top))[1]
+    short = []
+    for n in ["RightHand"] + (["LeftHand"] if bpy.context.scene.get("two_hands") else []):
+        hand = (posed[n].low + posed[n].high) / 2
+        short += [top - hand.z, abs(hand.x - centre.x) - 1.0]
+    v, _ = check_sword.verts(blade)
+    mean = sum((v[i] for i in blade["blade"]), Vector()) / len(blade["blade"])
+    short.append(crown - style.on_screen(mean)[1])
+    return max(0.0, *short)
+
+
+def sword_seen(blade, posed):
+    """Studs of blade too many hidden: at least half of it must not be behind the body, from the combat camera."""
+    p = math.radians(style.PITCH)
+    eye = Vector((-style.SHOULDER, style.DISTANCE * math.cos(p), style.FLOOR + style.FOCUS + style.DISTANCE * math.sin(p)))
+    v, _ = check_sword.verts(blade)
+    points = [v[i] for i in blade["blade"]]
+    def hidden(q):
+        d = q - eye
+        return any(part.tree.ray_cast(eye, d.normalized(), d.length - .02)[0] is not None for part in posed.values())
+    share = sum(map(hidden, points)) / len(points)
+    length = max((a - points[0]).length for a in points)
+    return max(0.0, share - .5) * length
+
+
+def cut_down(blade, posed):
+    """(x of the sword hand, x and z of the blade) now, for straight_down to compare over the cut."""
+    v, _ = check_sword.verts(blade)
+    mean = sum((v[i] for i in blade["blade"]), Vector()) / len(blade["blade"])
+    return ((posed["RightHand"].low + posed["RightHand"].high) / 2).x, mean.x, mean.z
+
+
+INTENTS = {"overhead": overhead, "sword seen": sword_seen}
+OVER_FRAMES = {"cut down": (cut_down, style.straight_down)}      # "13-20:cut down"
+
+
+def edge_leads(blade, first, last):
+    """[(frame, deg the sharp edge is off the way the blade moves)] over a swing. The sharp side is the convex one,
+    which is the mesh's -X; its +Z runs along the blade."""
+    sc = bpy.context.scene; poses = {}
+    for f in range(max(sc.frame_start, first - 1), min(sc.frame_end, last + 1) + 1):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        v, _ = check_sword.verts(blade); turn = blade.matrix_world.to_3x3().normalized()
+        poses[f] = (sum((v[i] for i in blade["blade"]), Vector()) / len(blade["blade"]),
+                    turn @ Vector((0, 0, 1)), turn @ Vector((-1, 0, 0)))
+    return [(f, style.edge_off(poses[f - 1][0], poses[f + 1][0], poses[f][1], poses[f][2]))
+            for f in range(first, last + 1) if f - 1 in poses and f + 1 in poses]
+
+
+def measure_intent(blade, intents):
+    """intents: "frame:name;frame:name", what the make script says it shows (sc["intent"])."""
+    sc = bpy.context.scene
+    names = sorted({n for joint in JOINTS for n in joint})
+    found = {}
+    for item in intents.split(";"):
+        frame, name = item.split(":")
+        if name == "edge leads":
+            first, last = (int(x) for x in frame.split("-"))
+            found.setdefault(("edge trails", "Sword/edge"), []).extend(edge_leads(blade, first, last))
+            continue
+        if name in OVER_FRAMES:
+            sample, judge = OVER_FRAMES[name]
+            first, last = (int(x) for x in frame.split("-"))
+            samples = []
+            for f in range(first, last + 1):
+                sc.frame_set(f); bpy.context.view_layer.update()
+                samples.append(sample(blade, {n: Part(n) for n in names}))
+            found.setdefault(("pose intent", name), []).append((last, judge(samples)))
+            continue
+        sc.frame_set(int(frame)); bpy.context.view_layer.update()
+        found.setdefault(("pose intent", name), []).append((int(frame), INTENTS[name](blade, {n: Part(n) for n in names})))
+    return found
+
+
 def main():
     sc = bpy.context.scene
     found = measure_body(sc.frame_start, sc.frame_end)
     if sc.get("sword"):                                  # the sheathed sword is not checked (issue #58)
-        found.update(measure_sword(sword.attach(), *sword.held(sc)))
+        blade = sword.attach()
+        found.update(measure_sword(blade, *sword.held(sc)))
+        extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []     # "6-11:edge leads" to ask more
+        intents = ";".join(filter(None, [sc.get("intent")] + extra))
+        if intents: found.update(measure_intent(blade, intents))
     clip = sc.get("clip_bones")                          # layer_clip.py: only these bones come from the clip
     if clip:
         body = {k: v for k, v in found.items() if not style.concerns(k, clip)}
@@ -150,9 +255,14 @@ def main():
     if sc.get("layered_run") and "sword_swap" in sc:
         found, accepted = style.split_swap(found, sc["sword_swap"])
         for line in style.judge(accepted): print(line.replace("FAIL", "ACCEPTED", 1), "- at the swap while running (issue #58)")
+    if "sword_swap" in sc:                               # the draw and sheathe reach over the shoulder to the back
+        found.pop(("elbow wrong way", "RightLowerArm"), None)
     failures = style.judge(found)
     for line in failures: print(line)
-    print("STYLE", f"{len(failures)} failed" if failures else "passed")
+    warnings = len(failures) - len(style.failed(failures))
+    failures = style.failed(failures)
+    gate.stamp(bpy.data.filepath, failures)
+    print("STYLE", f"{len(failures)} failed" if failures else "passed", f"({warnings} warnings)" if warnings else "")
     if failures: sys.exit(1)
 
 

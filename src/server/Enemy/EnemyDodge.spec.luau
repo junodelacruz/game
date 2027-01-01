@@ -70,17 +70,14 @@ end
 return {
 	["dodges only when the chance says so, and not again during the cooldown"] = function()
 		local state = EnemyDodge.new()
-		local function no(): number
-			return 0.2
-		end
-		assert(EnemyDodge.react(state, 10, RULES, no) == state, "rolled")
-		local rolling = EnemyDodge.react(state, 10, RULES, yes)
+		assert(EnemyDodge.react(state, 10, RULES, 0.2, yes) == state, "rolled")
+		local rolling = EnemyDodge.react(state, 10, RULES, 0, yes)
 		assert(EnemyDodge.isBusy(rolling, 10, RULES))
-		assert(EnemyDodge.react(rolling, 12, RULES, yes) == rolling, "during the cooldown")
-		assert(EnemyDodge.react(rolling, 15.2, RULES, yes) ~= rolling, "not ready again")
+		assert(EnemyDodge.react(rolling, 12, RULES, 0, yes) == rolling, "during the cooldown")
+		assert(EnemyDodge.react(rolling, 15.2, RULES, 0, yes) ~= rolling, "not ready again")
 	end,
 	["protects only briefly, from the start of the roll"] = function()
-		local state = EnemyDodge.react(EnemyDodge.new(), 10, RULES, yes)
+		local state = EnemyDodge.react(EnemyDodge.new(), 10, RULES, 0, yes)
 		assert(not EnemyDodge.protects(state, 10.05, RULES), "before it begins")
 		assert(EnemyDodge.protects(state, 10.2, RULES))
 		assert(not EnemyDodge.protects(state, 10.45, RULES), "the end of the roll")
@@ -97,7 +94,7 @@ return {
 		end
 	end,
 	["covers the whole distance"] = function()
-		local state = EnemyDodge.react(EnemyDodge.new(), 10, RULES, yes)
+		local state = EnemyDodge.react(EnemyDodge.new(), 10, RULES, 0, yes)
 		assert(EnemyDodge.share(state, 10, RULES) == 0, "moved early")
 		assert(math.abs(EnemyDodge.share(state, 11, RULES) - 1) < 1e-9, "fell short")
 		local half = EnemyDodge.share(state, 10.35, RULES)
