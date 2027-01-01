@@ -12,22 +12,19 @@ local function target(changes: { [string]: any }): FinisherRules.Target
 end
 
 return {
-	["a broken enemy is open until it recovers"] = function()
-		assert(FinisherRules.openUntil(target({ brokenUntil = 12 }), 10, RULES) == 12, "wrong")
-		assert(FinisherRules.openUntil(target({ brokenUntil = 12 }), 12, RULES) == nil, "wrong")
-		assert(FinisherRules.openUntil(target({}), 10, RULES) == nil, "wrong")
+	["only low health opens it, at the share and below"] = function()
+		assert(FinisherRules.openUntil(target({ health = 25 }), RULES) == math.huge, "closed at the share")
+		assert(FinisherRules.openUntil(target({ health = 26 }), RULES) == nil, "open above the share")
+		assert(FinisherRules.openUntil(target({ health = 25 }), { lowHealthShare = 0 }) == nil, "not turned off")
 	end,
-	["low health opens it too, at the share and below"] = function()
-		assert(FinisherRules.openUntil(target({ health = 25 }), 10, RULES) == math.huge, "closed at the share")
-		assert(FinisherRules.openUntil(target({ health = 26 }), 10, RULES) == nil, "open above the share")
-		assert(FinisherRules.openUntil(target({ health = 25, brokenUntil = 12 }), 10, RULES) == math.huge, "wrong")
-		assert(FinisherRules.openUntil(target({ health = 25 }), 10, { lowHealthShare = 0 }) == nil, "not turned off")
+	["a broken guard or full stagger meter does not open it"] = function()
+		assert(FinisherRules.openUntil(target({ brokenUntil = 12 }), RULES) == nil, "open")
 	end,
 	["never while defeated, going home or already being finished"] = function()
 		for _, changes in { { mode = "defeated" }, { mode = "return" }, { finishing = true }, { health = 0 } } do
-			local broken: any = table.clone(changes)
-			broken.brokenUntil = 12
-			assert(FinisherRules.openUntil(target(broken), 10, RULES) == nil, "wrong")
+			local low: any = table.clone(changes)
+			low.health = low.health or 10
+			assert(FinisherRules.openUntil(target(low), RULES) == nil, "wrong")
 		end
 	end,
 	["only a finished enemy with a clip stays down"] = function()

@@ -1,9 +1,8 @@
 --!strict
--- The impact frames on this screen: a held picture in two inked tones with a red cut across it. With reduced motion
--- there is no change of brightness, only the drained color and the cut.
+-- The impact frames on this screen: a held picture in two inked tones. With reduced motion there is no change of
+-- brightness, only the drained color.
 
 local GuiService = game:GetService("GuiService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -17,7 +16,6 @@ local ImpactFrames = {}
 local STEP = "ImpactFrames"
 
 local effect: ColorCorrectionEffect? = nil
-local gui: ScreenGui? = nil
 
 local function color(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
@@ -30,39 +28,6 @@ local function clear()
 		effect:Destroy()
 		effect = nil
 	end
-	if gui then
-		gui:Destroy()
-		gui = nil
-	end
-end
-
-local function newCut(): ScreenGui
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "ImpactFrames"
-	screen.IgnoreGuiInset = true
-	screen.ResetOnSpawn = false
-	screen.DisplayOrder = 20
-
-	local cut = Instance.new("Frame")
-	cut.Name = "Cut"
-	cut.AnchorPoint = Vector2.new(0.5, 0.5)
-	cut.Position = UDim2.fromScale(0.5, 0.5)
-	cut.Size = UDim2.new(1.5, 0, 0, Config.slash.thickness)
-	cut.Rotation = Config.slash.angle
-	cut.BorderSizePixel = 0
-	cut.BackgroundColor3 = color(Config.slash.color)
-	-- It thins to nothing at both ends
-	local fade = Instance.new("UIGradient")
-	fade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.35, 0),
-		NumberSequenceKeypoint.new(0.65, 0),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	fade.Parent = cut
-	cut.Parent = screen
-	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	return screen
 end
 
 -- figures are the two models drawn as flat silhouettes
@@ -77,9 +42,6 @@ function ImpactFrames.play(figures: { Instance })
 	correction.Name = "ImpactFrames"
 	correction.Parent = camera
 	effect = correction
-	local cut = newCut()
-	gui = cut
-	local line = cut:FindFirstChild("Cut") :: Frame
 	local startedAt = os.clock()
 
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, function()
@@ -90,7 +52,6 @@ function ImpactFrames.play(figures: { Instance })
 		end
 		local tone = (Config.tones :: any)[name]
 		correction.Saturation = -strength
-		line.BackgroundTransparency = 1 - strength
 		if calm then
 			return
 		end

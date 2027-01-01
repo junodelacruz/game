@@ -7,22 +7,20 @@ export type Target = {
 	mode: string,
 	health: number,
 	maxHealth: number,
-	brokenUntil: number?, -- helpless from a full stagger meter until then
 	finishing: boolean?, -- one is under way
 }
 
 export type Rules = { lowHealthShare: number }
 
--- Until when it may be finished, in the time of now; math.huge while nothing says when it ends. Nil if it may not.
-function FinisherRules.openUntil(target: Target, now: number, rules: Rules): number?
+-- Until when it may be finished: math.huge, because nothing says when low health ends. Nil if it may not.
+function FinisherRules.openUntil(target: Target, rules: Rules): number?
 	if target.mode == "defeated" or target.mode == "return" or target.finishing or target.health <= 0 then
 		return nil
 	end
 	if target.health <= target.maxHealth * rules.lowHealthShare then
 		return math.huge
 	end
-	local untilTime = target.brokenUntil
-	return if untilTime and now < untilTime then untilTime else nil
+	return nil
 end
 
 -- Whether the defeated body stays, lying where its clip left it, instead of falling apart: only after a finisher, and
