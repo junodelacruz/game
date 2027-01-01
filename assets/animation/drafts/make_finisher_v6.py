@@ -65,8 +65,8 @@ def foot(x, z, lift=0, heel=0, yaw=0): return (x, z, lift, heel, yaw)
 # The attacker's fist and blade: idle, carried, drawn back, run through
 LOW_BLADE, LOW_EDGE = (-.35, -.3, .89), (0, -.95, -.3)
 STRAIGHT, FLAT = (0, 0, 1), (0, -1, 0)
-IN = (-1.0, 2.5, 2.7)          # the fist with the blade through the chest
-OUT = (-1.0, 2.5, .45)         # straight back from IN, the blade out
+IN = (-1.65, 2.9, 2.55)         # the fist with the blade through the chest
+OUT = (-1.65, 2.9, .65)         # straight back from IN, the blade out
 
 def walk(idle):
     """A slow, deliberate walk of three steps, one key a frame: planted feet stay where they are on the ground."""
@@ -92,40 +92,46 @@ def walk(idle):
 def execute(idle):
     keys = walk(idle)
     keys[0] = (0, {**idle, "head": (HEAD, *idle["head"][1:])})
-    back = (.75, .25, -.6)                 # the blade carried behind, to its left
+    back = (-.25, .1, -.96)                # the blade carried behind, to its left
     def carry(f, fist, blade, left):       # the walk's legs with the arms of the video
         g, P = keys[f]
         keys[f] = (g, {**P, "fist": fist, "blade": blade, "edge": FLAT, "left": left,
-                       "elbowR": (-1.2, -.6, -.2), "elbowL": (1.2, -.6, -.2)})
+                       "elbowR": (-1.3, -.7, -.5), "elbowL": (1.2, -.6, -.3)})
     for f in range(6, WALK_END + 1):
         u = mc.smooth(min(1, (f - 6) / 6)); w = mc.smooth(max(0, (f - 17) / 11))
         a = keys[f][1]
         mix = lambda p, q, s: tuple(x + (y - x) * s for x, y in zip(p, q))
-        fist = mix(mix(a["fist"], (-.7, 2.55, 1.25), u), (-1.0, 2.55, 2.0), w)
+        fist = mix(mix(a["fist"], (-2.05, 2.35, .85), u), (-1.0, 2.55, 2.0), w)
         blade = mix(mix(a["blade"], back, u), (.1, -.12, 1), w)
-        left = mix(mix(a["left"], (.1, 2.35, 1.2), u), (-.1, 2.35, 1.9), w)
+        left = mix(mix(a["left"], (1.0, 2.3, 1.2), u), (-.1, 2.35, 1.9), w)
         carry(f, fist, blade, left)
     stance_l, stance_r = foot(.75, .85, 0, 0, 5), foot(-.8, -.9, 0, 0, -30)
     lunge_l, lunge_r = foot(.75, 1.4, 0, 0, 0), foot(-.8, -.8, 0, 0, -35)
     def P(hips, chest, fist, blade, left, feet=(stance_l, stance_r), edge=FLAT, **kw):
         kw.setdefault("elbowR", (-1.3, -.6, -.3)); kw.setdefault("elbowL", (1.1, -.4, -.4))
         return pose(hips, chest, fist, blade, edge, left, feet[0], feet[1], **kw)
-    probe = P((-.5, .25, -8), (12, -6), (-1.0, 2.5, 2.5), (.08, -.1, 1), (-.1, 2.3, 2.3))
-    drawn = P((-.4, -.05, -18), (8, -14), (-1.65, 2.25, 1.1), (.12, .05, 1), (-.7, 2.1, 1.2))
-    up = P((-.3, -.1, -16), (2, -12), (-1.35, 2.6, 1.4), (0, 1, .1), (-.5, 2.4, 1.4), edge=(0, 0, 1))
-    tipped = P((-.3, -.1, -18), (2, -16), (-1.5, 2.65, 1.2), (.05, .7, -.7), (-.6, 2.45, 1.2), edge=(0, .7, .7))
+    probe = P((-.5, .25, -8), (12, -2), (-.98, 2.56, 2.37), (.07, -.14, .98), (-.19, 2.35, 2.3),
+              elbowR=(-1.59, -.84, -.09), elbowL=(1.02, -.58, -.61))
+    drawn = P((-.4, -.05, -18), (8, -17), (-1.55, 2.69, 1.28), (.09, .12, 1), (-.45, 2.47, 1.35),
+              elbowR=(-1.29, -.77, .03), elbowL=(1.28, .13, -.1))
+    up = P((-.3, -.1, -16), (2, -2), (-.95, 2.95, 1.41), (.19, .95, .1), (-.2, 2.61, 1.66), edge=(-.27, .05, .77),
+           elbowR=(-1.58, -.58, -.43), elbowL=(1.26, -.37, .07))
+    tipped = P((-.3, -.1, -18), (2, -7), (-1.57, 2.95, 1.07), (.26, .85, -.41), (-.34, 2.71, 1.56), edge=(.37, 1, .7),
+               elbowR=(-.65, -1.39, .29), elbowL=(1.22, -.13, .14))
     aim = P((-.45, 0, -20), (10, -14), (-1.3, 2.35, 1.7), (.06, -.18, 1), (-.4, 2.2, 1.6))
     wind = P((-.65, -.4, -30), (10, -24), (-1.85, 2.4, .2), STRAIGHT, (1.4, 2.4, 1.4), elbowR=(-1.4, -.5, -.6))
     deeper = P((-.75, -.5, -34), (12, -30), (-2.1, 2.4, .0), STRAIGHT, (1.5, 2.4, 1.4), elbowR=(-1.4, -.5, -.6))
     def run_through(down, forward, yaw, pitch, turn):
-        return P((down, forward, yaw), (pitch, turn), IN, STRAIGHT, (1.6, 2.3, .4), (lunge_l, lunge_r),
-                 elbowR=(-1.07, -.8, -.1), elbowL=(.6, -.2, -1))
-    stab = run_through(-.85, .5, 10, 18, 2)
-    over = run_through(-.9, .55, 12, 20, 3)
-    held = run_through(-.85, .5, 10, 19, 2)
+        return P((down, forward, yaw), (pitch, turn), IN, STRAIGHT, (1.7, 2.04, .49), (lunge_l, lunge_r),
+                 elbowR=(-.85, -.92, .49), elbowL=(.2, -.39, -.65))
+    stab = run_through(-.85, .5, 10, 14, -4)
+    over = run_through(-.9, .55, 12, 16, -3)
+    held = run_through(-.85, .5, 10, 14, -4)
     # Straight back along its own line, as in the video: only the fist's distance changes
-    out = P((-.65, 0, -30), (10, -22), OUT, STRAIGHT, (1.5, 2.3, .8), (lunge_l, lunge_r), elbowR=(-1.3, -.8, -.6))
-    low = P((-.4, -.05, -22), (7, -18), (-1.9, 2.1, .45), (.25, -.05, 1), (1.5, 2.2, .9))
+    out = P((-.65, 0, -30), (15, -9), OUT, STRAIGHT, (1.6, 1.96, .89), (lunge_l, lunge_r),
+            elbowR=(-.44, -.19, -1.36), elbowL=(1.27, .08, -.03))
+    low = P((-.4, -.05, -22), (7, -8), (-2.04, 1.9, .19), (.55, .17, .74), (1.63, 2.11, 1.06), edge=(-.05, -1, -.26),
+            elbowR=(-.63, -.72, -.02), elbowL=(1.38, -.71, -.34))
     flick = P((-.25, -.05, 4), (2, 10), (.15, 3.15, 1.25), (.05, 1, -.05), (1.9, 2.25, .5), edge=(0, 0, 1),
               elbowR=(-.8, -1, .3), elbowL=(1.3, -.5, -.5), head=(-10, 0))
     sweep = P((-.35, -.05, -20), (6, -20), (-2.35, 2.0, .35), (.3, .35, .9), (1.8, 2.15, .6), head=(-6, 0))
@@ -212,10 +218,10 @@ def executed(idle):
     upright = held((-.2, -.75, 6), (-6, 8), (-2.4, 2.2, .1), (.35, 2.5, .4), footR=step, blade=low, head=(10, 8))
     curl = held((-.4, -.8, 2), (18, 2), (-2.3, 1.95, .2), (.2, 2.35, .6), footR=step, blade=low, head=(0, -4))
     bent = held((-.65, -.85, -2), (38, -2), (-2.25, 1.75, .35), (.15, 2.05, .9), footR=step, blade=low, head=(0, 6))
-    deep = held((-.85, -.95, 0), (42, 0), (-2.25, 1.6, .35), (.15, 1.9, .9), footR=step, blade=low, head=(4, -4))
+    deep = held((-.7, -.95, 0), (40, 0), (-2.25, 1.6, .35), (.15, 1.9, .9), footR=step, blade=low, head=(4, -4))
     keys = [(0, stand), (18, breathe), (38, stand), (46, flung), (57, reeling), (75, back), (92, brace), (112, back),
             (HIT - 2, brace), (HIT + 4, struck), (148, hung), (PULL, hung), (PULL + 9, upright), (194, curl),
-            (226, bent), (262, deep)]
+            (226, bent), (262, deep), (272, held((-.75, -1.0, 0), (38, 0), (-2.25, 1.6, .35), (.15, 1.9, .9), footR=foot(xr, zr - 1.7, 0, 30, -10), blade=low))]
     keys += collapse((282, 286, 292, 301, 310, ENEMY_END), -1.2, xl, zl, xr, zr)
     return keys, keys
 # ===========================================================================
