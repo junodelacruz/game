@@ -9,7 +9,7 @@
 A special move that ends a fight (issue #167). It is separate from the fourth hit of the combo, which is also called a
 finisher.
 
-**Status:** sounds and the v4 clips are published. The v5 clips (the enemy staggers before it falls) await approval.
+**Status:** clips and sounds are approved and published.
 
 ## How it works
 - `FinisherRules` (shared, with tests): when an enemy may be finished, and from how far.
@@ -38,13 +38,13 @@ finisher.
 | --- | --- |
 | 0 | The attacker starts gliding in |
 | `walk.time` 0.93 | They arrive and wind up |
-| `hitTime` 1.63 | Stab to the chest: impact frames, freeze, heavy shake and screen warp, hit flash and sound |
+| `hitTime` 1.53 | Stab to the chest: impact frames, freeze, heavy shake and screen warp, hit flash and sound |
 | to `pullTime` | The blade is held in |
-| `pullTime` 2.93 | It is pulled straight out along its own line: second flash and sound, with a smaller shake and warp |
+| `pullTime` 2.97 | It is pulled straight out along its own line: second flash and sound, with a smaller shake and warp |
 | after | The attacker slowly wipes the blade over the left forearm, facing on; from behind, their body hides it |
 | `defeatTime` 3.87 | The enemy is defeated; still on its feet, it staggers about |
-| `duration` 5.27 | Control returns |
-| about 6.5 | The enemy drops to its knees and falls; it lies there until it respawns |
+| `duration` 5.67 | Control returns |
+| about 5.8 | The enemy drops to its knees and falls; it lies there until it respawns |
 
 The camera is not changed: the normal combat camera stays as the player has it. `CombatFacing` is suspended, so that
 aiming it does not turn the attacker away from the enemy.

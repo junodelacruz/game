@@ -18,17 +18,17 @@ return {
 	aside = 1, -- and this far to their own left, so that the blade, in the right hand, meets the middle of the chest
 	walk = { time = 28 / 30, settle = 0.3 }, -- settle: how long it takes to turn to the enemy
 	catchUp = 0.8, -- the clips make up the impact freeze over this long
-	duration = 158 / 30, -- the attacker is locked, and safe from enemies, this long
-	hitTime = 49 / 30, -- the blade arrives: impact frames, effects
-	pullTime = 88 / 30, -- it comes out
+	duration = 170 / 30, -- the attacker is locked, and safe from enemies, this long
+	hitTime = 46 / 30, -- the blade arrives: impact frames, effects
+	pullTime = 89 / 30, -- it comes out
 	defeatTime = 116 / 30, -- the enemy is dead, and still staggering
-	enemyLength = 216 / 30, -- the enemy's clip, which outlasts the attacker's
+	enemyLength = 218 / 30, -- the enemy's clip, which outlasts the attacker's
 
 	-- Made by assets/animation/finisher. "" plays a placeholder: the combo's thrust for the player (with
 	-- no walking legs), the enemy's stagger for the enemy.
 	clips = {
-		player = "rbxassetid://94820640636118",
-		enemy = "rbxassetid://90726515985275",
+		player = "rbxassetid://71816295915842",
+		enemy = "rbxassetid://139648372615266",
 		priority = "Action4", -- an Enum.AnimationPriority name
 		-- Blending into the clips and out of the attacker's, long enough not to pop
 		fadeInTime = 0.2,
