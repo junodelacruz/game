@@ -12,6 +12,7 @@ local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local CombatFacing = require(script.Parent.Parent.Movement.CombatFacing)
 local AnimateRuns = require(script.Parent.AnimateRuns)
 local SwordAnimationLogic = require(script.Parent.SwordAnimationLogic)
+local TurnSteps = require(script.Parent.TurnSteps)
 
 local SwordAnimation = {}
 
@@ -135,8 +136,11 @@ local function watchCharacter(character: Model)
 		move:Play(fade)
 	end
 
+	local turnSteps = TurnSteps.new(animator, root)
+
 	-- Every frame, just before the animations advance: turning and changing keys change the direction without any event
 	local function step(deltaTime: number)
+		turnSteps(deltaTime, playing == "idle")
 		local strideRate = SwordAnimationLogic.strideRate(moveX, moveY, MOVE.lengths)
 		local time = move.TimePosition
 		-- Playing again starts the time from 0
