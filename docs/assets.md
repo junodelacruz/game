@@ -13,10 +13,14 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Sheathe animation (`86414808542323`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
 | Sword attack animation (`74364268334381`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Sword combo attack 1 animation (`124442857898949`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
-| Sword combo attack 1 animation, `sword_attack_1` (`85422700110408`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
-| Sword combo attack 2 animation, `sword_attack_2` (`91039899268038`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
-| Sword combo attack 3 animation, `sword_attack_3` (`74925344728958`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
-| Sword combo attack 4 animation, `sword_attack_4` (`128438980939180`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
+| Sword combo attack 1 animation, `sword_attack_1` (`85422700110408`), no longer used (#115) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
+| Sword combo attack 2 animation, `sword_attack_2` (`91039899268038`), no longer used (#115) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
+| Sword combo attack 3 animation, `sword_attack_3` (`74925344728958`), no longer used (#115) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
+| Sword combo attack 4 animation, `sword_attack_4` (`128438980939180`), no longer used (#115) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
+| Sword combo attack 1 animation, `sword_attack_1_v2` (`135136507416662`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Sword combo attack 2 animation, `sword_attack_2_v2` (`108904588630730`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Sword combo attack 3 animation, `sword_attack_3_v2` (`130439569838233`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Sword combo attack 4 animation, `sword_attack_4_v2` (`127117862549744`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy swing animation, `enemy_swing_1` (`109847993873548`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy swing animation, `enemy_swing_2` (`138234817161006`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy swing animation, `enemy_swing_4` (`108133055352364`) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
@@ -33,7 +37,8 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Hit reaction animation, `stagger_upper` (`80774824910768`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Hit reaction animation, `parried` (`126839801886897`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Hit reaction animation, `stagger`, full body (`84257472352937`), not used | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Dash swing combo animation, `dash_combo` (`71339984644158`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Dash swing combo animation, `dash_combo` (`71339984644158`), no longer used | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Dash swing combo animation, `dash_combo_v2` (`124964730946675`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Charge hold animation, `charge_hold` (`84322741706612`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Charged release combo animation, `release_combo` (`99796618075329`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword attack while running animation (`99156996817801`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
