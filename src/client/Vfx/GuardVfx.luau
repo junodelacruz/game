@@ -1,13 +1,15 @@
 --!strict
--- The flash, sound and shake of a blocked or parried hit, on every client. The server says which.
+-- The sparks or flash, sound and shake of a blocked or parried hit, on every client. The server says which.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Guard)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
+local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
 local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
 local AttackSound = require(script.Parent.AttackSound)
+local GuardSparkView = require(script.Parent.GuardSparkView)
 local HitView = require(script.Parent.HitView)
 
 local GuardVfx = {}
@@ -24,10 +26,20 @@ local function show(defender: Model?, attacker: BasePart?, outcome: string)
 	if not defender or not root or not root:IsA("BasePart") or not feedback then
 		return
 	end
-	AttackSound.hit(root, feedback.sound)
-	-- The attacker may not have streamed in; the flash needs a side to come from
-	HitView.play(root, attacker or root, feedback.effect)
-	if feedback.shake and defender == Players.LocalPlayer.Character then
+	if not AttackSound.guard(root, outcome) then
+		AttackSound.hit(root, feedback.sound)
+	end
+	-- The attacker may not have streamed in; the effects need a side to come from
+	if feedback.sparks then
+		GuardSparkView.play(defender, root, attacker or root, outcome)
+	end
+	if feedback.flash then
+		HitView.play(root, attacker or root, feedback.flash)
+	end
+	-- The local player's camera, when their guard met a blow, and when an enemy's guard parried or broke under theirs
+	local character = Players.LocalPlayer.Character
+	local mine = defender == character or (outcome ~= "block" and attacker ~= nil and attacker.Parent == character)
+	if feedback.shake and mine then
 		CameraShake.play(feedback.shake)
 	end
 	if defended and defender == Players.LocalPlayer.Character then
@@ -36,6 +48,14 @@ local function show(defender: Model?, attacker: BasePart?, outcome: string)
 end
 
 local function onResult(defender: Model?, attacker: BasePart?, outcome: string)
+	-- A stun only sounds here; its clip and the rest come with the hit
+	if outcome == StunConfig.outcome then
+		local root = defender and defender:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			AttackSound.stun(root)
+		end
+		return
+	end
 	if defender and defender == Players.LocalPlayer.Character and attacker then
 		if GuardRules.isRepeat(shown[attacker], outcome, os.clock(), REPEAT_WITHIN) then
 			shown[attacker] = nil

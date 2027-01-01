@@ -34,6 +34,8 @@ Apply Scalings = FBX Unit Scale, no leaf bones, bake animation on, NLA Strips / 
 
 **Sideways and backward clips:** set `scene["walk_speed"]` to the speed in the game, `run_ground_side` for a strafe, and a negative `run_ground_speed` for a backpedal, so the previews and the foot-slide check match. Start every clip with the left foot planted, because the game blends them.
 
+**A version without the legs** of a full-body clip, to layer over a run: `python strip_legs.py <name>.rbxmx <name>_upper.rbxmx`. The hips' turn moves into the waist and their drop is lost.
+
 For the draw, sheathe and attacks, use `export_rbxmx.py` instead of the FBX: it writes the animation with looping off, priority Action and keys for the clip's own bones only, from Studio's joint positions. If you do import a draw or sheathe FBX: **Looping off**, priority **Action**. After importing, only the right arm may have keyframes. If other parts are listed, delete their tracks before publishing.
 
 The run looks slower in the editor than in the GIF, because only the game speeds it up.

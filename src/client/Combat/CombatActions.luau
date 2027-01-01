@@ -99,6 +99,11 @@ function CombatActions.startStagger(duration: number)
 	state = ActionState.startStagger(state, duration, os.clock())
 end
 
+-- An enemy parried the blow: no attack starts for duration
+function CombatActions.lockAttack(duration: number)
+	state = ActionState.lockAttack(state, duration, os.clock())
+end
+
 function CombatActions.finish(startedAt: number)
 	state = ActionState.finish(state, startedAt)
 end

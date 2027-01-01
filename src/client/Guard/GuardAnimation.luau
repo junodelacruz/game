@@ -1,11 +1,14 @@
 --!strict
--- The local character's guard clips: the raise, the held loop, the reactions to a blow and the stagger of a broken
--- guard. Roblox shows them to other players.
+-- The local character's guard clips: the raise, the held loop, the reactions to a blow and the staggers of a broken
+-- guard, of a parried blow and of a heavy hit. Roblox shows them to other players.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config.Guard).clips
+local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
+local Config = GuardConfig.clips
+local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
+local Reactions = ReactionConfig.enemy -- the rig is the same
 
 local GuardAnimation = {}
 
@@ -36,6 +39,8 @@ local function watchCharacter(character: Model)
 		parry = load(Config.parry, Config.overPriority, false),
 		block = load(Config.block, Config.overPriority, false),
 		broken = load(Config.broken, Config.overPriority, false),
+		parried = load(Reactions.parried, Config.overPriority, false),
+		stunned = load(ReactionConfig.player.stagger, Config.overPriority, false),
 	}
 	owner, reaction = character, nil
 end
@@ -59,7 +64,7 @@ function GuardAnimation.raise(character: Model)
 	GuardAnimation.stopReaction()
 	-- The loop is under the raise from the start, so there is no gap when the raise runs out
 	tracks.hold:Play(Config.fadeInTime)
-	tracks.raise:Play(Config.fadeInTime)
+	tracks.raise:Play(Config.fadeInTime, 1, Config.raiseSpeed)
 end
 
 -- The guard comes down. A block or parry clip plays on until stopReaction.
@@ -81,16 +86,40 @@ function GuardAnimation.react(outcome: string)
 	track:Play(Config.fadeInTime)
 end
 
--- The stagger of a broken guard, this many seconds after the break
-function GuardAnimation.playBroken(elapsed: number)
-	local track = tracks.broken
+local function playStagger(track: AnimationTrack?, elapsed: number, speed: number)
 	if not track then
 		return
 	end
 	GuardAnimation.stopReaction()
 	GuardAnimation.lower()
-	track:Play(Config.fadeInTime)
-	track.TimePosition = elapsed
+	track:Play(Config.fadeInTime, 1, speed)
+	track.TimePosition = elapsed * speed
+end
+
+-- The stagger of a broken guard, this many seconds after the break
+function GuardAnimation.playBroken(elapsed: number)
+	stop(tracks.parried, Config.fadeInTime)
+	stop(tracks.stunned, Config.fadeInTime)
+	playStagger(tracks.broken, elapsed, Config.brokenLength / GuardConfig.stagger.stunTime)
+end
+
+-- The player is free to move, roll or guard while recovering from a parry, which ends the clip
+function GuardAnimation.stopParried()
+	stop(tracks.parried, Config.fadeOutTime)
+end
+
+-- The recoil of a blow an enemy parried, slowed to last duration
+function GuardAnimation.playParried(elapsed: number, duration: number)
+	stop(tracks.broken, Config.fadeInTime)
+	stop(tracks.stunned, Config.fadeInTime)
+	playStagger(tracks.parried, elapsed, Reactions.parriedLength / duration)
+end
+
+-- The stagger of a heavy hit, slowed to last duration
+function GuardAnimation.playStunned(elapsed: number, duration: number)
+	stop(tracks.broken, Config.fadeInTime)
+	stop(tracks.parried, Config.fadeInTime)
+	playStagger(tracks.stunned, elapsed, ReactionConfig.staggerLength / duration)
 end
 
 function GuardAnimation.start()

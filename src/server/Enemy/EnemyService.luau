@@ -11,10 +11,15 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
 local DamageableConfig = require(ReplicatedStorage.Shared.Config.Damageable)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local HitPlan = require(ReplicatedStorage.Shared.Attack.HitPlan)
 local AttackKinds = require(ReplicatedStorage.Shared.Enemy.AttackKinds)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
 local EnemyTypes = require(ReplicatedStorage.Shared.Enemy.Types)
+local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
+local ReactionRules = require(ReplicatedStorage.Shared.Combat.ReactionRules)
+local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
+local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
 local GuardService = require(script.Parent.Parent.Guard.GuardService)
@@ -22,9 +27,14 @@ local AttackService = require(script.Parent.Parent.Attack.AttackService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local Detection = require(script.Parent.Detection)
+local EnemyDodge = require(script.Parent.EnemyDodge)
+local EnemyGuard = require(script.Parent.EnemyGuard)
+local Footwork = require(script.Parent.Footwork)
+local Stagger = require(script.Parent.Parent.Guard.Stagger)
 local HitWait = require(script.Parent.Parent.Combat.HitWait)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
 local EnemyBody = require(script.Parent.EnemyBody)
+local StaggerMeter = require(script.Parent.Parent.Combat.StaggerMeter)
 local EnemyState = require(script.Parent.EnemyState)
 local EnemySwing = require(script.Parent.EnemySwing)
 local Route = require(script.Parent.Route)
@@ -43,6 +53,11 @@ type Enemy = {
 	lunged: number, -- the share of the current swing's lunge already taken
 	body: EnemyBody.Body?, -- none from shortly after a defeat until the respawn
 	decidedAt: number?, -- when it last looked around
+	wayX: number, -- the way it circles, turning smoothly
+	wayZ: number,
+	rollFrom: number?, -- the roll being carried out
+	rollWay: Vector3,
+	rolled: number, -- the share of its distance already covered
 }
 
 type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
@@ -50,10 +65,12 @@ type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
 -- A swing that reached a player, waiting to see if they dodged or guarded in time
 type PendingHit = {
 	at: number,
+	wait: number, -- how long after the blade this player's press may still arrive; see HitWait.forPing
 	player: Player,
 	humanoid: Humanoid,
 	damage: number,
 	kind: AttackKinds.Kind?,
+	breaksGuard: boolean?,
 	enemy: Enemy,
 	attacker: BasePart,
 	-- From when it landed: where the player faced, and where the enemy was from them
@@ -73,6 +90,7 @@ local generator = Random.new()
 local running: { [number]: boolean } = {}
 local noisyAt: { [number]: number } = {} -- the last swing or roll
 local sampled: { [number]: Vector3 } = {}
+local attackedAt: { [number]: number } = {} -- the last swing, for openings
 
 local function random(): number
 	return generator:NextNumber()
@@ -136,6 +154,9 @@ local function look(enemy: Enemy, root: BasePart, living: { LivingPlayer }, now:
 			running = running[player.id],
 			fighting = noise ~= nil and now - noise <= Config.detection.hearing.noiseTime,
 			rolledAgo = if instance then DodgeService.sinceRoll(instance, now) else nil,
+			attackedAgo = if attackedAt[player.id] then now - attackedAt[player.id] else nil,
+			guardedFor = if instance then GuardService.heldFor(instance, now) else nil,
+			staggered = instance ~= nil and (Stagger.isStaggered(instance) or Stagger.isRecovering(instance)),
 		})
 	end
 
@@ -182,6 +203,18 @@ local function showAwareness(body: EnemyBody.Body, state: EnemyState.State)
 	body.model:SetAttribute(Config.awarenessAttribute, Detection.awareness(state.mode, state.target ~= nil))
 end
 
+-- How full its stagger meter is, for clients to draw
+local function showMeter(body: EnemyBody.Body, state: EnemyState.State, rules: StaggerMeter.Rules?)
+	local meter = state.stagger
+	if not meter or not rules then
+		return
+	end
+	local share = math.floor(StaggerMeter.advance(meter, os.clock(), rules).value / rules.max * 20) / 20
+	if body.model:GetAttribute(Config.staggerMeterAttribute) ~= share then
+		body.model:SetAttribute(Config.staggerMeterAttribute, share)
+	end
+end
+
 -- Makes a new state the current one and shows what changed. The one place that does.
 local function apply(enemy: Enemy, state: EnemyState.State)
 	local previous = enemy.state
@@ -198,8 +231,17 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 		return
 	end
 	showAwareness(body, state)
+	if state.stunUntil and state.stunUntil ~= previous.stunUntil then
+		local untilTime = Workspace:GetServerTimeNow() + state.stunUntil - os.clock()
+		body.model:SetAttribute(StunConfig.untilAttribute, untilTime)
+	end
 	if state.health ~= previous.health then
 		body.model:SetAttribute(DamageableConfig.healthAttribute, state.health)
+	end
+	showMeter(body, state, enemy.definition.stagger)
+	if enemy.rollFrom and (not state.dodge or state.dodge.from ~= enemy.rollFrom) then
+		EnemyBody.stopRoll(body) -- a blow cut it short
+		enemy.rollFrom = nil
 	end
 	if state.mode == "defeated" then
 		DamageTargets.unregister(body.model)
@@ -213,6 +255,7 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	if swing and (not before or swing.startedAt ~= before.startedAt) then
 		enemy.swings += 1
 		enemy.lunged = 0
+		EnemyBody.setGuard(body, false)
 		body.model:SetAttribute(Config.swingAttribute, enemy.swings)
 		-- The state counts in os.clock time; clients share only the server's clock
 		local startedAt = Workspace:GetServerTimeNow() - (os.clock() - swing.startedAt)
@@ -220,9 +263,6 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 		EnemyBody.startSwing(body, swing.attack, attack.windUp, swing.hold, startedAt)
 	elseif before and not swing then
 		EnemyBody.endSwing(body)
-	end
-	if state.mode == "flinch" and previous.mode ~= "flinch" then
-		EnemyBody.playFlinch(body)
 	end
 end
 
@@ -267,6 +307,96 @@ local function hideBody(enemy: Enemy)
 	end
 end
 
+-- Shows how a hit from attackerRoot, which took the health from before, landed on the body. reel is how long a hit
+-- that stunned it, or left it recovering, holds it; nil for any other.
+local function react(enemy: Enemy, before: EnemyState.State, reel: number?, attackerRoot: BasePart)
+	local body, state = enemy.body, enemy.state
+	if not body or state.mode == "defeated" or state.health == before.health then
+		return
+	end
+	local facing, offset = body.root.CFrame.LookVector, attackerRoot.Position - body.root.Position
+	local lookX, lookZ = AimMath.horizontal(facing.X, facing.Z)
+	local direction =
+		ReactionRules.direction(lookX or 0, lookZ or -1, offset.X, offset.Z, ReactionConfig.frontHalfAngle)
+	local reaction = ReactionRules.enemy(reel ~= nil, state.mode == "flinch" and before.mode ~= "flinch", direction)
+	if reaction then
+		local speed = if reel then ReactionConfig.staggerLength / math.max(0.1, reel) else 1
+		EnemyBody.react(body, reaction, speed)
+	end
+end
+
+-- Tells the player's own client which hit reaction to play
+local function showHit(hit: PendingHit)
+	local direction = ReactionRules.direction(hit.lookX, hit.lookZ, hit.toX, hit.toZ, ReactionConfig.frontHalfAngle)
+	local config = ReactionConfig.player
+	hit.player:SetAttribute(config.clipAttribute, direction)
+	hit.player:SetAttribute(config.timeAttribute, Workspace:GetServerTimeNow())
+end
+
+-- A player's blow has reached it: its guard may stop it
+local function onHit(
+	enemy: Enemy,
+	body: EnemyBody.Body,
+	amount: number,
+	attacker: Player,
+	traits: DamageTargets.Traits?
+)
+	local share = if traits then traits.charged else nil
+	local charged = share ~= nil
+	local character = attacker.Character
+	local found = character and character:FindFirstChild("HumanoidRootPart")
+	local root = if found and found:IsA("BasePart") then found else nil
+	local covered = false
+	local rules = enemy.definition.guard
+	if root and rules then
+		local facing = body.root.CFrame.LookVector
+		local facingX, facingZ = AimMath.horizontal(facing.X, facing.Z)
+		local offset = root.Position - body.root.Position
+		covered = EnemyGuard.covers(facingX or 0, facingZ or -1, offset.X, offset.Z, rules)
+	end
+	local previous = enemy.state
+	local recovery = if charged then AttackConfig.charge.recovery else nil
+	local state, outcome, staggered =
+		EnemyState.struck(previous, amount, covered, os.clock(), enemy.definition, StunConfig.immunity, recovery, share)
+	-- A hit tells it who is there, unless the hit did nothing
+	if state ~= previous and root then
+		local at = root.Position
+		state = EnemyState.alert(state, attacker.UserId, { x = at.X, y = at.Y, z = at.Z }, Config.detection)
+	end
+	local stunned = staggered and not outcome -- a broken guard is shown below
+	-- A full charge does not stun; the dash swing's hits do, under the damage or not
+	local heavy = HitPlan.stuns(amount, ReactionConfig.enemy.heavyDamage, if traits then traits.heavy else nil, charged)
+	if not outcome and state.health < previous.health and heavy then
+		local after = EnemyState.stun(state, os.clock(), StunConfig.heavyHit, StunConfig.immunity, enemy.definition)
+		stunned = stunned or after ~= state
+		state = after
+	end
+	apply(enemy, state)
+	if root then
+		local reel: number? = nil
+		if stunned then
+			reel = (enemy.state.stunUntil or 0) - os.clock()
+		elseif charged and not outcome and not enemy.state.swing then
+			reel = recovery
+		end
+		react(enemy, previous, reel, root) -- nothing if the guard stopped it
+	end
+	if stunned and enemy.body == body then
+		GuardService.show(body.model, root, StunConfig.outcome)
+	end
+	if outcome and enemy.body == body then
+		local stagger = enemy.definition.stagger
+		EnemyBody.playGuard(body, outcome, if stagger then stagger.stunTime else GuardConfig.stagger.stunTime)
+		GuardService.show(body.model, root, if outcome == "break" then "broken" else outcome)
+		if outcome == "break" then
+			GuardService.show(body.model, root, StunConfig.outcome)
+		end
+		if outcome == "parry" then
+			GuardService.parriedByEnemy(attacker)
+		end
+	end
+end
+
 local function spawnBody(enemy: Enemy)
 	hideBody(enemy)
 	local body = EnemyBody.create(enemy.template, enemy.home, enemy.parent, enemy.definition)
@@ -274,6 +404,7 @@ local function spawnBody(enemy: Enemy)
 	enemy.body = body
 	enemy.swings = 0
 	enemy.lunged = 0
+	enemy.rollFrom = nil
 	bodies[model] = enemy
 	body.humanoid.Died:Connect(function()
 		-- Its own defeat has already changed the state; this is for a death that came from elsewhere
@@ -286,16 +417,8 @@ local function spawnBody(enemy: Enemy)
 	model:SetAttribute(DamageableConfig.healthAttribute, enemy.state.health)
 	CollectionService:AddTag(model, Config.tag)
 	showAwareness(body, enemy.state)
-	DamageTargets.register(model, function(amount, attacker)
-		local state = EnemyState.damage(enemy.state, amount, os.clock(), enemy.definition)
-		local character = attacker.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		-- A hit tells it who is there, unless the hit did nothing
-		if state ~= enemy.state and root and root:IsA("BasePart") then
-			local at = root.Position
-			state = EnemyState.alert(state, attacker.UserId, { x = at.X, y = at.Y, z = at.Z }, Config.detection)
-		end
-		apply(enemy, state)
+	DamageTargets.register(model, function(amount, attacker, traits)
+		onHit(enemy, body, amount, attacker, traits)
 	end)
 end
 
@@ -330,6 +453,59 @@ local function updateDefeated(enemy: Enemy, now: number)
 	spawnBody(enemy)
 end
 
+-- Carries a roll on, facing the way it goes. It picks the first way that is clear, and slide stops it at a wall or a
+-- ledge that turns up on the way.
+local function rollOn(enemy: Enemy, body: EnemyBody.Body, target: LivingPlayer?, now: number)
+	local dodge, rules = enemy.state.dodge, enemy.definition.dodge
+	if not dodge or not rules then
+		return
+	end
+	if enemy.rollFrom ~= dodge.from then
+		local offset = if target then target.root.Position - body.root.Position else body.root.CFrame.LookVector
+		local chosen: Vector3? = nil
+		for _, way in EnemyDodge.ways(dodge, offset.X, offset.Z) do
+			local direction = Vector3.new(way.x, 0, way.z)
+			if EnemyBody.isClear(body, direction * rules.distance) then
+				chosen = direction
+				break
+			end
+		end
+		if not chosen then
+			apply(enemy, EnemyState.cannotDodge(enemy.state, now, enemy.definition))
+			return
+		end
+		enemy.rollFrom, enemy.rollWay, enemy.rolled = dodge.from, chosen, 0
+		EnemyBody.roll(body, rules.duration)
+	end
+	EnemyBody.standFacing(body, enemy.rollWay.X, enemy.rollWay.Z)
+	local share = EnemyDodge.share(dodge, now, rules)
+	EnemyBody.slide(body, enemy.rollWay * rules.distance * (share - enemy.rolled))
+	enemy.rolled = share
+end
+
+-- Strafes around its target, turning the way it goes smoothly. Against a wall or a ledge it goes the other way.
+local function circle(
+	enemy: Enemy,
+	body: EnemyBody.Body,
+	view: EnemyState.View,
+	target: LivingPlayer,
+	deltaTime: number
+)
+	local footwork, rules = enemy.state.footwork, enemy.definition.footwork
+	if not footwork or not rules then
+		return
+	end
+	local offset = target.root.Position - body.root.Position
+	local wantedX, wantedZ = Footwork.direction(footwork, view.now, offset.X, offset.Z, rules)
+	enemy.wayX, enemy.wayZ = Footwork.smooth(enemy.wayX, enemy.wayZ, wantedX, wantedZ, rules.acceleration * deltaTime)
+	local x, z = AimMath.horizontal(offset.X, offset.Z)
+	local way = Vector3.new(enemy.wayX, 0, enemy.wayZ)
+	if not EnemyBody.circle(body, way, rules.speed, x or view.facingX, z or view.facingZ) then
+		enemy.wayX, enemy.wayZ = 0, 0
+		apply(enemy, EnemyState.blockedWay(enemy.state, view.now, enemy.definition, random))
+	end
+end
+
 local function act(
 	enemy: Enemy,
 	body: EnemyBody.Body,
@@ -343,14 +519,30 @@ local function act(
 	local target = findPlayer(state.target, living)
 	local point = state.lastSeen
 	local lastSeen = if point then Vector3.new(point.x, point.y, point.z) else nil
-	if action == "chase" and target then
+	local guard, guardRules = state.guard, enemy.definition.guard
+	if guard and guardRules then
+		EnemyBody.setGuard(body, EnemyGuard.isUp(guard, view.now))
+	end
+	showMeter(body, state, enemy.definition.stagger)
+	if action ~= "circle" then
+		enemy.wayX, enemy.wayZ = 0, 0
+	end
+	if action == "dodge" then
+		rollOn(enemy, body, target, view.now)
+	elseif action == "stunned" then
+		-- It neither walks nor turns after its target
+		local facing = body.root.CFrame.LookVector
+		EnemyBody.standFacing(body, facing.X, facing.Z)
+	elseif action == "circle" and target then
+		circle(enemy, body, view, target, deltaTime)
+	elseif action == "chase" and target then
 		-- With a detection meter it only knows where it last saw or heard them
 		EnemyBody.walkTo(body, lastSeen or target.root.Position, view.now)
 	elseif action == "home" then
 		EnemyBody.walkTo(body, enemy.homeRoot, view.now)
 	elseif action == "swing" and state.swing then
 		lungeSpeed = swingOn(enemy, body, state.swing, target, view.now) / deltaTime
-	elseif action == "face" and target then
+	elseif (action == "face" or action == "guard") and target then
 		local offset = target.root.Position - body.root.Position
 		local x, z = AimMath.horizontal(offset.X, offset.Z)
 		EnemyBody.standFacing(body, x or view.facingX, z or view.facingZ)
@@ -367,7 +559,10 @@ local function act(
 		local x, z = AimMath.horizontal(enemy.home.LookVector.X, enemy.home.LookVector.Z)
 		EnemyBody.standFacing(body, x or view.facingX, z or view.facingZ)
 	end
-	EnemyBody.updateRun(body, lungeSpeed)
+	-- With the sword clips every client plays them itself, by the way it moves; see EnemyMoveView
+	if not Config.swordMovement then
+		EnemyBody.updateRun(body, lungeSpeed)
+	end
 end
 
 local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, deltaTime: number)
@@ -404,10 +599,12 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 				toX = offset.X,
 				toZ = offset.Z,
 				at = EnemySwing.hitAt(swing, attack),
+				wait = HitWait.forPing(target:GetNetworkPing(), DodgeConfig.lateMargin, DodgeConfig.lateWait),
 				player = target,
 				humanoid = player.humanoid,
 				damage = attack.damage,
 				kind = attack.kind,
+				breaksGuard = attack.breaksGuard,
 			})
 		end
 	end
@@ -421,25 +618,51 @@ end
 -- Damages for the swings whose wait is over, unless the player answered the blade as its kind asks; see AttackKinds.
 -- The wait goes on even if the enemy is gone by then, because its blow had already landed.
 local function judgeHits(now: number)
-	local due, waiting = HitWait.split(pendingHits, now, DodgeConfig.lateWait)
+	local due, waiting = HitWait.split(pendingHits, now)
 	pendingHits = waiting
 	for _, hit in due do
 		local verdict = AttackKinds.judge(
 			hit.kind,
 			DodgeService.isInvulnerable(hit.player, hit.at),
 			GuardService.judge(hit.player, hit.at, hit.lookX, hit.lookZ, hit.toX, hit.toZ),
-			now < hit.at + DodgeConfig.lateWait + GuardConfig.parryLate
+			now < hit.at + hit.wait + GuardConfig.parryLate
 		)
 		if verdict == "parry" or verdict == "block" then
-			GuardService.report(hit.player, hit.attacker, verdict, hit.damage)
+			GuardService.report(hit.player, hit.attacker, verdict, hit.damage, hit.breaksGuard)
 			if verdict == "parry" and enemies[hit.enemy] then
-				apply(hit.enemy, EnemyState.parried(hit.enemy.state, now, GuardConfig.parryStagger))
+				local state, staggered = EnemyState.parried(
+					hit.enemy.state,
+					now,
+					GuardConfig.parryRecovery,
+					hit.enemy.definition,
+					StunConfig.immunity
+				)
+				apply(hit.enemy, state)
+				local body = hit.enemy.body
+				if body and hit.enemy.state.mode == "flinch" then
+					local stagger = hit.enemy.definition.stagger
+					if staggered and stagger then
+						EnemyBody.react(body, "stagger", ReactionConfig.staggerLength / stagger.stunTime)
+						GuardService.show(body.model, hit.attacker, StunConfig.outcome)
+					else
+						local speed = ReactionConfig.enemy.parriedLength / GuardConfig.parryRecovery
+						EnemyBody.react(body, "parried", speed)
+					end
+				end
 			end
 		elseif verdict == "wait" then
 			table.insert(pendingHits, hit) -- a parry pressed just after the blade may still be on its way
 		elseif verdict == "hit" then
 			-- The humanoid from that moment, so a hit never carries over to a new life
 			hit.humanoid.Health = math.max(0, hit.humanoid.Health - hit.damage)
+			if hit.humanoid.Health > 0 then
+				local heavy = hit.damage >= ReactionConfig.player.heavyDamage
+				-- A stun, from the full meter or a heavy hit, shows the stagger by itself; without one it is a flinch
+				local staggered = GuardService.hit(hit.player, hit.damage)
+				if not (staggered or (heavy and GuardService.stunByHit(hit.player))) then
+					showHit(hit)
+				end
+			end
 		end
 	end
 end
@@ -447,7 +670,7 @@ end
 local function findDefinition(model: Model): EnemyTypes.EnemyDefinition?
 	local id = model:GetAttribute(Config.typeAttribute)
 	local definition = if type(id) == "string" then EnemyRegistry.get(id) else nil
-	return if definition then AttackKinds.definitionFor(definition, Config.variedAttacks) else nil
+	return if definition then AttackKinds.definitionFor(definition, Config) else nil
 end
 
 local function add(instance: Instance)
@@ -487,6 +710,11 @@ local function add(instance: Instance)
 		swings = 0,
 		lunged = 0,
 		body = nil,
+		wayX = 0,
+		wayZ = 0,
+		rollFrom = nil,
+		rollWay = Vector3.zero,
+		rolled = 0,
 	}
 	enemies[enemy] = true
 	-- The first body is a copy too, so every life starts the same
@@ -505,12 +733,45 @@ local function onUntagged(instance: Instance)
 	end
 end
 
+-- A player has begun a swing: the enemies that fight them may guard
+local function onPlayerAttack(player: Player)
+	makeNoise(player)
+	local now = os.clock()
+	attackedAt[player.UserId] = now
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	for enemy in enemies do
+		local body = enemy.body
+		if body and enemy.state.target == player.UserId then
+			local offset = root.Position - body.root.Position
+			local facing = body.root.CFrame.LookVector
+			local x, z = AimMath.horizontal(facing.X, facing.Z)
+			local state = EnemyState.threatened(
+				enemy.state,
+				player.UserId,
+				offset.X,
+				offset.Z,
+				x or 0,
+				z or -1,
+				now,
+				enemy.definition,
+				random
+			)
+			apply(enemy, state)
+		end
+	end
+end
+
 function EnemyService.start()
-	AttackService.onAttack(makeNoise)
+	AttackService.onAttack(onPlayerAttack)
 	DodgeService.onDodge(makeNoise)
 	Players.PlayerRemoving:Connect(function(player)
 		noisyAt[player.UserId] = nil
 		running[player.UserId] = nil
+		attackedAt[player.UserId] = nil
 	end)
 	CollectionService:GetInstanceAddedSignal(Config.tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(Config.tag):Connect(onUntagged)
@@ -534,8 +795,13 @@ function EnemyService.start()
 		end
 		local living: { LivingPlayer }? = nil
 		for enemy in table.clone(enemies) do -- a copy, because an update can remove one
-			-- A swing turns, lunges and hits every frame; the rest can wait
-			if due or enemy.state.swing then
+			-- A swing turns, lunges and hits every frame, and footwork and a guard must be smooth; the rest can wait
+			local state = enemy.state
+			local fighting = state.mode == "chase" and state.footwork ~= nil
+			local guarding = state.guard ~= nil and EnemyGuard.isBusy(state.guard, os.clock())
+			local dodge, rules = state.dodge, enemy.definition.dodge
+			local rolling = dodge ~= nil and rules ~= nil and EnemyDodge.isBusy(dodge, os.clock(), rules)
+			if due or state.swing or fighting or guarding or rolling then
 				living = living or findLivingPlayers()
 				updateEnemy(enemy, living :: { LivingPlayer }, os.clock(), deltaTime)
 			end

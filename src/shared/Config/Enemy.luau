@@ -7,6 +7,21 @@ return {
 
 	-- false turns off the new attacks of issue #154 (other speeds, unblockable, undodgeable): the one-line switch back
 	variedAttacks = true,
+	-- false leaves only single swings: the one-line switch back from the combos of issue #161
+	comboAttacks = true,
+	-- false turns off the quick counter after a swing, and the time it cannot be flinched with it (issue #161)
+	counterAttacks = true,
+	-- false turns off strafing, backing off and waiting for openings (issue #164): it walks in and attacks as before
+	footwork = true,
+	-- Enemies stand and move with the player's drawn sword clips, played by every client; false brings back the server's
+	-- plain run
+	swordMovement = true,
+	-- false leaves enemies without a guard of their own (issue #165)
+	enemyGuard = true,
+	-- false leaves enemies that never dodge
+	enemyDodge = true,
+	-- false makes the guard breaking attacks ordinary ones (issue #165)
+	guardBreaks = true,
 
 	updateInterval = 0.1, -- seconds between an enemy's decisions
 	home = {
@@ -51,6 +66,10 @@ return {
 	-- Numbers and text on the model, for clients to draw the meter
 	detectionAttribute = "EnemyDetection",
 	awarenessAttribute = "EnemyAwareness",
+
+	-- Number on the model, 0 to 1: how full its stagger meter is
+	staggerMeterAttribute = "EnemyStaggerMeter",
+	circleStep = 3, -- studs ahead it walks to while circling, and looks for walls and ledges
 
 	defeatedVisibleTime = 1, -- seconds a defeated enemy stays visible
 

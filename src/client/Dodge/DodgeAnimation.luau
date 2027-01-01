@@ -30,6 +30,7 @@ end
 
 function DodgeAnimation.play(character: Model)
 	if character == owner and track then
+		track:Stop(0) -- a chained roll starts the clip anew, so RollVfx hears of it
 		track:Play(Config.fadeInTime, 1, 1)
 		track.TimePosition = 0
 	end

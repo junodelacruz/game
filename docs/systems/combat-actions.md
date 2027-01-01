@@ -29,17 +29,19 @@ Server checks are unchanged: see the remotes in [attack.md](attack.md#remotes) a
 | `charge` | holding the attack button, see [attack.md](attack.md#charged-slash) | no | yes | yes | no |
 | `roll` | the dodge roll | no | no | no | no |
 | `guard` | [guarding](guard.md) | yes | yes | no | no |
-| `stagger` | a [broken guard](guard.md#guard-break), which first stops what is under way | no | no | no | no |
+| `stagger` | a [stun](hit-reactions.md#stun): a broken guard, a full stagger meter or a heavy hit, which first stops what is under way | no | no | no | no |
 
 The released slash is an attack like any other, with its own wind-up, strike and recovery. A guard key held since
 before the charge does not give it up; only a new press does.
 
-The table only says what may interrupt. The combo's timing, the roll's cooldown and conditions such as standing on
+After an enemy parries a blow, `lockAttack` refuses attacks alone for a moment, whatever the phase.
+
+The table only says what may interrupt. The combo's timing, the gap and stamina of rolls and conditions such as standing on
 the ground still apply.
 
 ### Early presses
 - A press that may not start yet waits `buffer` seconds: `attack` 0.6, long enough to last from the start of a swing
-  or a roll to its end, `dodge` 0.2, so a press just before the cooldown ends still rolls, and `guard` 0.2 (a held key
+  or a roll to its end, `dodge` 0.55, so a press during a roll rolls again after it, and `guard` 0.2 (a held key
   raises the guard whenever it can anyway).
 - Only the latest press is remembered.
 - A press is dropped when the character cannot do it at all, such as attacking with the sword sheathed.

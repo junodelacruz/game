@@ -4,8 +4,9 @@
 
 local DodgeRules = {}
 
-function DodgeRules.canStart(startedAt: number?, now: number, cooldown: number, slack: number): boolean
-	return startedAt == nil or now - startedAt >= cooldown - slack
+-- interval is from the start of one roll to the soonest start of the next
+function DodgeRules.canStart(startedAt: number?, now: number, interval: number, slack: number): boolean
+	return startedAt == nil or now - startedAt >= interval - slack
 end
 
 function DodgeRules.isWithin(startedAt: number?, now: number, duration: number): boolean
@@ -22,10 +23,31 @@ function DodgeRules.pressAge(claimed: unknown, now: number, cap: number): number
 	return math.clamp(now - claimed, 0, cap)
 end
 
--- Did the roll protect at this moment? Unlike isWithin, a moment before the roll began is not covered, because a hit is
--- judged after it lands and a press made after the blade must not count.
-function DodgeRules.covers(startedAt: number?, at: number, duration: number): boolean
-	return startedAt ~= nil and at >= startedAt and at - startedAt < duration
+-- When the latest roll protects, and the one before it: a hit is judged after it lands, and the next roll of a chain
+-- may have begun by then
+export type Protection = { from: number, to: number, lastFrom: number?, lastTo: number? }
+
+-- The protection after a roll pressed at pressedAt. Protection never runs on from the roll before: at least gap is
+-- left open between the two, however close together a client claims to have pressed.
+function DodgeRules.protect(previous: Protection?, pressedAt: number, duration: number, gap: number): Protection
+	local from = if previous then math.max(pressedAt, previous.to + gap) else pressedAt
+	return table.freeze({
+		from = from,
+		to = math.max(from, pressedAt + duration),
+		lastFrom = if previous then previous.from else nil,
+		lastTo = if previous then previous.to else nil,
+	})
+end
+
+-- Did a roll protect at this moment? A moment before the roll began is not covered, because a press made after the
+-- blade must not count.
+function DodgeRules.protects(protection: Protection?, at: number): boolean
+	if not protection then
+		return false
+	end
+	local lastFrom, lastTo = protection.lastFrom, protection.lastTo
+	return (at >= protection.from and at < protection.to)
+		or (lastFrom ~= nil and lastTo ~= nil and at >= lastFrom and at < lastTo)
 end
 
 -- Studs per second this long into the roll: fastest at the start, covering distance over the whole duration

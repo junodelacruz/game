@@ -29,11 +29,19 @@ local attackOf: { [string]: number } = {} -- the combo step of each clip, enemie
 for attack, hit in AttackConfig.combo.hits do
 	attackOf[hit.clip] = attack
 end
--- A charged slash or a dash swing with a clip of its own
-local release = AttackConfig.charge.release
-attackOf[release.clip] = attackOf[release.clip] or release.effect
-local dash = AttackConfig.dash
-attackOf[dash.clip] = attackOf[dash.clip] or dash.effect
+-- The charged slash and the dash swing hit twice, each hit with a marker and effects of its own
+type Blow = { marker: string, effect: number, slash: string? }
+local blows: { [string]: { [string]: Blow } } = {} -- by clip, then marker
+local markerNames: { [string]: boolean } = { [Config.startMarker] = true }
+for _, attack in { AttackConfig.charge.release, AttackConfig.dash } :: { { clip: string, hits: { Blow } } } do
+	attackOf[attack.clip] = attack.hits[1].effect
+	local byMarker: { [string]: Blow } = {}
+	for _, blow in attack.hits do
+		byMarker[blow.marker] = blow
+		markerNames[blow.marker] = true
+	end
+	blows[attack.clip] = byMarker
+end
 local slashOf: { [string]: string } = {} -- enemy clips whose slash has a shape of its own
 for _, definition in EnemyRegistry.definitions do
 	for _, attack in definition.attacks do
@@ -46,7 +54,7 @@ end
 
 -- The latest swing of each player's character. A hit is matched to one of them, because the server does not say who made
 -- it. Enemies are left out: they cannot damage targets, and one swinging nearby would take over a player's hit.
-type Swing = { attack: number, at: number, frozen: boolean }
+type Swing = { attack: number, at: number, frozen: boolean, shape: string? }
 local latest: { [BasePart]: Swing } = setmetatable({}, { __mode = "k" }) :: any
 
 -- The latest swing of each enemy, to match with a player's loss of health
@@ -71,11 +79,16 @@ local function findAttacker(target: BasePart, from: { [BasePart]: any }, reach: 
 	return if index then roots[index] else nil
 end
 
--- An enemy hit a player. Only the flash: no freeze, shake or sound.
+-- An enemy hit a player: the flash and that attack's hit sound, no freeze or shake. A blocked or parried blow takes no
+-- health, so it does not come here; GuardVfx has its sounds.
 local function onPlayerHit(target: BasePart)
 	local root = findAttacker(target, enemySwings, Config.hit.enemyMaxReach)
-	if root and isNear(target.Position) then
-		local swing = enemySwings[root]
+	if not root then
+		return
+	end
+	local swing = enemySwings[root]
+	AttackSound.hit(target, swing.attack)
+	if isNear(target.Position) then
 		local shape = if swing.shape then (Config.slash.named :: any)[swing.shape] else nil
 		HitView.play(target, root, swing.attack, shape and shape.push)
 	end
@@ -96,7 +109,8 @@ local function onHit(target: BasePart)
 	end
 	AttackSound.hit(target, swing.attack)
 	if isNear(target.Position) then
-		HitView.play(target, root, swing.attack)
+		local shape = if swing.shape then (Config.slash.named :: any)[swing.shape] else nil
+		HitView.play(target, root, swing.attack, shape and shape.push)
 	end
 end
 
@@ -112,8 +126,7 @@ local function watchAttacks(animator: Animator, started: OnAttack?, markers: { [
 		local animation = track.Animation
 		local clip = if animation then animation.AnimationId else ""
 		local attack = attackOf[clip]
-		-- A clip held still is a pose, such as the charge's, not an attack
-		if not attack or track.Speed == 0 then
+		if not attack then
 			return
 		end
 		if started then
@@ -164,20 +177,32 @@ local function watchCharacter(character: Model)
 		health = new
 	end)
 
+	local reached: { [string]: OnAttack } = {
+		[DustConfig.plantMarker] = function(attack)
+			DustVfx.plant(root, attack)
+		end,
+	}
+	for marker in markerNames do
+		reached[marker] = function(attack, clip)
+			local byMarker = blows[clip]
+			local blow = byMarker and byMarker[marker]
+			-- A clip with blows of its own takes each one's effects; any other has one slash, at the start marker
+			if byMarker and not blow or not byMarker and marker ~= Config.startMarker then
+				return
+			end
+			local effect = if blow then blow.effect else attack
+			local shape = if blow then blow.slash else nil
+			latest[root] = { attack = effect, at = os.clock(), frozen = false, shape = shape }
+			slash(root, effect, shape)
+		end
+	end
+
 	watchAttacks(animator, function(attack)
 		local sword = character:FindFirstChild(Config.glint.sword)
 		if sword and sword:IsA("BasePart") and isNear(root.Position) then
 			GlintView.play(sword, attack)
 		end
-	end, {
-		[DustConfig.plantMarker] = function(attack)
-			DustVfx.plant(root, attack)
-		end,
-		[Config.startMarker] = function(attack)
-			latest[root] = { attack = attack, at = os.clock(), frozen = false }
-			slash(root, attack)
-		end,
-	})
+	end, reached)
 end
 
 -- The slash and swing sound of an enemy. Returns the function that ends them, also in the middle of a swing.

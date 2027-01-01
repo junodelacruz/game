@@ -1,5 +1,5 @@
 --!strict
--- Plays the sounds of attacks and rolls where they happen. Every client plays them itself, with the effects.
+-- Plays the sounds of attacks, rolls and the guard where they happen. Every client plays them itself, with the effects.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -57,6 +57,9 @@ end
 local swings: { Sound } = {}
 local hits: { Sound } = {}
 local rolls: { Sound } = {}
+local stuns: { Sound } = {} -- only the variants that have an asset
+-- By outcome, only the variants that have an asset
+local guards: { [string]: { Sound } } = {}
 
 local function nothing() end
 
@@ -107,11 +110,40 @@ function AttackSound.roll(root: BasePart)
 	play(rolls[1], root)
 end
 
+-- Plays one of the outcome's variants, "block" or "parry". False if it has none yet.
+function AttackSound.guard(root: BasePart, outcome: string): boolean
+	local variants = guards[outcome]
+	if not variants or #variants == 0 then
+		return false
+	end
+	play(variants[math.random(#variants)], root)
+	return true
+end
+
+-- Plays one of the stun variants, if any has an asset yet
+function AttackSound.stun(root: BasePart)
+	if #stuns > 0 then
+		play(stuns[math.random(#stuns)], root)
+	end
+end
+
+local function buildVariants(settings: { assets: { string }, volume: number }): { Sound }
+	local variants: { Sound } = {}
+	for _, sound in build(settings) do
+		if sound.asset ~= "" then
+			table.insert(variants, sound)
+		end
+	end
+	return variants
+end
+
 function AttackSound.start()
 	folder.Parent = SoundService
 	swings = build(Config.swings)
 	hits = build(Config.hits)
 	rolls = build(Config.rolls)
+	stuns = buildVariants(Config.stuns)
+	guards = { block = buildVariants(Config.blocks), parry = buildVariants(Config.parries) }
 end
 
 return AttackSound

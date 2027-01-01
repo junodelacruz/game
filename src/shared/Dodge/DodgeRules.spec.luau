@@ -28,17 +28,27 @@ return {
 		assert(DodgeRules.pressAge(nil, 10, 0.15) == nil, "accepted nothing")
 	end,
 	["a roll covers a hit only from its start, for the window"] = function()
-		assert(not DodgeRules.covers(nil, 10, 0.35), "no roll")
-		assert(DodgeRules.covers(10, 10, 0.35), "pressed as it landed")
-		assert(DodgeRules.covers(10, 10.34, 0.35), "inside")
-		assert(not DodgeRules.covers(10, 10.36, 0.35), "over")
-		assert(not DodgeRules.covers(10.01, 10, 0.35), "pressed after the blade")
+		assert(not DodgeRules.protects(nil, 10), "no roll")
+		local roll = DodgeRules.protect(nil, 10, 0.35, 0.1)
+		assert(DodgeRules.protects(roll, 10), "pressed as it landed")
+		assert(DodgeRules.protects(roll, 10.34), "inside")
+		assert(not DodgeRules.protects(roll, 10.36), "over")
+		assert(not DodgeRules.protects(roll, 9.99), "pressed after the blade")
+	end,
+	["a chain of rolls never protects without a break"] = function()
+		local first = DodgeRules.protect(nil, 10, 0.5, 0.1)
+		-- Claimed as close together as the server accepts
+		local second = DodgeRules.protect(first, 10.5, 0.5, 0.1)
+		assert(DodgeRules.protects(second, 10.49), "the first roll, judged after the second began")
+		assert(not DodgeRules.protects(second, 10.55), "the gap")
+		assert(DodgeRules.protects(second, 10.65), "the second")
+		assert(not DodgeRules.protects(second, 11.01), "protection stretched past its roll")
 	end,
 	["a late dodge saves only if its press was before the hit and within the cap"] = function()
 		local cap, window, hitAt = DodgeConfig.lateWait, DodgeConfig.invulnerableTime, 100
 		local function saved(pressed: number, arrived: number): boolean
 			local age = assert(DodgeRules.pressAge(pressed, arrived, cap))
-			return DodgeRules.covers(arrived - age, hitAt, window)
+			return DodgeRules.protects(DodgeRules.protect(nil, arrived - age, window, DodgeConfig.gap), hitAt)
 		end
 		assert(saved(99.95, 100.1), "pressed before, arrived in time")
 		assert(not saved(100.05, 100.1), "pressed after the blade")
@@ -56,14 +66,13 @@ return {
 		end
 		assert(math.abs(travelled - distance) < 0.001, `travelled {travelled}`)
 	end,
-	["config: the protection is short"] = function()
-		local window = DodgeConfig.invulnerableTime
-		assert(window >= 0.2 and window <= 0.25, "outside the combat study's 0.2 to 0.25 s")
+	["config: a roll still on screen when the blade lands is safe (issue #163)"] = function()
+		assert(DodgeConfig.invulnerableTime >= DodgeConfig.duration, "the end of the roll can be hit")
 	end,
 	["the config makes sense"] = function()
 		assert(DodgeConfig.invulnerableTime <= DodgeConfig.duration, "protection outlasts the roll")
 		assert(DodgeConfig.lateWait >= 0 and DodgeConfig.lateWait <= 0.15, "the cap was decided as 0.15 s at most")
-		assert(DodgeConfig.duration <= DodgeConfig.cooldown, "rolls would overlap")
+		assert(DodgeConfig.gap > 0, "a chain of rolls would never be open")
 		assert(DodgeConfig.startSpeed >= 1 and DodgeConfig.startSpeed < 2, "the roll must slow down, not stop")
 	end,
 }

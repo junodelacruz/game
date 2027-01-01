@@ -73,6 +73,8 @@ return {
 			-- turn: degrees the cross is turned; the shape differs too, for those who cannot tell the colours apart
 			unblockable = { color = Color3.fromRGB(255, 45, 35), turn = 45 }, -- dodge it
 			undodgeable = { color = Color3.fromRGB(50, 140, 255), turn = 0 }, -- block or parry it
+			-- Not a kind: an attack that breaks a held guard (issue #165). Parry it or roll
+			breaksGuard = { color = Color3.fromRGB(255, 180, 30), turn = 22.5 },
 		},
 		-- Kept small and dim: much bigger or brighter covers the enemy (Studio playtest of issue #154)
 		arm = { length = 0.7, width = 0.16 },
@@ -145,10 +147,39 @@ return {
 			},
 		},
 
-		-- Shapes for enemy attacks whose clips the combo's do not match, named by the attack's slash in its type's
-		-- file. Its effect still gives the sound and the hit flash, which a shape's push, if it has one, points the
+		-- Shapes for the dash swing's hits (Config/Attack) and for enemy attacks whose clips the combo's do not match,
+		-- named by the attack's slash. Its effect still gives the sound and the hit flash, which a shape's push, if it has one, points the
 		-- way its own blade goes. Fitted to the blade tip in the exported poses.
 		named = {
+			-- The dash swing's first hit: rising from the lower left to the upper right
+			rising = {
+				kind = "arc",
+				center = Vector3.new(0, 0.4, -1),
+				radius = 7,
+				from = -100,
+				to = 90,
+				pitch = 18,
+				roll = 38,
+				bank = 15,
+				width = 2.3,
+				peak = 0.6,
+				push = Vector3.new(0.7, 1, -0.5),
+			},
+			-- Its second: a full level turn around the character, left to right, ending past the front. Wider and larger
+			-- than the others, because the body hides the blade
+			spin = {
+				kind = "arc",
+				center = Vector3.new(0, 0, 0),
+				radius = 8,
+				from = -200,
+				to = 160,
+				pitch = 4,
+				roll = 0,
+				bank = 25,
+				width = 2.6,
+				peak = 0.75,
+				push = Vector3.new(1, 0.1, -0.5),
+			},
 			-- Red sweep: level, from the right of the swinger to its left
 			sweepLeft = {
 				kind = "arc",

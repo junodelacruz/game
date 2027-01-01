@@ -46,6 +46,21 @@ return {
 		assert(near(swing.startedAt, 10.1), "not announced ahead")
 		assert(near(EnemySwing.hitAt(swing, ATTACK), 10.7), "the wind-up must stay whole")
 	end,
+	["lunge: over lungeSettle before the hit"] = function()
+		local rules = table.clone(RULES) :: any
+		rules.lungeSettle = 0.08
+		assert(EnemySwing.lungeShare(swinging(), 10.49, ATTACK, rules) == 0, "not yet")
+		assert(EnemySwing.lungeShare(swinging(), 10.72, ATTACK, rules) == 1, "arrived before the blade")
+	end,
+	["counter: one swing with its own wind-up and no hold"] = function()
+		local rules = table.clone(RULES) :: any
+		rules.counter = { attack = 2, windUp = 0.4, window = 1 }
+		local swing = EnemySwing.counter(0, -5, 1, 0, 10, rules)
+		assert(swing.counter and swing.attack == 2 and swing.hold == 0, "wrong swing")
+		assert(not EnemySwing.hasNext(swing), "no follow-up")
+		local attack = EnemySwing.attackOf(swing, { ATTACK, ATTACK }, rules)
+		assert(near(EnemySwing.hitAt(swing, attack), 10.4), "its own wind-up")
+	end,
 	["isClose: up to and including the start distance, measured flat"] = function()
 		assert(EnemySwing.isClose(0, 0, 6, 4, RULES), "at the distance")
 		assert(not EnemySwing.isClose(0, 0, 6.01, 4, RULES), "past the distance")

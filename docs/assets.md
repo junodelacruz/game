@@ -24,6 +24,18 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Enemy delayed cut animation, `enemy_delayed_cut` (`106778136999329`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy red sweep animation, `enemy_red_sweep` (`88744043349071`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy blue thrust animation, `enemy_blue_thrust` (`127943393745239`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_front` (`125372386602823`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_left` (`114590552063307`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_right` (`77523534033912`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_front_upper` (`139363795655944`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_left_upper` (`75902651512213`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_right_upper` (`138447295888171`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `stagger_upper` (`80774824910768`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `parried` (`126839801886897`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `stagger`, full body (`84257472352937`), not used | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Dash swing combo animation, `dash_combo` (`71339984644158`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Charge hold animation, `charge_hold` (`84322741706612`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Charged release combo animation, `release_combo` (`99796618075329`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword attack while running animation (`99156996817801`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Back pedal animation (`90968580238427`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Strafe left animation (`73673895499017`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
@@ -52,6 +64,9 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Recording `rustling` in `assets/sounds/dodge/sources`, layer of the roll sound | OpenGameArt: Fabric rustling | https://opengameart.org/content/fabric-rustling | CC0 | junodelacruz | 2026-12-31 |
 | Recordings `thwack-*` in `assets/sounds/dodge/sources`, layers of the roll sound | OpenGameArt: Thwack Sounds | https://opengameart.org/content/thwack-sounds | CC0 | junodelacruz | 2026-12-31 |
 | Dodge roll sound, `dodge_roll` (`134545042884286`) | Layered from the CC0 recordings listed here | `assets/sounds/dodge/build_dodge_sounds.py` (`roll_a`), published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2026-12-31 |
+| Sword block sound, `sword_block` (`140397923151705`) | Layered from the CC0 recordings listed here | `assets/sounds/guard/build_guard_sounds.py` (`block2`), published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2026-12-31 |
+| Sword parry sound, `sword_parry` (`78464833634606`) | Layered from the CC0 recordings listed here | `assets/sounds/guard/build_guard_sounds.py` (`parry3`), published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2026-12-31 |
+| Stun sound, `stun` (`108673045365815`) | Layered from CC0 recordings | `assets/sounds/stun/build_stun_sounds.py` (`stun2`), published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2026-12-31 |
 | Sword swing sound 1, `sword_swing_1` (`103335256594590`) | Layered from the CC0 recordings listed here | `assets/sounds/attack/build_attack_sounds.py`, published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2026-12-30 |
 | Sword swing sound 2, `sword_swing_2` (`108878946299833`) | Layered from the CC0 recordings listed here | `assets/sounds/attack/build_attack_sounds.py`, published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2026-12-30 |
 | Sword swing sound 3, `sword_swing_3` (`107215361837408`) | Layered from the CC0 recordings listed here | `assets/sounds/attack/build_attack_sounds.py`, published through Open Cloud under A6 Atelier | Original mix of CC0 recordings | junodelacruz | 2026-12-30 |

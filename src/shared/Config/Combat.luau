@@ -15,7 +15,7 @@ return {
 		charge = { attack = false, dodge = true, guard = true, move = false },
 		roll = { attack = false, dodge = false, guard = false, move = false },
 		guard = { attack = true, dodge = true, guard = false, move = false },
-		-- A broken guard
+		-- Stunned: a broken guard, a full stagger meter or a heavy hit
 		stagger = { attack = false, dodge = false, guard = false, move = false },
 	},
 
@@ -23,7 +23,8 @@ return {
 	buffer = {
 		-- Long enough that a click made at the start of a swing or a roll still counts when it ends
 		attack = 0.6,
-		dodge = 0.2,
+		-- Long enough that a press made during a roll rolls again after it (Config/Dodge duration and gap)
+		dodge = 0.55,
 		-- A key still held raises the guard whenever it can, so this only matters for a tap
 		guard = 0.2,
 	},

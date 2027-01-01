@@ -5,6 +5,8 @@ local fs = require("@lune/fs")
 local Config = require("../Config/Enemy")
 local DodgeConfig = require("../Config/Dodge")
 local GuardConfig = require("../Config/Guard")
+local AttackConfig = require("../Config/Attack")
+local AttackKinds = require("./AttackKinds")
 local EnemyRegistry = require("./EnemyRegistry")
 local EnemyValidator = require("./EnemyValidator")
 
@@ -21,16 +23,44 @@ return {
 			)
 		end
 	end,
-	["registered enemies: a follow-up hits after the hit before it is judged, so a parry can cut it"] = function()
+	["registered enemies: a follow-up hits late enough to be answered by itself (issue #161)"] = function()
 		for _, definition in EnemyRegistry.definitions do
-			local follow = definition.swing.followUp
-			assert(follow.link + follow.windUp > DodgeConfig.lateWait, `{definition.id}: follows up too fast`)
+			local swing = definition.swing
+			local follow = swing.followUp
+			local gap = follow.link + (swing.lead or 0) + follow.windUp
+			-- A parry can cut it, a second press can parry, and the player gets no more than one hit in between
+			assert(follow.link + follow.windUp > DodgeConfig.lateWait + GuardConfig.parryLate, "follows up too fast")
+			assert(gap >= GuardConfig.rearmTime, `{definition.id}: the guard cannot parry both`)
+			local hits = AttackConfig.combo.hits
+			local second = hits[1].chainAt + hits[2].hitTime
+			assert(gap < second, `{definition.id}: two player hits fit between the hits of a combo`)
 		end
 	end,
-	["registered enemies: they swing once at a time (issue #141)"] = function()
+	["registered enemies: the combo switch leaves single swings (issues #141 and #161)"] = function()
 		for _, definition in EnemyRegistry.definitions do
-			for _, combo in definition.combos do
-				assert(#combo == 1, `{definition.id}: has a follow-up`)
+			for _, varied in { true, false } do
+				local off = AttackKinds.definitionFor(definition, {
+					variedAttacks = varied,
+					comboAttacks = false,
+					counterAttacks = false,
+				})
+				assert(#off.combos > 0, `{definition.id}: nothing left to swing`)
+				for _, combo in off.combos do
+					assert(#combo == 1, `{definition.id}: has a follow-up`)
+				end
+				assert(off.swing.counter == nil, `{definition.id}: still counters`)
+			end
+		end
+	end,
+	["registered enemies: a counter warns long enough and lands before a third hit (issue #161)"] = function()
+		for _, definition in EnemyRegistry.definitions do
+			local counter = definition.swing.counter
+			if counter then
+				local warning = (definition.swing.lead or 0) + counter.windUp
+				local hits = AttackConfig.combo.hits
+				local third = hits[1].chainAt + hits[2].chainAt + hits[3].hitTime - hits[1].hitTime
+				assert(warning >= 0.4, `{definition.id}: the counter warns too briefly`)
+				assert(warning + Config.updateInterval < third, `{definition.id}: the counter is too slow`)
 			end
 		end
 	end,

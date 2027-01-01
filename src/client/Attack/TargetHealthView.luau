@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Damageable)
+local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
 local ScreenUI = require(script.Parent.Parent.UI.ScreenUI)
 local TargetHealthLogic = require(script.Parent.TargetHealthLogic)
 local TargetWatch = require(script.Parent.TargetWatch)
@@ -61,6 +62,28 @@ local function showNumber(root: BasePart, amount: number)
 	end)
 end
 
+-- A thin bar under an enemy's health that fills with its stagger meter, while it is not empty
+local function addStaggerBar(model: Instance, root: BasePart): () -> ()
+	local size = UDim2.fromOffset(DISPLAY.barSize.width, DISPLAY.staggerBarHeight)
+	local gui = billboard(root, size, DISPLAY.height - DISPLAY.staggerBarDrop)
+	local bar = frame(frame(gui, DISPLAY.backColor), DISPLAY.staggerColor)
+
+	local function draw()
+		local share = model:GetAttribute(EnemyConfig.staggerMeterAttribute)
+		gui.Enabled = type(share) == "number" and share > 0
+		if type(share) == "number" then
+			bar.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
+		end
+	end
+	draw()
+	local changed = model:GetAttributeChangedSignal(EnemyConfig.staggerMeterAttribute):Connect(draw)
+
+	return function()
+		changed:Disconnect()
+		gui:Destroy()
+	end
+end
+
 local function addBar(model: Instance, root: BasePart): TargetWatch.Watcher
 	local size = UDim2.fromOffset(DISPLAY.barSize.width, DISPLAY.barSize.height)
 	local gui = billboard(root, size, DISPLAY.height)
@@ -72,6 +95,7 @@ local function addBar(model: Instance, root: BasePart): TargetWatch.Watcher
 		bar.Size = UDim2.fromScale(TargetHealthLogic.fill(health, max), 1)
 	end
 	draw()
+	local removeStaggerBar = addStaggerBar(model, root)
 
 	return {
 		healthChanged = function(damage)
@@ -82,6 +106,7 @@ local function addBar(model: Instance, root: BasePart): TargetWatch.Watcher
 		end,
 		gone = function()
 			gui:Destroy()
+			removeStaggerBar()
 		end,
 	}
 end

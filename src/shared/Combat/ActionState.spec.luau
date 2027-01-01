@@ -134,11 +134,29 @@ return {
 		assert(ActionState.isBusy(ActionState.startRoll(ActionState.new(), 0.5, 10), 10.1), "free while rolling")
 		assert(ActionState.isBusy(ActionState.startGuard(ActionState.new(), 10), 11), "free while guarding")
 	end,
+	["a parried blow locks attacks only, and ends the swing"] = function()
+		local hit = { duration = 1, hitTime = 0.3, chainAt = 0.5 }
+		local state = ActionState.lockAttack(ActionState.startAttack(ActionState.new(), hit, 10), 0.8, 10.3)
+		assert(ActionState.phase(state, 10.4) == "idle", "still swinging")
+		assert(not ActionState.allows(state, "attack", 10.4, cancels), "can attack")
+		assert(ActionState.allows(state, "dodge", 10.4, cancels), "cannot roll")
+		assert(ActionState.allows(state, "guard", 10.4, cancels), "cannot guard")
+		assert(ActionState.allows(state, "move", 10.4, cancels), "cannot move")
+		local rolled = ActionState.startRoll(state, 0.3, 10.4)
+		assert(not ActionState.allows(rolled, "attack", 10.9, cancels), "a roll lifted the lock")
+		assert(ActionState.allows(rolled, "attack", 11.2, cancels), "locked too long")
+	end,
 	["a stagger lets nothing through until it is over"] = function()
 		local state = ActionState.startStagger(ActionState.new(), 0.8, 10)
 		for _, interrupt in { "attack", "dodge", "guard", "move" } do
 			assert(not ActionState.allows(state, interrupt :: any, 10.5, CombatConfig.cancels), `{interrupt} allowed`)
 		end
 		assert(ActionState.phase(state, 10.8) == "idle", "did not end")
+	end,
+	["a shorter stagger does not cut a longer one short"] = function()
+		local state = ActionState.startStagger(ActionState.new(), 1.5, 10)
+		state = ActionState.startStagger(state, 0.5, 10.2)
+		assert(ActionState.phase(state, 11.4) == "stagger", "cut short")
+		assert(ActionState.phase(state, 11.5) == "idle", "did not end")
 	end,
 }

@@ -1,6 +1,6 @@
 --!strict
 -- Left Shift rolls in combat: moves the character fast the way the movement keys point and tells the server, which
--- decides the cooldown and the protection from damage. See docs/systems/dodge.md.
+-- decides the gap between rolls, their stamina and the protection from damage. See docs/systems/dodge.md.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Dodge)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local DodgeRules = require(ReplicatedStorage.Shared.Dodge.DodgeRules)
+local Stamina = require(ReplicatedStorage.Shared.Dodge.Stamina)
 local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
@@ -27,6 +28,7 @@ local STEP = "DodgeRoll"
 local player = Players.LocalPlayer
 local startedAt: number? = nil
 local stopRoll: (() -> ())? = nil -- while rolling
+local stamina: Stamina.State? = nil -- this client's own copy of what the server counts
 
 local function roll(remote: RemoteEvent): ActionState.Verdict
 	local character = player.Character
@@ -47,8 +49,12 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 	if not ready then
 		return "drop"
 	end
-	if not DodgeRules.canStart(startedAt, now, Config.cooldown, 0) then
+	if not DodgeRules.canStart(startedAt, now, Config.duration + Config.gap, 0) then
 		return "wait"
+	end
+	-- Not remembered: a roll long after the press would surprise
+	if not Stamina.canSpend(stamina, now, Config.stamina, 0) then
+		return "drop"
 	end
 
 	local moveX, moveZ = CombatMovement.getDirection()
@@ -60,7 +66,11 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 	end
 	local direction = Vector3.new(x, 0, z)
 
+	if stopRoll then
+		stopRoll() -- or its last step would hand its own speed on to this roll
+	end
 	startedAt = now
+	stamina = Stamina.spend(stamina, now, Config.stamina)
 	-- When the roll began, on the server's clock: the server counts it from here, so the trip there does not make it late
 	remote:FireServer(Workspace:GetServerTimeNow())
 
@@ -96,7 +106,12 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 	return "start"
 end
 
--- Ends a roll under way, for a stagger. The cooldown still counts from its start.
+-- The stamina left, for StaminaBar
+function DodgeInput.stamina(): number
+	return Stamina.value(stamina, os.clock(), Config.stamina)
+end
+
+-- Ends a roll under way, for a stagger. Its stamina stays spent.
 function DodgeInput.stop()
 	if stopRoll then
 		stopRoll()
@@ -106,6 +121,9 @@ end
 -- Waits for the server's remote, so start it last
 function DodgeInput.start()
 	DodgeAnimation.start()
+	player.CharacterAdded:Connect(function()
+		startedAt, stamina = nil, nil
+	end)
 	local folder = ReplicatedStorage:WaitForChild(Config.remotes.folder)
 	local remote = folder:WaitForChild(Config.remotes.dodge) :: RemoteEvent
 

@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Guard)
 local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local ActionState = require(ReplicatedStorage.Shared.Combat.ActionState)
+local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
 local GuardRules = require(ReplicatedStorage.Shared.Guard.GuardRules)
 local GuardVfx = require(script.Parent.Parent.Vfx.GuardVfx)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
@@ -29,13 +30,14 @@ local player = Players.LocalPlayer
 local held = false
 local fresh = false -- the next raise is from a new press, so it may parry
 local raisedAt: number? = nil -- while the guard is up
+local recoilUntil: number? = nil -- while the parried clip plays
 -- The same record the server keeps, in the server's time, so this screen can tell what its guard did
 local record = GuardRules.new()
 
 -- Within the cooldown of the latest break, by the server's clock
 local function isBroken(): boolean
-	local brokenAt = player:GetAttribute(Config.meter.brokenAtAttribute)
-	return type(brokenAt) == "number" and Workspace:GetServerTimeNow() < brokenAt + Config.meter.breakCooldown
+	local brokenAt = player:GetAttribute(Config.stagger.brokenAtAttribute)
+	return type(brokenAt) == "number" and Workspace:GetServerTimeNow() < brokenAt + Config.stagger.breakCooldown
 end
 
 local function canGuard(): boolean
@@ -95,7 +97,22 @@ local function keepsReaction(): boolean
 	return GuardLogic.keepsReaction(CombatActions.isGuarding(), CombatActions.isBusy(), moving)
 end
 
+-- The recoil clip keys the whole body, so it gives way to whatever the player does next
+local function stopRecoil()
+	if not recoilUntil or os.clock() >= recoilUntil then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local moving = humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0
+	if moving or CombatActions.isGuarding() or CombatActions.isRolling() then
+		GuardAnimation.stopParried()
+		recoilUntil = nil
+	end
+end
+
 local function step(remote: RemoteEvent)
+	stopRecoil()
 	local startedAt = raisedAt
 	if startedAt then
 		-- An attack or a roll has taken over, or the key is up
@@ -124,6 +141,45 @@ end
 
 function GuardInput.getRecord(): GuardRules.State
 	return record
+end
+
+-- Helpless for duration from the server time in the player's attribute, whenever it is set
+local function staggerOn(attribute: string, duration: number, playClip: (elapsed: number) -> ())
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		local at = player:GetAttribute(attribute)
+		if type(at) ~= "number" then
+			return
+		end
+		local left = at + duration - Workspace:GetServerTimeNow()
+		if left > 0 then
+			-- First stop what is under way, or it would carry on and take the stagger's place
+			CombatActions.forget()
+			DodgeInput.stop()
+			AttackInput.stagger()
+			CombatActions.startStagger(left)
+			playClip(math.max(0, duration - left))
+		end
+	end)
+end
+
+-- An enemy parried this character's blow: the swing is lost and no attack starts for a moment. Not a stun, so moving,
+-- rolling and guarding stay open.
+local function recoverOnParry()
+	local attribute, duration = Config.enemyParry.attribute, Config.enemyParry.recovery
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		local at = player:GetAttribute(attribute)
+		if type(at) ~= "number" or CombatActions.isStaggered() then
+			return
+		end
+		local left = at + duration - Workspace:GetServerTimeNow()
+		if left > 0 then
+			CombatActions.forget()
+			AttackInput.stagger()
+			CombatActions.lockAttack(left)
+			GuardAnimation.playParried(math.max(0, duration - left), duration)
+			recoilUntil = os.clock() + left
+		end
+	end)
 end
 
 -- Waits for the server's remote, so start it last
@@ -162,19 +218,10 @@ function GuardInput.start()
 		lower(remote)
 		record = GuardRules.new()
 	end)
-	player:GetAttributeChangedSignal(Config.meter.brokenAtAttribute):Connect(function()
-		local brokenAt = player:GetAttribute(Config.meter.brokenAtAttribute)
-		if type(brokenAt) == "number" then
-			local left = brokenAt + Config.meter.breakStagger - Workspace:GetServerTimeNow()
-			if left > 0 then
-				-- First stop what is under way, or it would carry on and take the stagger's place
-				CombatActions.forget()
-				DodgeInput.stop()
-				AttackInput.stagger()
-				CombatActions.startStagger(left)
-				GuardAnimation.playBroken(math.max(0, Config.meter.breakStagger - left))
-			end
-		end
+	staggerOn(Config.stagger.brokenAtAttribute, Config.stagger.stunTime, GuardAnimation.playBroken)
+	recoverOnParry()
+	staggerOn(StunConfig.attribute, StunConfig.heavyHit, function(elapsed)
+		GuardAnimation.playStunned(elapsed, StunConfig.heavyHit)
 	end)
 	-- After CombatActions, so a swing or a roll that has just started is seen the same frame
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Character.Value - 1, function()

@@ -4,7 +4,7 @@
 
 local AttackState = {}
 
--- One attack of the combo, or step 0 for a charged slash or a dash swing; each is its own table, so an old one cannot land
+-- One attack of the combo, or step 0 for a charged slash or a dash swing (which hit twice); each is its own table, so an old one cannot land
 export type Swing = { step: number }
 export type Last = { step: number, startedAt: number }
 -- May this step start now, after that attack? ComboRules.allows with the config filled in. The caller passes it in,
@@ -119,10 +119,13 @@ function AttackState.dash(
 end
 
 -- The hit moment. True if this swing is still the pending one and was not cancelled,
--- by sheathing or dying for example.
-function AttackState.land(state: State, swing: Swing, ready: boolean): (State, boolean)
+-- by sheathing or dying for example. more is true if this swing has another hit to come, and then it stays pending.
+function AttackState.land(state: State, swing: Swing, ready: boolean, more: boolean?): (State, boolean)
 	if state.swing ~= swing then
 		return state, false
+	end
+	if more and ready then
+		return state, true
 	end
 	return table.freeze({ last = state.last, freeAt = state.freeAt }), ready
 end

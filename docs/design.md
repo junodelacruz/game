@@ -12,4 +12,4 @@ only; nothing from that game is copied or used.
 
 Study with measured timings: https://claude.ai/artifact/MScfBcYWiNd98qEYZRsw7P (private to its author). Its starting
 values to playtest: enemy warning at least 0.4 s before the first hit, follow-ups 0.3 to 0.4 s apart, dodge
-protection 0.2 to 0.25 s (only once the late-dodge wait, #124, is in), parry window about 0.2 s.
+protection for the whole roll (0.5 s, was 0.25; issue #163), parry window about 0.2 s.

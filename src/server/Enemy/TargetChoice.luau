@@ -13,6 +13,9 @@ export type Candidate = {
 	running: boolean?, -- moving fast enough to be heard
 	fighting: boolean?, -- has just swung or rolled
 	rolledAgo: number?, -- seconds since their latest roll began
+	attackedAgo: number?, -- seconds since their latest swing began
+	guardedFor: number?, -- seconds their guard has been up
+	staggered: boolean?,
 }
 
 function TargetChoice.find(id: TargetId?, players: { Candidate }): Candidate?

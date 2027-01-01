@@ -19,6 +19,8 @@ four touch the world.
 - `EnemySwing`: which attack, when it starts, hits and ends, where it aims and how far it lunges. Its arc is the
   attack's `HitShape`.
 - `PathRules`: when a new path is needed. `Route`: following it, and distances along the ground.
+- `Footwork`: how it circles, backs off and picks its moment. `EnemyGuard`: its guard. `EnemyDodge`: its dodge. Its stagger meter is `Combat/StaggerMeter`.
+- `EnemyMoveView` (client): plays the movement clips by the way each enemy moves.
 - `ClipSpeed` (shared): how fast the run and attack clips play, and where in its clip a swing is at any moment.
 - `EnemyRegistry` and `EnemyValidator` (shared): the list of types, and the check that their data makes sense.
 - `EnemyMover`: walks to a goal, straight or with `PathfindingService`.
@@ -90,13 +92,14 @@ in `combos`.
    that a client hearing of it late still shows the whole wind-up.
 2. It raises the sword during `windUp`, then holds it for a random time up to `holdMax`. Meanwhile it runs after its
    target, down to `stopDistance`, so backing away does not get out of reach.
-3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward in the last
-   `lungeTime`. The lunge stops `stopDistance` short of the target, at walls and at ledges.
+3. It turns after its target until `lockTime` before the hit, and lunges up to `lunge` studs forward from
+   `lungeTime` to `lungeSettle` before the hit, so that the body has also arrived on screens that see it late. The lunge stops `stopDistance` short of the target, at walls and at ledges.
 4. The clip goes on `strikeTime` before the hit. The hit reaches every player in the arc, from where they are then.
-   The damage follows `lateWait` later, unless they [dodged in time](dodge.md#late-presses) or
-   [blocked or parried](guard.md). A parry ends the swing and staggers the enemy. A defeat or flinch during
+   The damage follows as soon as [their press can have arrived](dodge.md#late-presses), unless they [dodged in time](dodge.md#late-presses) or
+   [blocked or parried](guard.md). A parry ends the swing and leaves the enemy open, without stunning it. A defeat or flinch during
    that wait does not take the hit back.
-5. It recovers for `recovery`, then waits a random `pause`. In a combo, only the last swing does this; see below.
+5. It recovers for `recovery`, then waits a random `pause`. In a combo, only the last swing does this; see
+   [combos](#combos) and [the opening](#the-opening-after-an-attack).
 
 | Swordsman attack | Wind-up | Damage | Arc each side | Lunge | Can be flinched |
 | --- | --- | --- | --- | --- | --- |
@@ -116,14 +119,14 @@ and the server applies it.
 | Red sweep (`unblockable`) | 1.0 to 1.1 s | 25 | 10 | dodge (or get out of reach); a guard or parry does nothing |
 | Blue thrust (`undodgeable`) | 0.75 to 0.8 s | 20 | 12 | block or parry; a roll does not avoid it |
 
-- The three older attacks warn 0.6 to 0.95 s, 0.75 to 1.1 s and 0.95 to 1.3 s. All seven are equally likely.
+- The three older attacks warn 0.6 to 0.95 s, 0.75 to 1.1 s and 0.95 to 1.3 s. Each single attack is one choice of the list, beside the [combos](#combos).
 - The two special kinds cannot be flinched. Their warning is drawn by `TellView` (`tell` in `Config/AttackVfx`): a
   coloured cross on the sword tip and a ring that closes onto it as the blade arrives. Red with slanted arms: dodge.
   Blue with upright arms: guard. It is read from the attack's `kind`, so nothing extra is sent.
 - The blue thrust turns after its target until 0.14 s before the hit, ignores the roll's damage-free time, and also
   reaches a player up to 18 studs away who began a roll at most 0.8 s before the blade, with no wall between.
 - So that such a hit comes from the enemy, it dashes after that player from the start of the lunge until their damage
-  shows (`catchFollow`, 0.25 s after the blade), turning after them past its lock, and stays `stopDistance` away. Walls
+  shows (`catchFollow`, 0.21 s after the blade), turning after them past its lock, and stays `stopDistance` away. Walls
   and ledges still stop it. It only dashes after its target: another player it catches is hit where they are.
 - Each has a clip of its own, with `SlashStart` 3 frames before the hit. `hitTime` is the clip's hit frame, which only
   sets how fast the client plays it; when the server hits is `lead`, `windUp` and the hold.
@@ -136,22 +139,127 @@ and the server applies it.
 | Blue thrust | `127943393745239` | 20 | hilt drawn back at chest height |
 
 ### Combos
-An enemy type can chain attacks in `combos`. The Swordsman does not: its combos are single swings, because follow-ups
-made it feel faster than the player expects. With a longer combo, `link` after a hit the next attack starts, aimed anew.
-It winds up for `followUp.windUp` instead of its own time, holds up to `followUp.holdMax` and lunges at most
-`followUp.lunge`. Each swing is dodged, blocked and parried by itself.
+An enemy type can chain attacks in `combos` and `variedCombos` (issue #161). The Swordsman sometimes does: 4 of its 11
+choices with varied attacks, 2 of 6 without. **Set `comboAttacks` in `Config/Enemy` to false for single swings only.**
+`link` after a hit the next attack starts, aimed anew. It winds up for `followUp.windUp` instead of its own time, holds
+up to `followUp.holdMax` and lunges at most `followUp.lunge`. Each swing is dodged, blocked and parried by itself.
 
+| Combo | Varied attacks on | Off |
+| --- | --- | --- |
+| quick slash, sweep | yes | yes |
+| sweep, quick slash | yes | yes |
+| fast cut, sweep | yes | |
+| quick slash, sweep, thrust | yes | |
+
+- Hits come 0.7 to 0.75 s apart, each with 0.5 s of warning. That is more than `rearmTime`, so both can be parried, and
+  room for one hit of the player's in between, not two.
+- Follow-ups are normal attacks: a red or blue one could come before the player can answer it another way.
+- A follow-up cannot be flinched. The first swing can, before its aim locks, as a single one.
 - The combo ends early when the target is out of reach (`startDistance` plus `followUp.lunge`), behind a wall or gone.
   The last swing then recovers in full.
-- A parry or a flinch ends it too.
+- A parry ends it too.
+
+### The opening after an attack
+Short, so that the player gets one hit, or two (issue #161):
+
+- `recovery` and `pause` are short.
+- Hit in its recovery, or up to `counter.window` (1.5 s) after its swing is over, it is not flinched and answers with a
+  counter: the quick slash, wound up in `counter.windUp` (0.5 s of warning with the lead) with no hold, as soon as it
+  can. A first player hit is free; a second one trades.
+- A parry earns its whole recovery: no counter comes out of it.
+- **`counterAttacks = false` in `Config/Enemy`** takes away the counter and the no-flinch time with it.
 
 ### Flinching
 A hit stops the enemy for `flinch.duration` and cancels a light swing whose aim has not locked. A heavy swing, a locked
-one and its recovery cannot be flinched. After a flinch ends, no other starts for `flinch.immunity`, so a combo cannot
-hold it still. Damage always applies.
+one and its recovery, a follow-up, a counter and the time after its swing ([the opening](#the-opening-after-an-attack))
+cannot be flinched. After a flinch ends, no other starts for `flinch.immunity`, so a combo cannot
+hold it still. Damage always applies. What it looks like is in [hit reactions](hit-reactions.md).
+
+### Footwork
+While it fights, an enemy with `footwork` in its type's file does not walk straight in (issue #164). **Set `footwork`
+in `Config/Enemy` to false for the old behaviour.** The rules are in `Footwork`.
+
+- Within `engageRange` (16 studs) and with a clear view it circles its target at `radius` (8), facing them, at half its
+  speed. It changes direction every 1 to 2.5 s, and at once at a wall or a ledge. The way it moves turns gradually
+  (`acceleration`). Farther away it runs after them as before.
+- After its own swing it backs off to `retreatRadius` (11) for 1.1 s.
+- Once its pause is over it waits for an opening, at most `patience` (1.5 to 3.5 s), then goes in anyway, so a fight
+  cannot stall. Openings, from what the server sees:
+
+| Opening | When |
+| --- | --- |
+| Recovery | the target swung 0.3 to 0.9 s ago |
+| Roll | the target's latest roll began 0.3 to 1 s ago: it is ending |
+| Held guard | up for `heldGuard` (0.6 s) or longer; it answers with `guardPunish` (heavy thrust or red sweep) |
+| Stagger | the target is staggered |
+
+- A counter, and the answer to its own block or parry, do not wait.
+
+**Stare-offs.** A third of the waits (`stareChance` 0.35) are one instead: it circles 0.4 to 1.2 s, then stands behind
+its guard facing its target and waits 1.2 to 2.5 s. It reacts to what the target does:
+
+| The target | It |
+| --- | --- |
+| Swings at it | blocks, or with `stareParryChance` (30%) parries, and answers 0.6 s later |
+| Swings short, rolls, holds a guard | goes in (the openings above) |
+| Comes within `stareBreakRange` (5.5) | goes in |
+| Does nothing | goes in when the time is up |
+| Leaves `engageRange` | runs after them and drops it |
+
+### Its clips
+Enemies stand and move as a player with the sword drawn does (issues #78 and #164): every client plays the sword idle,
+and the sword movement graph (forward, back, strafes) from the way the body moves against the way it faces. Nothing is
+sent for it. **Set `swordMovement` in `Config/Enemy` to false for the server's plain run.**
+
+### Its guard
+An enemy with `guard` in its type's file blocks and parries (issue #165). **Set `enemyGuard` in `Config/Enemy` to false
+for none.** The rules are in `EnemyGuard`; only the server decides.
+
+- When its target begins a swing within 11 studs, in front of it, it parries 12% and blocks 38% of the time. The guard
+  is up 0.12 s later for 0.9 s, then cannot go up for 1.2 s. It stands still behind it.
+- It cannot guard while it swings, for 0.4 s after its swing's recovery (the player's turn), when it owes a counter, or
+  from behind: a blow from more than 70 degrees off its facing goes through.
+- A block takes no health and fills the stagger meter. Its answer comes as soon as the guard is down.
+- A parry (only the first blow, within 0.2 s of the guard going up) stops the player attacking for 0.8 s
+  ([guard.md](guard.md#parried-by-an-enemy)) and the counter swing follows, which they can still roll or guard.
+- Clients show the player's guard clips on it, and the sparks and sound of a blocked or parried blow.
+
+### Its dodge
+An enemy with `dodge` in its type's file rolls away from some swings (issue #180), also the dash swing and the
+charged slash. **Set `enemyDodge` in `Config/Enemy` to false for none.** The rules are in `EnemyDodge`; only the server
+decides.
+
+- When its target begins a swing within 16 studs, in front of it, it rolls 20% of the time, instead of raising its
+  guard. The roll starts 0.1 s later, lasts 0.5 s and covers 9 studs to a side, or back. Then no other for 5 s.
+- No blow reaches it in the first 0.3 s of the roll, so the second hit of a dash or charged swing can still land. A hit
+  before the roll begins stops it.
+- No dodge while it swings, flinches, is stunned or recovers (after a parry or a full charged slash), owes a counter,
+  guards, or for 0.4 s after its own swing.
+- It takes the first way with no wall and with ground to land on, and stops at a wall or ledge that turns up on the
+  way. With no way clear it stays.
+- Afterwards it comes straight back to attack. It uses the player's roll clip, and `RollVfx` gives it the same dust and
+  sound.
+
+### Its stagger meter
+From `stagger` in its type's file (issue #175), with the rules of the [player's](guard.md#stagger-meter). It works with
+`enemyGuard` off too.
+
+- Starts empty. A hit taken and a blocked hit each add 1.5 per point of damage, so the fourth hit of a combo fills it.
+  Drains 20 per second from 2 s after the latest blow.
+- Its blow parried adds 45. A full charged slash adds 90 instead of its damage, does not stun and, outside a swing,
+  leaves it 1.1 s unable to attack or guard.
+- Full, it is stunned for 2 s and the meter empties, **also out of a swing**, which is then gone. If a blocked blow
+  filled it, that blow is still stopped and it cannot guard for 5 s (`guard.breakCooldown`).
+- Within the stun immunity it stops just short of full, and the first hit afterwards stuns.
+- A thin bar under its health bar fills with the meter (`EnemyStaggerMeter` on the model, 0 to 1).
+
+### Breaking the player's guard
+The heavy thrust has `breaksGuard`: **blocked, it breaks the player's guard** ([stagger meter](guard.md#stagger-meter)). A parry or
+a roll answers it. An amber cross on the sword tip warns of it. `guardPunish` also lists the red sweep, which goes
+through any guard. **Set `guardBreaks` in `Config/Enemy` to false** to make the thrust an ordinary attack.
 
 ### Health
-The state holds the health. The body shows it as a [damage target](attack.md#damage-targets), and its Humanoid stays at
+The state holds the health (the swordsman 200, twice a player's). The body shows it as a [damage target](attack.md#damage-targets), and its Humanoid stays at
 full health until the defeat. Players lose `Humanoid.Health`, so their death is Roblox's normal one.
 
 On defeat the root part is anchored where it is until the body disappears, because clients show the last damage number
@@ -195,10 +303,11 @@ tag off before destroying it.
 ### Adding a type
 1. Copy `src/shared/Config/Enemies/Swordsman.luau`. The file name and `id` are the type's name.
 2. Add it to the list in `src/shared/Enemy/EnemyRegistry.luau`. The tests check the values.
-3. Set `combos` to lists of the attacks' numbers, and `swing.followUp`. One attack alone is `{ { 1 } }`.
+3. Set `combos` to lists of the attacks' numbers, `swing.followUp` and, if it should counter, `swing.counter`. One
+   attack alone is `{ { 1 } }`.
 4. Set each attack's `effect` to the combo attack whose slash and swing sound it should have.
 
-There is no flinch clip yet: set `animations.flinch` once one is published.
+Every type uses the same [hit reaction](hit-reactions.md) clips, which need the player's rig.
 
 ## Known limits
 - A player is put in combat mode only once an enemy is alerted, and can only attack in combat mode. So outside a

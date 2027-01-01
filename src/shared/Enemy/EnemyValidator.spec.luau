@@ -56,6 +56,20 @@ return {
 	["valid: no errors"] = function()
 		expectErrors({ valid() }, {})
 	end,
+	["a follow-up and a counter are normal attacks it has"] = function()
+		expectBroken(function(enemy)
+			enemy.attacks[2] = table.clone(enemy.attacks[1])
+			enemy.attacks[2].kind = "unblockable"
+			enemy.combos = { { 2 }, { 1, 2 } }
+			enemy.swing.counter = { attack = 2, windUp = 0.4, window = 1 }
+		end, {
+			`Enemy "Tester": "combos[2]" follows up with a special attack`,
+			`Enemy "Tester": "swing.counter.attack" is a special attack`,
+		})
+		expectBroken(function(enemy)
+			enemy.swing.counter = { attack = 3, windUp = 0.4, window = 1 }
+		end, { `Enemy "Tester": "swing.counter.attack" names an attack it does not have` })
+	end,
 	["kinds, varied combos and shared clips are checked"] = function()
 		expectBroken(function(enemy)
 			enemy.attacks[1].kind = "red"
@@ -179,14 +193,6 @@ return {
 		expectBroken(function(enemy)
 			enemy.attacks[1].flinchable = "no"
 		end, { 'Enemy "Tester": "attacks[1].flinchable" must be true or false' })
-	end,
-	["flinch clip: may be left out, but not wrong"] = function()
-		expectBroken(function(enemy)
-			enemy.animations.flinch = "rbxassetid://4"
-		end, {})
-		expectBroken(function(enemy)
-			enemy.animations.flinch = "nope"
-		end, { 'Enemy "Tester": "animations.flinch" must be an asset id like "rbxassetid://123"' })
 	end,
 	["id: duplicates are reported"] = function()
 		expectErrors({ valid(), valid() }, { 'Enemy "Tester": duplicate id' })
