@@ -13,6 +13,11 @@ function CombatMoveLogic.direction(inputX: number, inputY: number, yaw: number):
 	return x / length, z / length
 end
 
+-- Whether the input counts as running forwards: forward is held, with or without left or right
+function CombatMoveLogic.isForward(inputY: number): boolean
+	return inputY > 0
+end
+
 -- How much of full speed a direction of input gets while facing the camera: 1 forward, less sideways and backward,
 -- blended on the diagonals. No input gives 1.
 function CombatMoveLogic.speedScale(inputX: number, inputY: number, sideways: number, backward: number): number
