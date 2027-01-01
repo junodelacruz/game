@@ -3,6 +3,7 @@
 -- position, the clip and the impact frames. The camera stays as the player has it. The enemy's clip is played by the server.
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -50,7 +51,28 @@ local function playClip(humanoid: Humanoid): AnimationTrack?
 	return track
 end
 
--- Holds the clips still while the frames show
+-- Fetches the clips and sounds ahead, so that the first finisher does not start late
+local function preload()
+	local assets = {}
+	for _, id in { Config.clips.player, Config.clips.enemy } do
+		if id ~= "" then
+			local animation = Instance.new("Animation")
+			animation.AnimationId = id
+			table.insert(assets, animation)
+		end
+	end
+	for _, id in { Config.sounds.hit, Config.sounds.pull } do
+		if id ~= "" then
+			local sound = Instance.new("Sound")
+			sound.SoundId = id
+			table.insert(assets, sound)
+		end
+	end
+	ContentProvider:PreloadAsync(assets)
+end
+
+-- Holds the clips still while the frames show, then skips what they missed: the server's times do not wait. The
+-- blade is held in then, so the skip is not seen.
 local function freeze(models: { Model })
 	local held: { [AnimationTrack]: number } = {}
 	for _, model in models do
@@ -63,9 +85,13 @@ local function freeze(models: { Model })
 			end
 		end
 	end
-	task.delay(ImpactShape.holdTime(Config.impact), function()
+	local time = ImpactShape.holdTime(Config.impact)
+	task.delay(time, function()
 		for track, speed in held do
 			track:AdjustSpeed(speed)
+			if not track.Looped then
+				track.TimePosition += time * speed
+			end
 		end
 	end)
 end
@@ -191,6 +217,7 @@ local function watch(model: Instance)
 end
 
 function FinisherView.start()
+	task.spawn(preload)
 	Players.LocalPlayer.CharacterAdded:Connect(function()
 		ImpactFrames.stop()
 		CombatFacing.suspend(0)
