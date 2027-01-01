@@ -1,6 +1,6 @@
 --!strict
 -- Shows every finisher as the server starts it: effects and sound for everybody, and for the attacker's own client the
--- position, the clip, the camera and the impact frames. The enemy's clip is played by the server.
+-- position, the clip and the impact frames. The camera stays as the player has it. The enemy's clip is played by the server.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -13,13 +13,13 @@ local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local EnemyConfig = require(ReplicatedStorage.Shared.Config.Enemy)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
 local CameraShake = require(script.Parent.Parent.Camera.CameraShake)
+local CombatFacing = require(script.Parent.Parent.Movement.CombatFacing)
 local AttackInput = require(script.Parent.Parent.Attack.AttackInput)
 local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local DodgeInput = require(script.Parent.Parent.Dodge.DodgeInput)
 local AttackSound = require(script.Parent.Parent.Vfx.AttackSound)
 local HitView = require(script.Parent.Parent.Vfx.HitView)
 local SlashView = require(script.Parent.Parent.Vfx.SlashView)
-local FinisherCamera = require(script.Parent.FinisherCamera)
 local ImpactFrames = require(script.Parent.ImpactFrames)
 local ImpactShape = require(script.Parent.ImpactShape)
 local FinisherWalk = require(script.Parent.FinisherWalk)
@@ -120,10 +120,11 @@ local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
 	elseif isBlocked(spot + away * walk) then
 		walk = 0
 	end
+	-- The camera keeps aiming where the player looks, so it must not turn them away from the enemy meanwhile
+	CombatFacing.suspend(Config.duration)
 	walkIn(humanoid, root, spot, -away, walk)
 
 	local track = playClip(humanoid)
-	FinisherCamera.play(spot, -away, walk, { character, enemy })
 
 	task.delay(Config.hitTime, function()
 		if humanoid.Health > 0 then
@@ -133,7 +134,6 @@ local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
 		end
 	end)
 	task.delay(Config.duration, function()
-		FinisherCamera.stop()
 		if track then
 			track:Stop(Config.clips.fadeTime)
 		end
@@ -191,10 +191,9 @@ local function watch(model: Instance)
 end
 
 function FinisherView.start()
-	FinisherCamera.start()
 	Players.LocalPlayer.CharacterAdded:Connect(function()
 		ImpactFrames.stop()
-		FinisherCamera.stop()
+		CombatFacing.suspend(0)
 	end)
 	CollectionService:GetInstanceAddedSignal(EnemyConfig.tag):Connect(watch)
 	for _, model in CollectionService:GetTagged(EnemyConfig.tag) do

@@ -22,6 +22,7 @@ local HOLD = "combatFacing"
 
 -- The humanoid this is keeping from turning by itself
 local held: Humanoid? = nil
+local suspendedUntil = 0 -- os.clock time
 
 local function release()
 	if held then
@@ -34,8 +35,15 @@ local function update(deltaTime: number)
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	-- A roll turns the character its own way
-	if CombatActions.isRolling() or not character or not humanoid or not root or not root:IsA("BasePart") then
+	-- A roll turns the character its own way, and a finisher keeps them on the enemy
+	if
+		CombatActions.isRolling()
+		or os.clock() < suspendedUntil
+		or not character
+		or not humanoid
+		or not root
+		or not root:IsA("BasePart")
+	then
 		release()
 		return
 	end
@@ -62,6 +70,11 @@ local function update(deltaTime: number)
 	if math.abs(yaw - current) > MIN_CHANGE then
 		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, math.rad(yaw), 0)
 	end
+end
+
+-- Leaves the character's facing to something else for a time; 0 takes it back
+function CombatFacing.suspend(seconds: number)
+	suspendedUntil = os.clock() + seconds
 end
 
 -- True while the character is being kept facing the camera

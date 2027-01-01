@@ -16,8 +16,8 @@ finisher.
 - `FinisherService` (server): takes the request and checks it. `Finishing` (with tests) says who is in one.
 - `EnemyService`, `EnemyState`: show the opening, hold the enemy, and defeat it.
 - `FinisherInput` (client): the cue over the enemy and the key.
-- `FinisherView` (client): effects and sound for everybody; position, clip, camera and impact frames for the attacker.
-- `FinisherCamera` with `FinisherShot` (with tests), `ImpactFrames` with `ImpactShape` (with tests).
+- `FinisherView` (client): effects and sound for everybody; position, clip and impact frames for the attacker.
+- `ImpactFrames` with `ImpactShape` (with tests).
 
 ## Rules
 - **Trigger**, either of:
@@ -35,14 +35,17 @@ finisher.
 ## Timeline (seconds from the start)
 | Time | What |
 | --- | --- |
-| 0 | The camera glides to the shot; the attacker starts walking up |
+| 0 | The attacker starts walking up |
 | `walk.time` 0.93 | They arrive and wind up |
 | `hitTime` 1.63 | Stab to the chest: impact frames, freeze, shake, hit flash and sound |
 | to `pullTime` | The blade is held in |
-| `pullTime` 2.27 | It is pulled straight out along its own line: second flash and sound |
-| after | The camera swings forward and the attacker wipes the blade over the left forearm |
-| `defeatTime` 3.2 | The enemy falls apart |
-| `duration` 3.87 | Control and camera return |
+| `pullTime` 2.93 | It is pulled straight out along its own line: second flash and sound |
+| after | The attacker turns side-on, so the camera behind sees it, and slowly wipes the blade over the left forearm |
+| `defeatTime` 3.87 | The enemy falls apart |
+| `duration` 5.27 | Control returns |
+
+The camera is not changed: the normal combat camera stays as the player has it. `CombatFacing` is suspended, so that
+aiming it does not turn the attacker away from the enemy.
 
 ## Impact frames
 Only on the attacker's screen. Two held tones, black figures on paper (0.12 s) and white figures on ink (0.16 s), with a
@@ -60,7 +63,7 @@ Clients learn of it from the model's attributes: `EnemyFinisherUntil` (open unti
 `EnemyFinisherBy`.
 
 ## Drafts awaiting approval
-- Animations: `assets/animation/drafts/make_finisher_v2.py`, previews with `render_finisher.py` and `sheets.py`. After
+- Animations: `assets/animation/drafts/make_finisher_v3.py`, previews with `render_finisher_v3.py`. After
   approval, publish and set `clips.player` and `clips.enemy`. The enemy's has no sword in the preview.
 - Sounds: `assets/sounds/finisher/build_finisher_sounds.py`. After approval, upload and set `sounds.hit` and `sounds.pull`.
 
@@ -69,4 +72,4 @@ Clients learn of it from the model's attributes: `EnemyFinisherUntil` (open unti
   accepted as slight clipping).
 - The placeholder clip has no walking legs: the character glides in until the real clip is published.
 - Touch and gamepad players cannot start one.
-- Another player sees no impact frames or camera, by design.
+- Another player sees no impact frames, by design.

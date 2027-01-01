@@ -18,12 +18,12 @@ return {
 	-- The attacker starts this much farther back and walks in; the player's clip steps in place for that long
 	aside = 1, -- and this far to their own left, so that the blade, in the right hand, meets the middle of the chest
 	walk = { distance = 3, time = 28 / 30, settle = 0.15 }, -- settle: how long it takes to get onto that line
-	duration = 116 / 30, -- the attacker is locked, and safe from enemies, this long
+	duration = 158 / 30, -- the attacker is locked, and safe from enemies, this long
 	hitTime = 49 / 30, -- the blade arrives: impact frames, effects
-	pullTime = 68 / 30, -- it comes out
-	defeatTime = 96 / 30, -- the enemy falls apart
+	pullTime = 88 / 30, -- it comes out
+	defeatTime = 116 / 30, -- the enemy falls apart
 
-	-- The draft clips are not approved or published yet (assets/animation/drafts/make_finisher_v2.py). "" plays a
+	-- The draft clips are not approved or published yet (assets/animation/drafts/make_finisher_v3.py). "" plays a
 	-- placeholder: the combo's thrust for the player (with no walking legs), the enemy's stagger for the enemy.
 	clips = {
 		player = "",
@@ -47,21 +47,6 @@ return {
 		ink = { 16, 13, 18 }, -- the outline color of docs/art-style.md
 		paper = { 238, 232, 218 },
 		accent = { 176, 36, 32 },
-	},
-
-	-- The shot, on the attacker's own screen only: low, beside and behind their right shoulder
-	camera = {
-		side = 7.5,
-		back = 4.5,
-		-- After the pull it swings forward, so that the wipe is seen: back eases to wipeBack
-		wipeBack = -4,
-		swingAt = 72 / 30,
-		swingTime = 18 / 30,
-		height = 2.2,
-		focus = 0.55, -- the share of the way from the attacker to the enemy it looks at
-		focusHeight = 0.9,
-		fieldOfView = 40,
-		push = 0.12, -- how much of the way it moves in over the duration
 	},
 
 	-- Impact frames: a short freeze in two inked tones on the killing blow, shown once. Each holds for time, then the
