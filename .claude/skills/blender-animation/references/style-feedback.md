@@ -61,8 +61,20 @@ One row after each approval, to see whether rounds are going down.
 | Leg overstretches or the knee locks | Legs ease off at 95% of full length in the air. If the script still stops, raise `HIP_DROP` or shorten the reach |
 | Hold and snap | `SNAP` for arms and chest, `SWING` rows for the legs |
 
+## Mistakes not to repeat
+Add a row when the user rejects something a check could have caught, or when you find you reported it wrongly.
+
+| Mistake (#115 drafts, 2026-12-31) | Now |
+| --- | --- |
+| GIFs were shown while the style checks failed in all four clips | `contact_sheet.py` and `compare_sheet.py` refuse a GIF of a file that did not pass (`gate.py`) |
+| Attack 4 was reported as passing. Its log had 10 failures, but only its first 20 lines were read, and they were all notes | Never cut a check log short: print every `FAIL` and `STYLE` line, and quote the `STYLE` line of each clip when reporting |
+| Attack 2's and 3's left arms flipped. The 90° `spin` limit missed a flip spread over frames, or just under it | `arm whip` and `arm wander`; `arm in body` already caught the arm going through the chest |
+| Attack 4 was described as an overhead and never reached one: the arm solver fell short (`fist misses by` notes) and nothing compared the result with the intention | Declare the pose, `sc["intent"] = "13:overhead;24:sword seen"`, and the build measures it |
+| The finisher's sword was hidden behind the body at the landing, seen from the combat camera | Declare `sword seen` on the frames where the blade must read |
+| A key pose change the camera cannot see: it looks along the character's facing, so leaning forward or back barely shows | Make differences in height, width, torso turn and where the sword is on screen |
+
 ## What the build fails on
-`scripts/style.py` turns the rules above into limits. The "approved" column is the worst value of idle v3, run v9 (since replaced by v7, which also passes), sword idle v9 and sword run v10.
+`scripts/style.py` turns the rules above into limits. The arm limits were set on 2026-12-31 from the approved combo, dash, charge, release and sword attack; the approved combo attacks 3 and 4 still fail only `arm in arm`, which was accepted. The "approved" column is the worst value of idle v3, run v9 (since replaced by v7, which also passes), sword idle v9 and sword run v10.
 
 | Check | Fails above | Approved |
 | --- | --- | --- |
@@ -71,6 +83,9 @@ One row after each approval, to see whether rounds are going down.
 | Hips: change in side tilt | 0.5° | 0 |
 | Head: change in nod | 8° | 5.9° |
 | Head: change in height above the hips | 0.40 studs | 0.33 |
+| Upper arm or forearm turned in one frame | 72° | 70 (the combo) |
+| Upper arm's path beyond the straight way, over 6 frames | 105° | 101 (combo attack 3's left arm) |
+| A declared pose not reached (`sc["intent"]`) | any | none |
 | Gap at a joint | 0.05 studs | 0.024 |
 | Arm inside torso, head or legs (share of the arm part) | 20% | 8% |
 | Arm inside the other arm | 15% | 0 |

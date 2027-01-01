@@ -37,13 +37,14 @@ Scripts build each animation from tuning values, check it, render it and export 
 10. **Wire it up** on a new branch from an up-to-date `main`: add the ID to `src/shared/Config/Animation.luau`. `CustomAnimations` handles every folder listed in `slots`, so do not add a second script for those. Update the tests, `docs/systems/character.md` and `docs/assets.md`. Run stylua, selene, `lune run tests/run` and `rojo build`, then give the user the Studio test steps.
 
 ## Comparing
+A GIF is only made of animations that passed `check_style.py`; stills and `.png` sheets are always made, to find faults with. A script of your own that makes GIFs must call `gate.require(blend, ...)` first. Do not work around a refusal: fix the animation, or show the user the failing frame as a still and ask. In a `compare_sheet.py` GIF, name the row of the animation already in the game with `--approved <label>`.
 `stills.py` renders chosen frames of a `.blend`, and `compare_sheet.py` puts folders of frames in one image, a row for each label and view:
 ```sh
 "$BLENDER" --background --factory-startup poses_v1.blend --python-exit-code 1 --python <skill>/scripts/stills.py -- renders/poses_v1 0,6,13
 python <skill>/scripts/compare_sheet.py renders/poses_v1.png --views front,side,back,game "v1=renders/poses_v1"
 python <skill>/scripts/compare_sheet.py renders/lean.png --views side "A 10°=renders/frames_run_v1a" "B 16°=renders/frames_run_v1b" "C 22°=renders/frames_run_v1c"
 ```
-The last form uses the frames `build.sh` already rendered. Name the output `.gif` to play variants side by side, for speed and timing (`--fps` is 30 times the playback speed, so 46.875 for a run). For a clip that moves only some bones, run `layer_clip.py` first; its frames are 6 later than the clip's. After changing these scripts, run `test_compare_sheet.py`.
+The last form uses the frames `build.sh` already rendered. Name the output `.gif` to play variants side by side, for speed and timing (`--fps` is 30 times the playback speed, so 46.875 for a run). For a clip that moves only some bones, run `layer_clip.py` first; its frames are 6 later than the clip's. After changing these scripts, run `test_compare_sheet.py` and `test_gate.py`.
 
 ## Style checks
 `check_style.py` measures every half frame and fails the build. Each failure names the check, frame, body parts and value:
@@ -52,7 +53,9 @@ The last form uses the frames `build.sh` already rendered. Name the output `.gif
 FAIL gap: frame 13.5, LeftUpperArm/UpperTorso, 0.512 studs (limit 0.05, over it in 61 samples)
 ```
 
-It covers hand rotation, sideways hip shift and tilt, head nod and bob, gaps at the joints, clipping and the drawn sword. The limits are in `style.py`, set from the approved animations; how each is meant is in style-feedback.md. **Do not raise a limit or change an approved animation to get a pass.** Show the user the frame and ask.
+It covers arm flips (`arm whip`, `arm wander`), declared poses, hand rotation, sideways hip shift and tilt, head nod and bob, gaps at the joints, clipping and the drawn sword. The limits are in `style.py`, set from the approved animations; how each is meant is in style-feedback.md. **Do not raise a limit or change an approved animation to get a pass.** Show the user the frame and ask.
+
+**Declare what each version is meant to show.** In the make script, set `sc["intent"]` to `"frame:name"` pairs joined by `;`: `overhead` (each holding hand above the head and over it, the blade above it from the combat camera) and `sword seen` (at least half the blade not behind the body from the combat camera). Add a measure to `INTENTS` in `check_style.py`, with a test, when a plan names a pose these do not cover.
 
 Passing does not replace looking at the renders:
 - A gap is only found when the two parts of a joint are apart. A wedge that opens while they still touch elsewhere passes.

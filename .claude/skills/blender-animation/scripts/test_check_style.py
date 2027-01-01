@@ -3,7 +3,7 @@ Run: blender --background --factory-startup ../assets/rig_working.blend --python
 import bpy, math, os, sys
 from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
-import check_style, style, sword
+import check_style, check_sword, style, sword
 
 arm = bpy.data.objects["Armature"]
 for o in bpy.data.objects:
@@ -62,6 +62,45 @@ for f, turn in ((0, 0), (1, 150)):
 found = style.judge(check_style.measure_body(0, 1))
 assert any(f.startswith("FAIL spin: frame 1, LeftUpperLeg, 150") for f in found), f"spin not reported: {found}"
 arm.animation_data_clear()
+
+# An arm that jumps in one frame, and one that goes out and back slowly enough to pass that
+def swing_arm(*degrees):
+    pose()
+    pb = arm.pose.bones["LeftUpperArm"]; pb.rotation_mode = "QUATERNION"
+    for f, d in enumerate(degrees):
+        pb.rotation_quaternion = Matrix.Rotation(math.radians(d), 4, "X").to_quaternion()
+        pb.keyframe_insert("rotation_quaternion", frame=f)
+    found = style.judge(check_style.measure_body(0, len(degrees) - 1))
+    arm.animation_data_clear()
+    return found
+
+found = swing_arm(0, -80)
+assert any(f.startswith("FAIL arm whip: frame 1, LeftUpperArm") for f in found), f"arm whip not reported: {found}"
+found = swing_arm(0, -25, -50, -75, -50, -25, 0)
+assert any(f.startswith("FAIL arm wander: frame 6, LeftUpperArm") for f in found), f"arm wander not reported: {found}"
+assert not any("arm whip" in f for f in found), found
+assert not any("arm w" in f for f in swing_arm(0, -25, -50, -75, -100, -125, -150)), "a steady swing should pass"
+
+# A pose the script says it reaches: the rest pose is no overhead, and its sword is in view
+blade = sword.attach()
+pose()
+found = style.judge(check_style.measure_intent(blade, "0:overhead"))
+assert any(f.startswith("FAIL pose intent: frame 0, overhead") for f in found), f"missed overhead not reported: {found}"
+assert not style.judge(check_style.measure_intent(blade, "0:sword seen"))
+# Arms straight up and brought in over the head, the blade pointing up
+for s, sg in (("Left", 1), ("Right", -1)):
+    pb = arm.pose.bones[s + "UpperArm"]; rest = arm.data.bones[pb.name].matrix_local.to_3x3().to_4x4()
+    pb.matrix_basis = rest.inverted() @ Matrix.Translation((-sg * .6, .5, 0)) @ Matrix.Rotation(math.radians(180), 4, "X") @ rest
+bpy.context.view_layer.update()
+hand = arm.matrix_world @ arm.pose.bones["RightHand"].head
+blade.constraints.clear()
+v, _ = check_sword.verts(blade)
+blade.matrix_world = Matrix.Translation(Vector((hand.x, hand.y, hand.z + 2)) - sum((v[i] for i in blade["blade"]), Vector()) / len(blade["blade"])) @ blade.matrix_world
+bpy.context.view_layer.update()
+found = style.judge(check_style.measure_intent(blade, "0:overhead"))
+assert not found, f"an overhead should pass: {found}"
+pose()
+bpy.data.objects.remove(blade)
 
 # The sword is measured too: clean at rest, and reported with a value below the floor or through the body
 blade = sword.attach()

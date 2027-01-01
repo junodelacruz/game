@@ -5,10 +5,11 @@ Then lay them out with compare_sheet.py. For a clip that moves only some bones, 
 import bpy, os, sys
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
-import render_common as rc
+import gate, render_common as rc
 
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT = os.path.abspath(args[0]); os.makedirs(OUT, exist_ok=True)
+gate.mark(OUT, bpy.data.filepath)
 sc = bpy.context.scene
 front, game = rc.setup(); rc.solid_skin()
 held = bool(sc.get("sword"))

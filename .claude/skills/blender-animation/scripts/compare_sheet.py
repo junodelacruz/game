@@ -1,9 +1,11 @@
 """Variants or views side by side, one row each, one column for each frame.
 Run: python compare_sheet.py <out.png or out.gif> [--views game,side] "label=<frames folder>" ...
 A frames folder is what stills.py or render.py wrote (renders/frames_<name>). A .png shows every frame the folders
-share; a .gif plays them side by side, to compare speed and timing."""
+share; a .gif plays them side by side, to compare speed and timing. A GIF is refused unless every row's .blend passed
+check_style.py; --approved names a row that is the animation already in the game, which is not asked."""
 import argparse, os, re
 from PIL import Image, ImageDraw, ImageFont
+import gate
 
 CELL, LABEL, HEADER = 300, 190, 30
 BACKGROUND = (28, 30, 34)
@@ -45,10 +47,12 @@ def main(argv=None):
     a.add_argument("out"); a.add_argument("folders", nargs="+", help="label=folder")
     a.add_argument("--views", default="game")
     a.add_argument("--fps", type=float, default=30, help="GIF only: frames a second in the game")
+    a.add_argument("--approved", action="append", default=[], help="GIF only: a label that is already in the game")
     args = a.parse_args(argv)
     views = args.views.split(",")
     named = [x.split("=", 1) for x in args.folders]
     rows = [(label, folder, view) for label, folder in named for view in views]
+    if args.out.endswith(".gif"): gate.require_frames(*[folder for label, folder in named if label not in args.approved])
     frames = common_frames([folder for _, folder in named], views)
     if args.out.endswith(".gif"):
         images = [sheet(rows, [f], header=False) for f in frames]

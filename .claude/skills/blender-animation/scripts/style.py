@@ -1,12 +1,19 @@
 """Pass/fail rules for the style in references/style-feedback.md. Plain Python: check_style.py measures, this judges.
+Also the parts of the measuring that need no Blender.
 
 Measurements are {(check, body parts): [(frame, value), ...]}. The limits were set from the approved
 animations (idle v3, run v9, sword idle v9, sword run v10), which must all pass."""
+
+import math
 
 # check: (limit, unit). A value over the limit fails.
 LIMITS = {
     "hand rotation": (0.1, "deg"),          # the hand has no joint
     "spin": (90, "deg in one frame"),       # a part flipping round, which box limbs hide until clips are blended
+    # An arm flipping. Set from the approved swings: one frame turns 70 at most, and 6 frames wander 101 (attack 3's left arm)
+    "arm whip": (72, "deg in one frame"),   # how far the upper arm or forearm points elsewhere
+    "arm wander": (105, "deg there and back"),  # upper arm, over WANDER frames: the path minus the straight way
+    "pose intent": (0, "studs short"),      # a pose the make script says it reaches, see INTENTS in check_style.py
     "hip shift": (0.02, "studs"),           # sideways travel over the clip
     "hip tilt": (0.5, "deg"),               # change in side tilt over the clip
     "head nod": (8.0, "deg"),               # change in face pitch over the clip
@@ -26,6 +33,39 @@ CHANGE = {"hip shift", "hip tilt", "head nod", "head bob"}
 # as it comes off or goes onto the back. Only near the swap, and only over a run
 SWAP_PARTS = {"Head", "LowerTorso", "LeftUpperLeg", "LeftLowerLeg"}
 SWAP_FRAMES = 3
+
+
+WANDER = 6                       # frames
+# The combat camera (Config/Camera combat), as Blender coordinates: the character faces -Y, the floor is at FLOOR
+FLOOR = -2.0035
+PITCH, DISTANCE, SHOULDER, FOCUS = 12.0, 12.0, 1.75, 4.5
+
+
+def angle(a, b):
+    """Degrees between two directions."""
+    d = sum(x * y for x, y in zip(a, b)) / math.sqrt(sum(x * x for x in a) * sum(y * y for y in b))
+    return math.degrees(math.acos(max(-1.0, min(1.0, d))))
+
+
+def whips(directions):
+    """[(frame, deg turned since the frame before)] for a direction on each whole frame."""
+    return [(f, angle(a, b)) for (_, a), (f, b) in zip(directions, directions[1:])]
+
+
+def wanders(directions, window=WANDER):
+    """[(last frame, deg of path beyond the straight way)] over each window: an arm going one way and back."""
+    steps = [v for _, v in whips(directions)]
+    return [(directions[i + window][0], sum(steps[i:i + window]) - angle(directions[i][1], directions[i + window][1]))
+            for i in range(len(directions) - window)]
+
+
+def on_screen(point):
+    """(right, up) of a point as the combat camera sees it: bigger is further right and higher."""
+    p = math.radians(PITCH)
+    eye = (-SHOULDER, DISTANCE * math.cos(p), FLOOR + FOCUS + DISTANCE * math.sin(p))
+    x, y, z = (a - b for a, b in zip(point, eye))
+    depth = -y * math.cos(p) - z * math.sin(p)
+    return -x / depth * DISTANCE, (-y * math.sin(p) + z * math.cos(p)) / depth * DISTANCE
 
 
 def split_swap(measurements, swap):

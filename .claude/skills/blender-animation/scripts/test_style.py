@@ -1,6 +1,6 @@
 """Tests for the pass/fail rules in style.py. No Blender needed.
 Run: python test_style.py"""
-import sys, unittest
+import math, sys, unittest
 sys.dont_write_bytecode = True
 import style
 
@@ -19,6 +19,30 @@ class Rules(unittest.TestCase):
         self.assertIn(f"FAIL {check}: frame", failures[0])
         self.assertIn("Parts", failures[0])
         return failures[0]
+
+    def test_arm_whip(self):
+        turned = style.whips([(0, (0, -1, 0)), (1, (1, 0, 0))])
+        self.assertEqual([(f, round(v)) for f, v in turned], [(1, 90)])
+        self.passes("arm whip", 0, 70)
+        self.fails("arm whip", 0, 80)
+
+    def test_arm_wander_is_the_path_beyond_the_straight_way(self):
+        at = lambda d: (math.cos(math.radians(d)), math.sin(math.radians(d)), 0)
+        steady = [(f, at(30 * f)) for f in range(7)]
+        there_and_back = [(f, at(d)) for f, d in enumerate((0, 25, 50, 75, 50, 25, 0))]   # under 72 in every frame
+        self.assertAlmostEqual(style.wanders(steady)[0][1], 0, places=4)
+        self.assertAlmostEqual(style.wanders(there_and_back)[0][1], 150, places=4)
+        self.fails("arm wander", 0, 150)
+
+    def test_pose_intent(self):
+        self.passes("pose intent", 0)
+        self.fails("pose intent", 0.3)
+
+    def test_camera_looks_down_and_past_the_right_shoulder(self):
+        right, up = style.on_screen((0, 0, style.FLOOR + style.FOCUS))
+        self.assertLess(right, 0)                               # the character is left of the middle
+        self.assertGreater(style.on_screen((-3, 0, 2))[0], right)
+        self.assertGreater(style.on_screen((0, 0, 3))[1], up)
 
     def test_concerns(self):
         bones = ["RightUpperArm", "RightHand"]
