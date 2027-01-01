@@ -15,14 +15,14 @@ one() {   # name, then layer_clip.py's arguments
   n=$1; shift; f="$L/${V}_$n.blend"
   blend "$OUT" "$H/layer_clip.py" "$f" "$@" > "$L/${V}_$n.log" 2>&1 || { echo "$n: LAYER FAILED"; grep Error "$L/${V}_$n.log"; return 1; }
   blend "$f" "$H/check_style.py" > "$L/${V}_$n.log" 2>&1; r=$?
-  grep -E "^(FAIL|BODY|ACCEPTED|STYLE) |Error" "$L/${V}_$n.log" | sed "s/^/$n: /"
+  grep -E "^(FAIL|WARN|BODY|ACCEPTED|STYLE) |Error" "$L/${V}_$n.log" | sed "s/^/$n: /"
   return $r
 }
 blend "$OUT" "$H/check_style.py" > "$L/${V}_alone.log" 2>&1 & p="$!"
 one idle "$IA" "$IB" & p="$p $!"
 for s in 0 25 50 75; do one run$s "$RA" "$RB" .$s 1.5625 & p="$p $!"; done
 bad=0; for i in $p; do wait $i || bad=1; done
-grep -E "^(FAIL|STYLE) |Error" "$L/${V}_alone.log" | sed "s/^/alone: /"
+grep -E "^(FAIL|WARN|STYLE) |Error" "$L/${V}_alone.log" | sed "s/^/alone: /"
 if [ -n "$RENDER" ]; then
   p=""
   # One process per file, all three views in it: one per view made twelve fight over the GPU and took ten times as long

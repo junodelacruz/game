@@ -33,6 +33,14 @@ class Sheet(unittest.TestCase):
         self.assertEqual(Image.open(out).size, (compare_sheet.LABEL + 2 * compare_sheet.CELL,
                                                 compare_sheet.HEADER + 6 * compare_sheet.CELL))
 
+    def test_a_gif_of_unchecked_frames_is_refused(self):
+        a = self.folder("a", (0, 1))
+        out = os.path.join(self.dir, "out.gif")
+        with self.assertRaises(SystemExit): compare_sheet.main([out, f"A={a}"])
+        self.assertFalse(os.path.exists(out))
+        compare_sheet.main([out, "--approved", "A", f"A={a}"])
+        self.assertTrue(os.path.exists(out))
+
 
 if __name__ == "__main__":
     unittest.main()

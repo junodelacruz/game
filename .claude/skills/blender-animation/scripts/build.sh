@@ -24,7 +24,7 @@ for i in $p; do wait $i || { echo "RENDER FAILED"; bad=1; }; done
 wait $c || { echo "CHECK FAILED"; bad=1; }
 grep -E "^[A-Z-]+ |Error" "$LOG"; rm -f "$LOG"
 wait $t || { echo "STYLE CHECK FAILED"; bad=1; }
-grep -E "^(FAIL|STYLE) |Error" "$LOG.style"; rm -f "$LOG.style"
+grep -E "^(FAIL|WARN|STYLE) |Error" "$LOG.style"; rm -f "$LOG.style"
 if [ -n "$s" ]; then
   wait $s || { echo "SWORD CHECK FAILED"; bad=1; }
   grep -E "^SWORD |Error" "$LOG.sword"; rm -f "$LOG.sword"
