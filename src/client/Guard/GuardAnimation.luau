@@ -64,7 +64,7 @@ function GuardAnimation.raise(character: Model)
 	GuardAnimation.stopReaction()
 	-- The loop is under the raise from the start, so there is no gap when the raise runs out
 	tracks.hold:Play(Config.fadeInTime)
-	tracks.raise:Play(Config.fadeInTime)
+	tracks.raise:Play(Config.fadeInTime, 1, Config.raiseSpeed)
 end
 
 -- The guard comes down. A block or parry clip plays on until stopReaction.

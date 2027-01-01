@@ -15,7 +15,7 @@ return {
 	parryLate = 0.06,
 	-- A blade is only shown as blocked by your own screen if you are this much further than its reach at most
 	predictMargin = 0.5,
-	minHold = 0.25, -- a tap keeps the guard up this long, so that it can still parry
+	minHold = 0.15, -- a tap keeps the guard up this long, so that it can still parry
 	rearmTime = 0.5, -- a press sooner than this after the last one cannot parry, so mashing the key does not work
 	halfAngle = 90, -- each side of the facing; a hit from farther round goes through
 	-- A parried enemy cannot attack or guard this long. Not a stun: a chance to hit back, and its stagger meter fills
@@ -62,8 +62,9 @@ return {
 		brokenLength = 0.8, -- seconds; the broken clip, slowed to last the whole stun
 		holdPriority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe
 		overPriority = "Action3", -- the other four, over the hold
-		fadeInTime = 0.05,
-		fadeOutTime = 0.12,
+		fadeInTime = 0.02,
+		raiseSpeed = 1.5, -- the raise clip plays this much faster, the sword up by 0.09 s
+		fadeOutTime = 0.06,
 	},
 
 	-- What every client shows: the sparks of Config/GuardVfx or an attack's hit flash (flash), and the shake of the
