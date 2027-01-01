@@ -99,8 +99,34 @@ return {
 			run = DashRules.sample(run, index * 1.6, 0, index / 10, dash, 1, 0)
 		end
 		assert(DashRules.hasRun(run, dash.runTime + 0.1, dash.runTime, dash.minDistance, dash), "running cannot dash")
-		assert(dash.forwardHalfAngle + dash.angleSlack < 45, "diagonals count")
+		assert(dash.forwardHalfAngle > 45, "diagonals do not count")
+		assert(dash.forwardHalfAngle + dash.angleSlack < 90, "strafing counts")
 		assert(dash.runSlack < dash.runTime and dash.distanceSlack < dash.minDistance, "the server asks nothing")
+	end,
+	["with the config, a forward diagonal readies it, sideways and backwards do not"] = function()
+		for _, case in { { 45, true }, { -45, true }, { 90, false }, { -90, false }, { 135, false }, { 180, false } } do
+			local angle, expected = math.rad(case[1] :: number), case[2] :: boolean
+			local run = DashRules.sample(nil, 0, 0, 0, dash, 1, 0)
+			local x, z = 0, 0
+			for index = 1, math.floor((dash.runTime + 0.1) * 10 + 0.5) do
+				x += math.cos(angle) * 1.6
+				z += math.sin(angle) * 1.6
+				run = DashRules.sample(run, x, z, index / 10, dash, 1, 0)
+			end
+			local ready = DashRules.hasRun(run, dash.runTime + 0.1, dash.runTime, dash.minDistance, dash)
+			assert(ready == expected, `{case[1]} degrees`)
+		end
+	end,
+	["pressing left or right during a run keeps it"] = function()
+		local run = DashRules.sample(nil, 0, 0, 0, dash, 1, 0)
+		local x, z = 0, 0
+		for index = 1, math.floor((dash.runTime + 0.1) * 10 + 0.5) do
+			local angle = math.rad(if index % 4 < 2 then 45 else 0)
+			x += math.cos(angle) * 1.6
+			z += math.sin(angle) * 1.6
+			run = DashRules.sample(run, x, z, index / 10, dash, 1, 0, true)
+		end
+		assert(DashRules.hasRun(run, dash.runTime + 0.1, dash.runTime, dash.minDistance, dash), "the run was reset")
 	end,
 	["the cooldown counts down from the start of the dash"] = function()
 		assert(DashRules.cooldownLeft(nil, 10, 6) == 0, "never dashed")
