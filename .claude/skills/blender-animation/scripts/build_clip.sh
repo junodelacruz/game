@@ -20,8 +20,11 @@ one() {   # name, then layer_clip.py's arguments
 }
 blend "$OUT" "$H/check_style.py" > "$L/${V}_alone.log" 2>&1 & p="$!"
 one idle "$IA" "$IB" & p="$p $!"
-for s in 0 25 50 75; do one run$s "$RA" "$RB" .$s 1.5625 & p="$p $!"; done
-bad=0; for i in $p; do wait $i || bad=1; done
+for s in 0 25; do one run$s "$RA" "$RB" .$s 1.5625 & p="$p $!"; done
+bad=0; for i in $p; do wait $i || bad=1; done     # at most 4 Blenders at once
+p=""
+for s in 50 75; do one run$s "$RA" "$RB" .$s 1.5625 & p="$p $!"; done
+for i in $p; do wait $i || bad=1; done
 grep -E "^(FAIL|WARN|STYLE) |Error" "$L/${V}_alone.log" | sed "s/^/alone: /"
 if [ -n "$RENDER" ]; then
   p=""

@@ -15,6 +15,8 @@ Scripts build each animation from tuning values, check it, render it and export 
 - Never overwrite a version: save v2, v3 and so on. Work in `animations/` in the repo root, which git ignores.
 - Commit and push only when asked.
 
+- **At most 4 Blender processes at once**, counting every script and subagent. No brute-force pose searches that spawn dozens: it drains the user's computer.
+
 ## Steps
 1. **Read** [references/style-feedback.md](references/style-feedback.md) and [references/rig-and-export.md](references/rig-and-export.md).
 2. **Ask** for anything missing: the StarterCharacter's `WalkSpeed` and `HipHeight` (for movement), the `Animate` code if it may have changed, and a reference video if the style is unclear.
@@ -44,7 +46,7 @@ First, for either way below:
 - Write the beats with their times (wind-up, strike, hold, pull, fall) and the facing. Agree them in the plan.
 - Videos of people stay in `animations/reference/videos/`, which git ignores. Never commit them.
 
-**Reference-first, by hand.** Key the reference's main poses on the beats, then build as above. Change what the game needs (speed of the strike, a readable silhouette from the combat camera) and keep the rest. For a pose that will not pass, search instead of editing by hand: build many random variants of that one pose headless in parallel and score them on the checks.
+**Reference-first, by hand.** Key the reference's main poses on the beats, then build as above. Change what the game needs (speed of the strike, a readable silhouette from the combat camera) and keep the rest. For a pose that will not pass, change one value at a time, or score a few variants inside one Blender process.
 
 **Converter** (Studio's `generate_animation_from_video`):
 1. Make a copy with **one person in frame** (`-vf crop=...`) and only the beats wanted (`-ss`/`-t`). It uploads the video to Roblox, so ask the user first.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build, check and render one version. The check and the three views run side by side.
+# Build, check and render one version. The checks run side by side, then the three views: at most 3 Blenders at once.
 # Run: sh build.sh <make_script.py> <folder>/run_v6.blend [--force]
 # Set BLENDER if Blender is not in the default place.
 B="${BLENDER:-/c/Program Files/Blender Foundation/Blender 5.3/blender.exe}"
@@ -15,18 +15,19 @@ s=""
 if grep -qE "\[[\"']sword[\"']\]" "$MAKE"; then
   "$B" --background --factory-startup "$OUT" --python-exit-code 1 --python "$H/check_sword.py" > "$LOG.sword" 2>&1 & s=$!
 fi
+wait $c; cr=$?; wait $t; tr=$?; sr=0; [ -n "$s" ] && { wait $s; sr=$?; }
 p=""
 for v in front side game; do
   "$B" --background --factory-startup "$OUT" --python-exit-code 1 --python "$H/render.py" -- $v > /dev/null 2>&1 & p="$p $!"
 done
 bad=0
 for i in $p; do wait $i || { echo "RENDER FAILED"; bad=1; }; done
-wait $c || { echo "CHECK FAILED"; bad=1; }
+[ $cr -eq 0 ] || { echo "CHECK FAILED"; bad=1; }
 grep -E "^[A-Z-]+ |Error" "$LOG"; rm -f "$LOG"
-wait $t || { echo "STYLE CHECK FAILED"; bad=1; }
+[ $tr -eq 0 ] || { echo "STYLE CHECK FAILED"; bad=1; }
 grep -E "^(FAIL|WARN|STYLE) |Error" "$LOG.style"; rm -f "$LOG.style"
 if [ -n "$s" ]; then
-  wait $s || { echo "SWORD CHECK FAILED"; bad=1; }
+  [ $sr -eq 0 ] || { echo "SWORD CHECK FAILED"; bad=1; }
   grep -E "^SWORD |Error" "$LOG.sword"; rm -f "$LOG.sword"
 fi
 python "$H/contact_sheet.py" "$OUT" || bad=1
