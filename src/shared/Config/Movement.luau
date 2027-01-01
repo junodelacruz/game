@@ -6,7 +6,13 @@ return {
 	combatKeys = { Up = "W", Down = "S", Left = "A", Right = "D" },
 	-- With the sword drawn in combat, the character faces the camera and moves at these shares of its speed
 	combatSpeed = { sideways = 0.85, backward = 0.7 },
-	combatTurnRate = 720, -- degrees per second it turns to the camera's direction
+	-- How the body follows the camera then; see FacingLogic.follow
+	combatTurn = {
+		smoothTime = 0.18, -- seconds; higher lags more behind the camera
+		maxRate = 720, -- degrees per second
+		actionRate = 1440, -- degrees per second to the aim while attacking or guarding
+		deadZone = 12, -- degrees the camera may turn before a standing body follows
+	},
 
 	arriveRadius = 2, -- horizontal distance that counts as "there"
 

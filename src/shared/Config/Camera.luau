@@ -27,6 +27,9 @@ return {
 		maxPitch = 60,
 		fieldOfView = 70,
 		mouseSensitivity = 0.3, -- degrees per pixel of mouse movement
+		-- Seconds for the view to cover about two thirds of a turn of the mouse; 0 is no smoothing. Aiming and movement
+		-- use the mouse's direction at once, not the smoothed view
+		smoothTime = 0.05,
 		-- Enum.KeyCode names
 		unlockKey = "V", -- stops the camera aiming the character, and aims again
 		uiKey = "LeftAlt", -- shows the cursor for UI, and hides it again
