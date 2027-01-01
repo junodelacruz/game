@@ -1,0 +1,10 @@
+--!strict
+-- The death of a player or an enemy (issue #194): staggers, drops to the knees and falls, then lies there. One clip for
+-- both, because the rig is the same. Made by assets/animation/drafts/make_finisher_v5.py.
+
+return {
+	clip = "", -- "" leaves Roblox's normal death: the body falls apart
+	length = 126 / 30, -- seconds, the clip's
+	fadeTime = 0.15,
+	priority = "Action4", -- an Enum.AnimationPriority name
+}

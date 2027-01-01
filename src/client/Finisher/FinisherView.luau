@@ -45,7 +45,7 @@ local function playClip(humanoid: Humanoid): AnimationTrack?
 	-- The placeholder starts late, so that its blade arrives when the real one would
 	task.delay(if placeholder then Config.hitTime - attack.hitTime else 0, function()
 		if humanoid.Health > 0 then
-			track:Play(Config.clips.fadeTime)
+			track:Play(Config.clips.fadeInTime)
 		end
 	end)
 	return track
@@ -71,8 +71,8 @@ local function preload()
 	ContentProvider:PreloadAsync(assets)
 end
 
--- Holds the clips still while the frames show, then skips what they missed: the server's times do not wait. The
--- blade is held in then, so the skip is not seen.
+-- Holds the clips still while the frames show, then plays them a little fast until they have made up for it: the
+-- server's times do not wait, and a jump ahead would show.
 local function freeze(models: { Model })
 	local held: { [AnimationTrack]: number } = {}
 	for _, model in models do
@@ -88,24 +88,29 @@ local function freeze(models: { Model })
 	local time = ImpactShape.holdTime(Config.impact)
 	task.delay(time, function()
 		for track, speed in held do
-			track:AdjustSpeed(speed)
-			if not track.Looped then
-				track.TimePosition += time * speed
+			if track.Looped then
+				track:AdjustSpeed(speed)
+				continue
 			end
+			track:AdjustSpeed(speed * FinisherWalk.catchUp(time, Config.catchUp))
+			task.delay(Config.catchUp, function()
+				track:AdjustSpeed(speed)
+			end)
 		end
 	end)
 end
 
--- Brings the root onto the line, facing forward, and walks it in to spot
-local function walkIn(humanoid: Humanoid, root: BasePart, spot: Vector3, forward: Vector3, distance: number)
+-- Glides the root from where it is to spot, turning it to face forward
+local function walkIn(humanoid: Humanoid, root: BasePart, spot: Vector3, forward: Vector3)
 	local origin = root.Position
+	local facing = CFrame.lookAlong(Vector3.zero, root.CFrame.LookVector * Vector3.new(1, 0, 1))
+	local toward = CFrame.lookAlong(Vector3.zero, forward)
 	local startedAt = os.clock()
 	local connection: RBXScriptConnection
 	local function move()
 		local time = os.clock() - startedAt
-		local ahead = FinisherWalk.remaining(time, distance, Config.walk)
-		local at = origin:Lerp(spot - forward * ahead, FinisherWalk.settled(time, Config.walk))
-		root.CFrame = CFrame.lookAlong(at, forward)
+		local at = origin:Lerp(spot, FinisherWalk.progress(time, Config.walk.time))
+		root.CFrame = CFrame.new(at) * facing:Lerp(toward, FinisherWalk.progress(time, Config.walk.settle))
 		root.AssemblyLinearVelocity = Vector3.zero
 		if time >= Config.walk.time or humanoid.Health <= 0 then
 			connection:Disconnect()
@@ -139,16 +144,13 @@ local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
 	local function isBlocked(to: Vector3): boolean
 		return Workspace:Raycast(enemyRoot.Position, to - enemyRoot.Position, params) ~= nil
 	end
-	-- Not through a wall: it stays put instead, or stabs without walking up
-	local walk = Config.walk.distance
+	-- Not through a wall: it stays put instead
 	if isBlocked(spot) then
-		spot, walk = root.Position, 0
-	elseif isBlocked(spot + away * walk) then
-		walk = 0
+		spot = root.Position
 	end
 	-- The camera keeps aiming where the player looks, so it must not turn them away from the enemy meanwhile
 	CombatFacing.suspend(Config.duration)
-	walkIn(humanoid, root, spot, -away, walk)
+	walkIn(humanoid, root, spot, -away)
 
 	local track = playClip(humanoid)
 
@@ -159,9 +161,10 @@ local function playOwn(enemy: Model, enemyRoot: BasePart, character: Model)
 			CameraShake.play(FINISHER_ATTACK)
 		end
 	end)
-	task.delay(Config.duration, function()
+	-- Before its end, so that it blends out and does not just drop
+	task.delay(Config.duration - Config.clips.fadeOutTime, function()
 		if track then
-			track:Stop(Config.clips.fadeTime)
+			track:Stop(Config.clips.fadeOutTime)
 		end
 	end)
 end

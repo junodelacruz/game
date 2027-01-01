@@ -1,25 +1,27 @@
 --!strict
 local FinisherWalk = require("./FinisherWalk")
+local ImpactShape = require("./ImpactShape")
 local Config = require("../../shared/Config/Finisher")
 
-local SETTINGS = { distance = 3, time = 1, settle = 0.2 }
-
 return {
-	["the walk starts at its full length and ends on the spot"] = function()
-		assert(FinisherWalk.remaining(0, 3, SETTINGS) == 3, "wrong at the start")
-		assert(FinisherWalk.remaining(0.5, 3, SETTINGS) == 1.5, "wrong halfway")
-		assert(FinisherWalk.remaining(1, 3, SETTINGS) == 0, "wrong at the end")
-		assert(FinisherWalk.remaining(5, 3, SETTINGS) == 0, "wrong afterwards")
+	["a movement starts and ends gently"] = function()
+		assert(FinisherWalk.progress(0, 1) == 0, "jumped")
+		assert(FinisherWalk.progress(0.5, 1) == 0.5, "wrong halfway")
+		assert(FinisherWalk.progress(0.1, 1) < 0.1, "starts at full speed")
+		assert(FinisherWalk.progress(0.9, 1) > 0.9, "stops short")
+		assert(FinisherWalk.progress(5, 1) == 1, "overshot")
 	end,
-	["a walk with no room stays on the spot"] = function()
-		assert(FinisherWalk.remaining(0.5, 0, SETTINGS) == 0, "moved")
-	end,
-	["the attacker gets onto the line over the settle time"] = function()
-		assert(FinisherWalk.settled(0, SETTINGS) == 0, "jumped")
-		assert(FinisherWalk.settled(0.2, SETTINGS) == 1, "late")
+	["a clip catches up over the time given"] = function()
+		assert(FinisherWalk.catchUp(0, 1) == 1, "sped up for nothing")
+		local speed = FinisherWalk.catchUp(0.25, 1)
+		assert(speed * 1 == 1.25, "does not make up the freeze")
 	end,
 	["the configured walk is over before the blow"] = function()
-		assert(Config.walk.settle <= Config.walk.time, "settles after the walk")
+		assert(Config.walk.settle <= Config.walk.time, "turns after the walk")
 		assert(Config.walk.time < Config.hitTime, "still walking at the blow")
+	end,
+	["the clips have caught up before the blade is pulled out"] = function()
+		local caughtUp = Config.hitTime + ImpactShape.holdTime(Config.impact) + Config.catchUp
+		assert(caughtUp < Config.pullTime, "still catching up at the pull")
 	end,
 }
