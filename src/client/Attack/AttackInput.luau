@@ -23,7 +23,6 @@ local Typing = require(script.Parent.Parent.UI.Typing)
 local GlintView = require(script.Parent.Parent.Vfx.GlintView)
 local AttackAnimation = require(script.Parent.AttackAnimation)
 local AttackLogic = require(script.Parent.AttackLogic)
-local DashView = require(script.Parent.DashView)
 
 local AttackInput = {}
 
@@ -288,7 +287,17 @@ function AttackInput.stagger()
 	run = nil
 end
 
--- Looks at the position as often as the server does, and shows the cooldown
+-- The dash swing's cooldown left, and whether a click now would dash, for the HUD
+function AttackInput.dash(): (number, boolean)
+	local body = findBody()
+	local ready = body ~= nil
+		and CombatModeClient.isInCombat()
+		and dashReady()
+		and canAttack(body.character, body.humanoid)
+	return dashLeft(), ready
+end
+
+-- Looks at the position as often as the server does
 local function watchRun()
 	local waited = 0
 	RunService.Heartbeat:Connect(function(delta: number)
@@ -315,14 +324,6 @@ local function watchRun()
 		else
 			run = nil
 		end
-	end)
-	DashView.start(function()
-		local body = findBody()
-		local ready = body ~= nil
-			and CombatModeClient.isInCombat()
-			and dashReady()
-			and canAttack(body.character, body.humanoid)
-		return dashLeft(), ready
 	end)
 end
 

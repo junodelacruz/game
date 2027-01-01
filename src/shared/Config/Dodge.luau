@@ -34,8 +34,6 @@ return {
 	-- What limits rolling again and again. Each roll costs, and it fills again once delay has passed since the start of
 	-- the last one: 4 rolls from full, then one every 1.6 s.
 	stamina = { max = 100, cost = 25, regen = 30, delay = 0.8 }, -- regen is per second
-	-- Temporary bar, built in code until the HUD (#77); just above the stagger meter (Config/Guard bar)
-	bar = { width = 220, height = 5, fromBottom = 110, color = { 120, 200, 110 } },
 
 	-- A client's requests can arrive a little closer together than they were made
 	cooldownSlack = 0.1,

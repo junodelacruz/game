@@ -31,7 +31,7 @@ Client:
 - `InteractionLogic`: the pure decisions, with the tests.
 - `HoverHighlight`: finds what a right click would pick. See below.
 - `TalkHint`: the temporary "E Talk" hint used in combat.
-- `DialogueView`: a temporary placeholder box built in code. To replace it, keep `start`, `show` and `hide`.
+- `DialogueView`: draws a box built in Studio and found by its tags (`hud.md`), or a temporary placeholder built in code.
 
 ### Interaction rules
 - Solid parts block a click on an NPC. Characters and non-collidable parts do not.
@@ -103,7 +103,7 @@ Good to know:
 
 - Other players see the player turn, because each client controls its own character. Only the NPC's turn is local.
 - Chat bubbles are off during a conversation, or they would float above hidden players. The chat window still works.
-- `dialogueBoxHeight` must match the box in `DialogueView`. Update it when the box is replaced.
+- `dialogueBoxHeight` must match the box in `DialogueView`. Update it when a Studio box replaces it.
 - Terrain cannot be made transparent, so a shot blocked by it is a last resort.
 - Visible parts with `CanQuery` off cannot be detected. Leave it on for anything large enough to block a view.
 

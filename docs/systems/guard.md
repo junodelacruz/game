@@ -14,7 +14,7 @@ the swing and leaves the enemy open (issue #86).
 - `StaggerMeter` (server, in `server/Combat`, with tests): the stagger meter, and when it stuns.
 - `GuardService` (server): takes requests, checks them, judges hits and owns the player's meter. `Stagger` (server) says who is
   staggered, so attacks and rolls can be refused.
-- `StaggerBar` (client): the temporary bar, until the HUD (#77).
+- `Hud` (client): shows the stagger meter; see `hud.md`.
 - `GuardPredict` (client): shows a block or parry of your own as the blade arrives, without waiting for the server.
 - `GuardInput` (client): the key and telling the server. `GuardLogic` (with tests) says when the guard may be up.
 - `GuardAnimation` (client): the clips. `GuardVfx` (client): the effects, sound, shake and screen warp of a blocked or parried hit and of a stun.
