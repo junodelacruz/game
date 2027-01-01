@@ -22,6 +22,7 @@ local RunWatch = require(script.Parent.RunWatch)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
 local SwordService = require(script.Parent.Parent.Sword.SwordService)
 local Stagger = require(script.Parent.Parent.Guard.Stagger)
+local Finishing = require(script.Parent.Parent.Finisher.Finishing)
 
 local SLACK = { early = Config.cooldownSlack, late = Config.combo.lateSlack }
 
@@ -81,6 +82,7 @@ local function isReady(player: Player): boolean
 		and not DodgeService.isRolling(player)
 		and not Stagger.isStaggered(player)
 		and not Stagger.isRecovering(player)
+		and not Finishing.isActive(player, os.clock())
 end
 
 local function started(player: Player)

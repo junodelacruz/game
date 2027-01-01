@@ -155,6 +155,10 @@ function CameraController.glide()
 	glideRequested = true
 end
 
+function CameraController.getMode(): string?
+	return activeName
+end
+
 function CameraController.setMode(name: string)
 	local mode = assert(modes[name], `unknown camera mode "{name}"`)
 	if name == activeName then

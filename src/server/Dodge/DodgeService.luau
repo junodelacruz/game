@@ -12,6 +12,7 @@ local CombatModeConfig = require(ReplicatedStorage.Shared.Config.CombatMode)
 local DodgeRules = require(ReplicatedStorage.Shared.Dodge.DodgeRules)
 local Stamina = require(ReplicatedStorage.Shared.Dodge.Stamina)
 local Stagger = require(script.Parent.Parent.Guard.Stagger)
+local Finishing = require(script.Parent.Parent.Finisher.Finishing)
 
 local DodgeService = {}
 
@@ -38,6 +39,7 @@ local function onDodge(player: Player, claimed: unknown)
 		not inCombat
 		or not isAlive(player)
 		or Stagger.isStaggered(player)
+		or Finishing.isActive(player, os.clock())
 		or not DodgeRules.canStart(startedAt[player], pressedAt, Config.duration + Config.gap, Config.cooldownSlack)
 		or not Stamina.canSpend(stamina[player], pressedAt, Config.stamina, Config.cooldownSlack)
 	then

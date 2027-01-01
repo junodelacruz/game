@@ -911,4 +911,27 @@ return {
 		end
 		assert(math.abs((broken.stunUntil or 0) - (5.4 + STAGGER.stunTime)) < 1e-9, "a broken guard does not stun")
 	end,
+	["finisher: only a stun from the meter counts as broken"] = function()
+		local heavy = EnemyState.stun(chasing(), 1, 0.8, 2, SETTINGS)
+		assert(heavy.stunUntil and not heavy.brokenUntil, "a heavy hit broke it")
+		local settings = fighter()
+		local broken = guarding(settings, 0.3)
+		for index = 1, 3 do
+			broken = EnemyState.struck(broken, 25, true, 5.1 + index * 0.1, settings, 2)
+		end
+		assert(broken.brokenUntil == broken.stunUntil, "a broken guard is not broken")
+	end,
+	["finisher: it is held, hurt by nothing else, and then defeated"] = function()
+		local held = EnemyState.finish(swinging(), 10.2, 1.5)
+		assert(held.mode == "flinch" and not held.swing, "its swing goes on")
+		assert(EnemyState.isBeingFinished(held, 11) and not held.brokenUntil, "not held")
+		assert(EnemyState.damage(held, 50, 11, SETTINGS) == held, "it was hurt")
+		assert(EnemyState.parried(held, 11, 1.1) == held, "a parry changed it")
+		assert(EnemyState.defeat(held, 11.4).mode == "defeated", "not defeated")
+	end,
+	["finisher: one that is not completed wears off"] = function()
+		local held = EnemyState.finish(chasing(), 10, 1.5)
+		assert(not EnemyState.isBeingFinished(held, 11.5), "wrong")
+		assert(EnemyState.damage(held, 10, 11.6, SETTINGS).health == 90, "wrong")
+	end,
 }

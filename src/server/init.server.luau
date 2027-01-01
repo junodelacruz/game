@@ -30,3 +30,7 @@ PlayerHealthService.start()
 local EnemyService = require(script.Enemy.EnemyService)
 
 EnemyService.start()
+
+local FinisherService = require(script.Finisher.FinisherService)
+
+FinisherService.start()

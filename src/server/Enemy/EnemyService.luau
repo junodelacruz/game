@@ -19,6 +19,8 @@ local ReactionConfig = require(ReplicatedStorage.Shared.Config.Reactions)
 local ReactionRules = require(ReplicatedStorage.Shared.Combat.ReactionRules)
 local StunConfig = require(ReplicatedStorage.Shared.Config.Stun)
 local DodgeConfig = require(ReplicatedStorage.Shared.Config.Dodge)
+local FinisherConfig = require(ReplicatedStorage.Shared.Config.Finisher)
+local FinisherRules = require(ReplicatedStorage.Shared.Finisher.FinisherRules)
 local AttackConfig = require(ReplicatedStorage.Shared.Config.Attack)
 local GuardConfig = require(ReplicatedStorage.Shared.Config.Guard)
 local DodgeService = require(script.Parent.Parent.Dodge.DodgeService)
@@ -38,6 +40,7 @@ local StaggerMeter = require(script.Parent.Parent.Combat.StaggerMeter)
 local EnemyState = require(script.Parent.EnemyState)
 local EnemySwing = require(script.Parent.EnemySwing)
 local Route = require(script.Parent.Route)
+local Finishing = require(script.Parent.Parent.Finisher.Finishing)
 
 local EnemyService = {}
 
@@ -215,6 +218,29 @@ local function showMeter(body: EnemyBody.Body, state: EnemyState.State, rules: S
 	end
 end
 
+local function finisherOpenUntil(enemy: Enemy, state: EnemyState.State, now: number): number?
+	return FinisherRules.openUntil({
+		mode = state.mode,
+		health = state.health,
+		maxHealth = enemy.definition.maxHealth,
+		brokenUntil = state.brokenUntil,
+		finishing = EnemyState.isBeingFinished(state, now),
+	}, now, FinisherConfig)
+end
+
+-- Says until when a finisher is allowed, for the clients' cue
+local function showFinisher(enemy: Enemy, body: EnemyBody.Body, state: EnemyState.State)
+	local now = os.clock()
+	local untilTime = finisherOpenUntil(enemy, state, now)
+	local shown = if untilTime then Workspace:GetServerTimeNow() + untilTime - now else nil
+	local current = body.model:GetAttribute(FinisherConfig.openAttribute)
+	-- The clocks differ a little each time they are read, which is not a change
+	if shown and type(current) == "number" and (current == shown or math.abs(current - shown) < 0.05) then
+		return
+	end
+	body.model:SetAttribute(FinisherConfig.openAttribute, shown)
+end
+
 -- Makes a new state the current one and shows what changed. The one place that does.
 local function apply(enemy: Enemy, state: EnemyState.State)
 	local previous = enemy.state
@@ -239,6 +265,7 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 		body.model:SetAttribute(DamageableConfig.healthAttribute, state.health)
 	end
 	showMeter(body, state, enemy.definition.stagger)
+	showFinisher(enemy, body, state)
 	if enemy.rollFrom and (not state.dodge or state.dodge.from ~= enemy.rollFrom) then
 		EnemyBody.stopRoll(body) -- a blow cut it short
 		enemy.rollFrom = nil
@@ -246,7 +273,11 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	if state.mode == "defeated" then
 		DamageTargets.unregister(body.model)
 		EnemyBody.endSwing(body)
-		EnemyBody.fallApart(body)
+		if FinisherRules.staysDown(previous.finishing, FinisherConfig.clips.enemy) and body.humanoid.Health > 0 then
+			EnemyBody.lieDead(body)
+		else
+			EnemyBody.fallApart(body)
+		end
 		return
 	end
 
@@ -439,7 +470,8 @@ local function remove(enemy: Enemy)
 end
 
 local function updateDefeated(enemy: Enemy, now: number)
-	if not EnemyState.isVisible(enemy.state, now, Config.defeatedVisibleTime) then
+	local lying = enemy.body ~= nil and enemy.body.lying
+	if not lying and not EnemyState.isVisible(enemy.state, now, Config.defeatedVisibleTime) then
 		hideBody(enemy)
 	end
 	local state = EnemyState.respawn(enemy.state, now, enemy.definition)
@@ -621,6 +653,9 @@ local function judgeHits(now: number)
 	local due, waiting = HitWait.split(pendingHits, now)
 	pendingHits = waiting
 	for _, hit in due do
+		if Finishing.isActive(hit.player, hit.at) then
+			continue -- nothing reaches a player in a finisher
+		end
 		local verdict = AttackKinds.judge(
 			hit.kind,
 			DodgeService.isInvulnerable(hit.player, hit.at),
@@ -762,6 +797,42 @@ local function onPlayerAttack(player: Player)
 			)
 			apply(enemy, state)
 		end
+	end
+end
+
+-- Where the enemy with this body is, if a finisher may start on it now
+function EnemyService.finishablePosition(model: Model, now: number): Vector3?
+	local enemy = bodies[model]
+	local body = enemy and enemy.body
+	if not enemy or not body or not finisherOpenUntil(enemy, enemy.state, now) then
+		return nil
+	end
+	return body.root.Position
+end
+
+-- Holds it facing the attacker at from, and tells every client that the finisher has begun. Only after
+-- finishablePosition said it may.
+function EnemyService.beginFinisher(model: Model, attacker: Player, from: Vector3)
+	local enemy = bodies[model]
+	local body = enemy and enemy.body
+	if not enemy or not body then
+		return
+	end
+	apply(enemy, EnemyState.finish(enemy.state, os.clock(), FinisherConfig.duration))
+	model:SetAttribute(StunConfig.untilAttribute, nil) -- no stars over it now
+	local offset = from - body.root.Position
+	local x, z = AimMath.horizontal(offset.X, offset.Z)
+	local facing = body.root.CFrame.LookVector
+	EnemyBody.beFinished(body, x or facing.X, z or facing.Z)
+	model:SetAttribute(FinisherConfig.byAttribute, attacker.UserId)
+	model:SetAttribute(FinisherConfig.startedAttribute, Workspace:GetServerTimeNow())
+end
+
+-- The blow has landed: defeated, if it is still the one being finished
+function EnemyService.completeFinisher(model: Model)
+	local enemy = bodies[model]
+	if enemy and enemy.state.finishing then
+		apply(enemy, EnemyState.defeat(enemy.state, os.clock()))
 	end
 end
 

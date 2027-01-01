@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.AttackSound)
+local FinisherConfig = require(ReplicatedStorage.Shared.Config.Finisher)
 local VoiceLogic = require(script.Parent.VoiceLogic)
 
 local AttackSound = {}
@@ -60,6 +61,8 @@ local rolls: { Sound } = {}
 local stuns: { Sound } = {} -- only the variants that have an asset
 -- By outcome, only the variants that have an asset
 local guards: { [string]: { Sound } } = {}
+
+local finishers: { [string]: Sound } = {}
 
 local function nothing() end
 
@@ -120,6 +123,16 @@ function AttackSound.guard(root: BasePart, outcome: string): boolean
 	return true
 end
 
+-- The finisher's "hit" or "pull". False if it has no asset yet.
+function AttackSound.finisher(target: BasePart, moment: string): boolean
+	local sound = finishers[moment]
+	if not sound or sound.asset == "" then
+		return false
+	end
+	play(sound, target)
+	return true
+end
+
 -- Plays one of the stun variants, if any has an asset yet
 function AttackSound.stun(root: BasePart)
 	if #stuns > 0 then
@@ -142,6 +155,9 @@ function AttackSound.start()
 	swings = build(Config.swings)
 	hits = build(Config.hits)
 	rolls = build(Config.rolls)
+	local finisher = FinisherConfig.sounds
+	local built = build({ assets = { finisher.hit, finisher.pull }, volume = finisher.volume })
+	finishers = { hit = built[1], pull = built[2] }
 	stuns = buildVariants(Config.stuns)
 	guards = { block = buildVariants(Config.blocks), parry = buildVariants(Config.parries) }
 end
