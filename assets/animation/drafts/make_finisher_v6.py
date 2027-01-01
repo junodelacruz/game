@@ -65,8 +65,8 @@ def foot(x, z, lift=0, heel=0, yaw=0): return (x, z, lift, heel, yaw)
 # The attacker's fist and blade: idle, carried, drawn back, run through
 LOW_BLADE, LOW_EDGE = (-.35, -.3, .89), (0, -.95, -.3)
 STRAIGHT, FLAT = (0, 0, 1), (0, -1, 0)
-IN = (-1.65, 2.9, 2.55)         # the fist with the blade through the chest
-OUT = (-1.65, 2.9, .65)         # straight back from IN, the blade out
+IN = (-1.9, 3.15, 2.55)         # the fist with the blade through the chest
+OUT = (-1.9, 3.15, .65)         # straight back from IN, the blade out
 
 def walk(idle):
     """A slow, deliberate walk of three steps, one key a frame: planted feet stay where they are on the ground."""
@@ -105,11 +105,11 @@ def execute(idle):
         blade = mix(mix(a["blade"], back, u), (.1, -.12, 1), w)
         left = mix(mix(a["left"], (1.0, 2.3, 1.2), u), (-.1, 2.35, 1.9), w)
         carry(f, fist, blade, left)
-    stance_l, stance_r = foot(.75, .85, 0, 0, 5), foot(-.8, -.9, 0, 0, -30)
-    lunge_l, lunge_r = foot(.75, 1.4, 0, 0, 0), foot(-.8, -.8, 0, 0, -35)
+    stance_l, stance_r = foot(.75, .65, 0, 0, 5), foot(-.8, -.65, 0, 0, -25)
+    lunge_l, lunge_r = foot(.75, 1.2, 0, 0, 0), foot(-.8, -.7, 0, 0, -30)
     def P(hips, chest, fist, blade, left, feet=(stance_l, stance_r), edge=FLAT, **kw):
         kw.setdefault("elbowR", (-1.3, -.6, -.3)); kw.setdefault("elbowL", (1.1, -.4, -.4))
-        return pose(hips, chest, fist, blade, edge, left, feet[0], feet[1], **kw)
+        return pose((hips[0] * .45, *hips[1:]), chest, fist, blade, edge, left, feet[0], feet[1], **kw)  # upright, as in the video
     probe = P((-.5, .25, -8), (12, -2), (-.98, 2.56, 2.37), (.07, -.14, .98), (-.19, 2.35, 2.3),
               elbowR=(-1.59, -.84, -.09), elbowL=(1.02, -.58, -.61))
     drawn = P((-.4, -.05, -18), (8, -17), (-1.55, 2.69, 1.28), (.09, .12, 1), (-.45, 2.47, 1.35),
@@ -137,6 +137,8 @@ def execute(idle):
     sweep = P((-.35, -.05, -20), (6, -20), (-2.35, 2.0, .35), (.3, .35, .9), (1.8, 2.15, .6), head=(-6, 0))
     rest = P((-.2, 0, -10), (5, -8), (-2.05, 1.9, .25), (-.35, -.3, -.85), (1.55, 2.0, .8), head=(-4, 0),
              edge=(0, -1, .35))
+    up_l, up_r = foot(.75, .4, 0, 0, 5), foot(-.8, -.35, 0, 0, -15)
+    for Q in (flick, sweep, rest): Q["footL"], Q["footR"] = up_l, up_r
     keys += [(39, probe), (43, probe), (52, drawn), (61, up), (70, tipped), (81, aim), (92, aim), (108, wind),
              (121, deeper), (HIT, stab), (HIT + 3, over), (HIT + 12, held), (PULL, held), (PULL + 6, out),
              (PULL + 14, low), (196, flick), (224, flick), (238, sweep), (250, sweep), (268, rest), (END, rest)]
