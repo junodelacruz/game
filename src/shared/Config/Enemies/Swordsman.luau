@@ -194,7 +194,22 @@ local Swordsman: Types.EnemyDefinition = {
 	-- makes it twice as likely. A combo's follow-ups are normal attacks, so that each can be rolled, blocked or parried.
 	-- The single swings come first; comboAttacks in Config/Enemy leaves out the rest.
 	combos = { { 1 }, { 1 }, { 2 }, { 3 }, { 1, 2 }, { 2, 1 } },
-	variedCombos = { { 1 }, { 2 }, { 3 }, { 3 }, { 4 }, { 5 }, { 6 }, { 6 }, { 7 }, { 7 }, { 1, 2 }, { 2, 1 }, { 4, 2 }, { 1, 2, 3 } },
+	variedCombos = {
+		{ 1 },
+		{ 2 },
+		{ 3 },
+		{ 3 },
+		{ 4 },
+		{ 5 },
+		{ 6 },
+		{ 6 },
+		{ 7 },
+		{ 7 },
+		{ 1, 2 },
+		{ 2, 1 },
+		{ 4, 2 },
+		{ 1, 2, 3 },
+	},
 
 	flinch = { duration = 0.3, immunity = 2 },
 
