@@ -35,12 +35,20 @@ Plan and check every effect against all of these, so that it reads as one impact
 - **Smoke and dust are the exception:** soft, realistic mist that thins out, with no outline and no cel shading.
   Inked cartoon puffs were rejected, although issue #84 first asked for flat, hard shapes.
 
-## Camera shake
-- Light. Only your own camera, only when your swing hits, at the same moment as the hit freeze.
-- The first push goes the way the weapon goes. The finisher's is stronger and longer. A new shake replaces the last.
+## Camera shake and screen warp
+What the user asked for (issue #195); the strengths in Config await their approval.
+- **No flat overlay lines.** The red diagonal cut across the finisher's impact frames was rejected and removed.
+- **The camera's angle and mode never change.** Add shake and warp to the picture only.
+- Only your own camera. Your swing hitting: a light shake, at the same moment as the hit freeze, first push the way
+  the weapon goes. A new shake replaces the last.
+- Blows that matter also warp the picture, each stronger than the one before: block (small shake), parry (more shake,
+  with warp), stagger, whether you get it or give it, and the finisher (heavy shake and warp).
+- Roblox has no custom shaders: fake warp with a field of view kick and wobble, blur and color correction. No
+  brightness changes, so nothing flashes.
 - It starts and ends at zero, and changes the picture only: aiming and moving do not shake.
-- No shake when the player's device asks for reduced motion.
-- Values are in `src/shared/Config/CameraShake.luau`; the math is the pure `ShakeLogic` module.
+- With reduced motion on the device: no shake, field of view change or blur.
+- Values are in `Config/CameraShake` and `Config/ScreenPunch`; the math is the pure `ShakeLogic` and `ScreenPunchShape`.
+  `Camera/ScreenPunch.play(name)` shows both. See `docs/systems/guard.md`.
 
 ## Steps
 1. **Read** [references/techniques.md](references/techniques.md), `docs/art-style.md` and

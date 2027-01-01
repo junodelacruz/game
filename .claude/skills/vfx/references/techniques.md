@@ -42,6 +42,16 @@ All in `src/client/Vfx/`.
 - **A thrust straight ahead.** The body hides it from the combat camera. Start it out by the sword hip.
 - **Inked cartoon smoke.** Rejected; use soft mist.
 - **Judging from the config.** Every new shape needs a look in game from the combat camera.
+- **A shake hidden under the impact frames.** The finisher's 0.75 s shake was mostly spent while the frames held. It
+  has to outlast them (1.3 s).
+
+## Recording for approval
+Record with the Studio MCP's `video_capture` in a playtest, cut frames with ffmpeg to check them, and send the user
+the videos before they have to ask. To get there without playing well:
+- Block, parry, stagger: from the server, `GuardResult:FireClient(player, character, enemyRoot, "block" | "parry" |
+  "stun")`.
+- Finisher: the enemy's health is server state, so setting `Humanoid.Health` does not open it. Set
+  `lowHealthShare = 1` in `Config/Finisher` for the playtest only, then revert.
 
 ## Limits that are accepted
 - The server does not say who hit, so two players hitting one target at once can get each other's hit direction.
