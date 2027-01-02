@@ -6,6 +6,12 @@ return {
 	combatKeys = { Up = "W", Down = "S", Left = "A", Right = "D" },
 	-- With the sword drawn in combat, the character faces the camera and moves at these shares of its speed
 	combatSpeed = { sideways = 0.85, backward = 0.7 },
+	-- The weight of starting and stopping in combat; see MomentumLogic. Short, so that input still answers at once.
+	combatMomentum = {
+		startSpeed = 0.45, -- share of full speed on the first frame
+		startTime = 0.25, -- seconds to full speed
+		stopTime = 0.2, -- seconds to a halt once every key is released: about 2 studs at WalkSpeed 20
+	},
 	-- How the body follows the camera then; see FacingLogic.follow
 	combatTurn = {
 		smoothTime = 0.18, -- seconds; higher lags more behind the camera

@@ -10,41 +10,53 @@ local CombatActions = require(script.Parent.Parent.Combat.CombatActions)
 local CombatCamera = require(script.Parent.Parent.Camera.CombatCamera)
 local CombatFacing = require(script.Parent.CombatFacing)
 local CombatMoveLogic = require(script.Parent.CombatMoveLogic)
+local MomentumLogic = require(script.Parent.MomentumLogic)
 
 local CombatMovement = {}
 
 local enabled = false
 local moveAction: InputAction? = nil
 local rollDirection: Vector3? = nil -- a roll moves the character this way, whatever is pressed
+local momentum: MomentumLogic.State = MomentumLogic.still
 
 local function getHumanoid(): Humanoid?
 	local character = Players.LocalPlayer.Character
 	return character and character:FindFirstChildOfClass("Humanoid")
 end
 
-local function update()
+-- The way the keys point, shorter where the character is slower
+local function getWanted(): (number, number)
+	local input = if moveAction then moveAction:GetState() :: Vector2 else Vector2.zero
+	local x, z = CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
+	if not CombatFacing.isFacing() then
+		return x, z
+	end
+	local speeds = Config.combatSpeed
+	local scale = CombatMoveLogic.speedScale(input.X, input.Y, speeds.sideways, speeds.backward)
+	return x * scale, z * scale
+end
+
+local function update(deltaTime: number)
 	local humanoid = getHumanoid()
 	if not enabled or not moveAction or not humanoid then
 		return
 	end
 	if rollDirection then
 		humanoid:Move(rollDirection)
+		-- With a key held, it runs on out of the roll at full speed
+		local x, z = getWanted()
+		momentum = if x ~= 0 or z ~= 0 then { share = 1, x = x, z = z } else MomentumLogic.still
 		return
 	end
-	-- A guard holds the character still, and so does an attack, though its own step still moves it
-	local input = if CombatActions.isAttacking()
-			or CombatActions.isGuarding()
-			or CombatActions.isStaggered()
-		then Vector2.zero
-		else moveAction:GetState() :: Vector2
-	local x, z = CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
-	local scale = 1
-	if CombatFacing.isFacing() then
-		local speeds = Config.combatSpeed
-		scale = CombatMoveLogic.speedScale(input.X, input.Y, speeds.sideways, speeds.backward)
+	-- A guard holds the character still at once, and so does an attack, though its own step still moves it
+	if CombatActions.isAttacking() or CombatActions.isGuarding() or CombatActions.isStaggered() then
+		momentum = MomentumLogic.still
+	else
+		local x, z = getWanted()
+		momentum = MomentumLogic.step(momentum, x, z, deltaTime, Config.combatMomentum)
 	end
 	-- A shorter vector moves slower than WalkSpeed
-	humanoid:Move(Vector3.new(x, 0, z) * scale)
+	humanoid:Move(Vector3.new(momentum.x, 0, momentum.z) * momentum.share)
 end
 
 function CombatMovement.setEnabled(value: boolean)
@@ -53,6 +65,13 @@ function CombatMovement.setEnabled(value: boolean)
 	end
 	enabled = value
 	local humanoid = getHumanoid()
+	local root = humanoid and humanoid.RootPart
+	momentum = MomentumLogic.still
+	if value and humanoid and root then
+		-- A fight that begins during a run does not start it over
+		local velocity = root.AssemblyLinearVelocity
+		momentum = MomentumLogic.carry(velocity.X, velocity.Z, humanoid.WalkSpeed)
+	end
 	if not value and humanoid then
 		-- Otherwise the character keeps walking the last way it was told
 		humanoid:Move(Vector3.zero)
