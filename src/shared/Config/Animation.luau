@@ -2,11 +2,11 @@
 -- Character animation asset ids. The owner of the game must own them (group: A6 Atelier).
 
 -- The game has no walking, so the walk slot plays the run too. Animate blends the two by speed.
-local RUN = "rbxassetid://85083067869174"
+local RUN = "rbxassetid://90331101773130"
 
 -- Each key is a folder of the character's Animate script; folders not listed keep Roblox's animations.
 local slots: { [string]: string } = {
-	idle = "rbxassetid://111431297602380",
+	idle = "rbxassetid://102393915076675",
 	walk = RUN,
 	run = RUN,
 }
@@ -16,15 +16,15 @@ return {
 
 	-- Played over the idle while the sword is drawn and the character stands still
 	swordIdle = {
-		id = "rbxassetid://80906515684501",
+		id = "rbxassetid://115307346710529",
 		priority = "Movement", -- an Enum.AnimationPriority name; above the idle, so the two do not mix
 		fadeTime = 0.2, -- seconds
 	},
 
 	-- Steps played over the sword idle while a standing character is turned; legs and hips only. Rules: TurnStepLogic
 	swordTurn = {
-		left = "rbxassetid://113546089253608",
-		right = "rbxassetid://121012431043028",
+		left = "rbxassetid://131493643575699",
+		right = "rbxassetid://76202998550567",
 		priority = "Action", -- over the sword idle, which is Movement
 		fadeTime = 0.12, -- seconds
 		authoredRate = 150, -- degrees a second the clips are made for
@@ -60,12 +60,12 @@ return {
 
 	-- Played once over the start and the end of a clicked run, outside combat
 	runTransition = {
-		start = "rbxassetid://123784559401484", -- 0.3 s
-		stop = "rbxassetid://117199390174125", -- 0.5 s; markers SkidStart and SkidEnd
+		start = "rbxassetid://137595450550723", -- 0.7 s: three steps
+		stop = "rbxassetid://135485655547701", -- 1.03 s: two steps and a skid; markers SkidStart and SkidEnd
 		priority = "Movement", -- over Animate's run and idle
-		-- With the sword drawn. They move only the hips and legs, so the sword idle and run keep the arms and body.
-		startDrawn = "rbxassetid://131929114208138", -- 0.3 s
-		stopDrawn = "rbxassetid://92777421797526", -- 0.5 s; markers SkidStart and SkidEnd
+		-- With the sword drawn. The same steps, whole body too
+		startDrawn = "rbxassetid://96454714017659", -- 0.7 s
+		stopDrawn = "rbxassetid://73313771679552", -- 1.03 s; markers SkidStart and SkidEnd
 		drawnPriority = "Action", -- over the sword idle and run, which are Movement
 		fadeTime = 0.1, -- seconds
 	},

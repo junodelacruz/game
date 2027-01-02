@@ -8,10 +8,10 @@
 -- AnimationTrack:AdjustSpeed does nothing to a graph in the game.
 
 local CLIPS = {
-	{ name = "Run", id = "rbxassetid://114627472495283", x = 0, y = 1 },
-	{ name = "Back", id = "rbxassetid://90968580238427", x = 0, y = -1 },
-	{ name = "Left", id = "rbxassetid://73673895499017", x = -1, y = 0 },
-	{ name = "Right", id = "rbxassetid://89411574112434", x = 1, y = 0 },
+	{ name = "Run", id = "rbxassetid://120148504804234", x = 0, y = 1 },
+	{ name = "Back", id = "rbxassetid://97433619056434", x = 0, y = -1 },
+	{ name = "Left", id = "rbxassetid://107483149717886", x = -1, y = 0 },
+	{ name = "Right", id = "rbxassetid://104662000343005", x = 1, y = 0 },
 }
 
 local graph = Instance.new("AnimationGraphDefinition")

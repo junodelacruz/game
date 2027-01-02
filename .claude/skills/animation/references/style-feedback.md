@@ -30,6 +30,13 @@ these lines say about taste, and do not treat the old poses as fixed.
 - An enemy runs during its wind-up, so its legs are a clip of their own that waits. A track whose weight reached 0 does not
   come back with `AdjustWeight`: stop it and play it again.
 
+## Idles, runs, strafes, starts, stops and turns (approved 2027-01-01, #216)
+- The weight came from Meshy library clips the user picked (Run Fast, Run Sharp Turn Right, BackLeft Run), measured and not copied.
+- Both runs are 24 frames now, with the feet down about half the time: the old 28 and 30 floated. They replace the v7 and v10 runs below.
+- One step to start and one brake to stop was sent back: "need more in betweens and acceleration, more physical steps".
+  Start and stop take three steps, and **the game's speed-up is part of the clip**: key planted feet on the ground the root really covers.
+- Arms in a run: key the swing and the elbow bend on every frame, not the fist, or the arm stretches and flips as it passes the body.
+
 ## What the user likes
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly.
@@ -88,6 +95,7 @@ One row after each approval, to see whether rounds are going down.
 | Dodge roll, v1 (#79) | 4 | A tight cannonball tuck, and the left forearm braced across the face from before the roll to the landing |
 | Combo attacks 1 to 4, combo v1 (#50) | 2 (after 4 on an attack 2 that was dropped) | Nothing between the first motion shown and the approved one. The dropped version was built from descriptions; this one from videos of the user doing the attacks |
 | | | Accepted: with two hands on the handle, the left hand overlaps the right forearm (attacks 3 and 4, up to 0.47) |
+| Locomotion, 13 clips (#216) | 2 | Run start and stop went from one step to three, with a slower speed-up in the game |
 
 ## Mistakes not to repeat
 | Mistake | Instead |
