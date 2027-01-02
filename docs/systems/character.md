@@ -34,10 +34,11 @@ ids in Studio has no effect. Each animation must be published under the group th
 Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
 
 ### Run start and stop
-Outside combat, a clicked run from standing plays a start clip, and arriving plays a stop
-clip: the front foot goes out and skids, kicking up dust. `RunTransition` plays them over `Animate`'s tracks and
-changes `WalkSpeed` (see [movement](movement.md)). The ids are `runTransition` in `Config/Animation.luau`. With the sword drawn, its own two clips (`startDrawn`, `stopDrawn`) move
-only the hips and legs, at `Action` priority, so the sword hold stays. The dust is
+Outside combat, a clicked run from standing plays a start clip: it sinks, then takes
+three steps, each longer than the last. Arriving plays a stop clip: two braking steps, then the front foot goes out and
+skids, kicking up dust. The feet hold the ground only at the speeds in `transition` in `Config/Movement.luau`. `RunTransition` plays them over `Animate`'s tracks and
+changes `WalkSpeed` (see [movement](movement.md)). The ids are `runTransition` in `Config/Animation.luau`. With the sword drawn, its own two clips (`startDrawn`, `stopDrawn`) play
+at `Action` priority, over the sword idle and run. The stop ends on the right foot, as the sword idle stands. The dust is
 `StopVfx`, from the stop clip's markers `SkidStart` and `SkidEnd`, so every player sees it.
 
 Reference for their timing: the run starts and stops of Ghost of Tsushima. Nothing was copied.
@@ -61,7 +62,7 @@ camera (`CombatFacing.isFacing()`); otherwise it faces the way it moves and runs
 three parameters: `MoveX`, `MoveY` and `Speed`.
 
 - `assets/animation/SwordMovementGraph.luau` builds the graph. To change it, edit that file, run it in Studio's Command
-  Bar and publish the result as a new version of the same asset.
+  Bar and publish the result as a new asset (the file says how), then set `swordMove.id`.
 - `AdjustSpeed` and setting `TimePosition` do not move a graph along in the game, and stopping it does not reset it.
   So `SwordAnimation` works out where it is in its stride, and catches up with `Animate`'s run by speeding it up for a
   frame while it is still faded out.

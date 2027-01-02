@@ -5,10 +5,14 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Asset | Source | Link or tool | License | Added by | Date |
 | ----- | ------ | ------------ | ------- | -------- | ---- |
 | Base character (`StarterCharacter`) | Roblox Studio Rig Builder | Avatar tab > Rig Builder > R15 Block Rig | Roblox Terms of Use | junodelacruz | 2026-12-25 |
-| Idle animation (`111431297602380`) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-26 |
-| Run animation (`85083067869174`) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-29 |
-| Sword idle animation (`80906515684501`) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-28 |
-| Sword run animation (`114627472495283`) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-28 |
+| Idle animation (`111431297602380`), no longer used (#216) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-26 |
+| Idle animation, `locomotion_idle` (`102393915076675`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Run animation (`85083067869174`), no longer used (#216) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Run animation, `locomotion_run` (`90331101773130`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Sword idle animation (`80906515684501`), no longer used (#216) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-28 |
+| Sword idle animation, `locomotion_sword_idle` (`115307346710529`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Sword run animation (`114627472495283`), no longer used (#216) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-28 |
+| Sword run animation, `locomotion_sword_run` (`120148504804234`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Unsheathe animation (`97318148938848`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Sheathe animation (`86414808542323`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
 | Sword attack animation (`74364268334381`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
@@ -29,8 +33,10 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Enemy swing animation, `enemy_swing_2` (`138234817161006`), no longer used (#216) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy swing animation, `enemy_swing_4` (`108133055352364`), no longer used (#216) | Original, made in Blender from the combo clips | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy fast cut animation, `enemy_fast_cut` (`133032732319839`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Turn step animation, `turn_left` (`113546089253608`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Turn step animation, `turn_right` (`121012431043028`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Turn step animation, `turn_left` (`113546089253608`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Turn step left animation, `locomotion_turn_left` (`131493643575699`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Turn step animation, `turn_right` (`121012431043028`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Turn step right animation, `locomotion_turn_right` (`76202998550567`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Enemy delayed cut animation, `enemy_delayed_cut` (`106778136999329`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy red sweep animation, `enemy_red_sweep` (`88744043349071`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy blue thrust animation, `enemy_blue_thrust` (`127943393745239`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
@@ -73,14 +79,22 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Charged release combo animation, `release_combo` (`99796618075329`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Charged release combo animation, `release_combo_v2` (`97836616952128`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Sword attack while running animation (`99156996817801`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
-| Back pedal animation (`90968580238427`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
-| Strafe left animation (`73673895499017`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
-| Strafe right animation (`89411574112434`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
-| Sword movement animation graph (`97314082294157`) | Original, `assets/animation/SwordMovementGraph.luau` | Published from Studio under A6 Atelier | Original | junodelacruz | 2026-12-29 |
-| Run start animation (`123784559401484`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Run stop animation (`117199390174125`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Sword run start animation (`131929114208138`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Sword run stop animation (`92777421797526`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Back pedal animation (`90968580238427`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Back pedal animation, `locomotion_backpedal` (`97433619056434`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Strafe left animation (`73673895499017`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Strafe left animation, `locomotion_strafe_left` (`107483149717886`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Strafe right animation (`89411574112434`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Strafe right animation, `locomotion_strafe_right` (`104662000343005`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Sword movement animation graph (`97314082294157`), no longer used (#216) | Original, `assets/animation/SwordMovementGraph.luau` | Published from Studio under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Sword movement animation graph, v2 (`126124271846658`) | Original, `assets/animation/SwordMovementGraph.luau` | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Run start animation (`123784559401484`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Run start animation, `locomotion_run_start` (`137595450550723`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Run stop animation (`117199390174125`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Run stop animation, `locomotion_run_stop` (`135485655547701`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Sword run start animation (`131929114208138`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Sword run start animation, `locomotion_run_start_sword` (`96454714017659`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Sword run stop animation (`92777421797526`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Sword run stop animation, `locomotion_run_stop_sword` (`73313771679552`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Guard raise animation, `guard_raise` (`97105515105512`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Guard raise animation, `guard_raise_v2` (`85416860255095`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Guard hold animation, `guard_hold` (`100964534980572`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |

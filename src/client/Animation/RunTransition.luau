@@ -101,6 +101,7 @@ local function watchCharacter(character: Model)
 			end_(clips.start)
 			clips = if drawn then drawnClips else sheathedClips
 			clips.stop:Play(CLIPS.fadeTime)
+			clips.stop.TimePosition = TransitionLogic.stopClipStart(state.share, Config.transition)
 		elseif event == "cancel" then
 			end_(clips.start)
 			end_(clips.stop)
