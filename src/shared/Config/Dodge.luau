@@ -10,7 +10,7 @@ return {
 	key = "LeftShift", -- an Enum.KeyCode name
 
 	-- The roll, as long as duration. It has the markers TakeOff and Land, for effects.
-	clip = "rbxassetid://74118282620102",
+	clip = "rbxassetid://73075049290472",
 	clipPriority = "Action3", -- an Enum.AnimationPriority name; above the attacks
 	fadeInTime = 0.05,
 	fadeOutTime = 0.12,
