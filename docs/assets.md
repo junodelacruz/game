@@ -13,8 +13,10 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Sword idle animation, `locomotion_sword_idle` (`115307346710529`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Sword run animation (`114627472495283`), no longer used (#216) | Original, made in Blender | Animation Editor, published under A6 Atelier | Original | junodelacruz | 2026-12-28 |
 | Sword run animation, `locomotion_sword_run` (`120148504804234`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
-| Unsheathe animation (`97318148938848`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
-| Sheathe animation (`86414808542323`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
+| Unsheathe animation (`97318148938848`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Draw animation, `sword_draw_v3` (`123419625265500`) | Original, made in Blender (`assets/animation/dodge`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-02 |
+| Sheathe animation (`86414808542323`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
+| Sheathe animation, `sword_sheathe_v4` (`111899513259629`) | Original, made in Blender (`assets/animation/dodge`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-02 |
 | Sword attack animation (`74364268334381`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Sword combo attack 1 animation (`124442857898949`), no longer used (#50) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
 | Sword combo attack 1 animation, `sword_attack_1` (`85422700110408`), no longer used (#115) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-30 |
@@ -121,7 +123,8 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Recordings `impactsplat*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: 8 wet squish/slurp impacts | https://opengameart.org/content/8-wet-squish-slurp-impacts | CC0 | junodelacruz | 2026-12-30 |
 | Recordings `wet-towel-*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: 40 wet towel hit sounds | https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds | CC0 | junodelacruz | 2026-12-30 |
 | Recordings `squish_*` in `assets/sounds/attack/sources`, layers of the attack sounds | OpenGameArt: Squish sounds effects | https://opengameart.org/content/squish-sounds-effects | CC0 | junodelacruz | 2026-12-30 |
-| Dodge roll animation, `Roll/Dodge` (`74118282620102`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Dodge roll animation, `Roll/Dodge` (`74118282620102`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Dodge roll animation, `dodge_roll_v2` (`73075049290472`) | Original, made in Blender (`assets/animation/dodge`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-02 |
 | Recordings `step-cloth-*`, `step-leather-*` in `assets/sounds/dodge/sources`, layers of the roll sound | OpenGameArt: Footsteps Leather, Cloth, Armor by HaelDB | https://opengameart.org/content/footsteps-leather-cloth-armor | CC0 (also offered as OGA-BY 3.0) | junodelacruz | 2026-12-31 |
 | Recording `rustling` in `assets/sounds/dodge/sources`, layer of the roll sound | OpenGameArt: Fabric rustling | https://opengameart.org/content/fabric-rustling | CC0 | junodelacruz | 2026-12-31 |
 | Recordings `thwack-*` in `assets/sounds/dodge/sources`, layers of the roll sound | OpenGameArt: Thwack Sounds | https://opengameart.org/content/thwack-sounds | CC0 | junodelacruz | 2026-12-31 |

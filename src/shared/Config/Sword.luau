@@ -23,8 +23,8 @@ return {
 	-- length and swapTime are in seconds; at swapTime the sword moves between its place and the hand.
 	styles = {
 		back = {
-			draw = { id = "rbxassetid://97318148938848", length = 0.6, swapTime = 7 / 30 },
-			sheathe = { id = "rbxassetid://86414808542323", length = 25 / 30, swapTime = 14 / 30 },
+			draw = { id = "rbxassetid://123419625265500", length = 0.6, swapTime = 7 / 30 },
+			sheathe = { id = "rbxassetid://111899513259629", length = 25 / 30, swapTime = 14 / 30 },
 		},
 	},
 
