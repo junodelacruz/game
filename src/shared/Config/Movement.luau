@@ -6,6 +6,13 @@ return {
 	combatKeys = { Up = "W", Down = "S", Left = "A", Right = "D" },
 	-- With the sword drawn in combat, the character faces the camera and moves at these shares of its speed
 	combatSpeed = { sideways = 0.85, backward = 0.7 },
+	-- The weight of starting and stopping in combat; see MomentumLogic. Running straight forward uses transition below,
+	-- which its clips are drawn for. The other directions have no clips and are short.
+	combatMomentum = {
+		startSpeed = 0.45, -- share of full speed on the first frame
+		startTime = 0.25, -- seconds to full speed
+		stopTime = 0.2, -- seconds to a halt once every key is released: about 2 studs at WalkSpeed 20
+	},
 	-- How the body follows the camera then; see FacingLogic.follow
 	combatTurn = {
 		smoothTime = 0.18, -- seconds; higher lags more behind the camera
@@ -27,7 +34,7 @@ return {
 	holdMinChange = 1, -- ignore updates that move the destination less than this
 	holdPathInterval = 0.25, -- shortest time between path computations while held
 
-	-- The start and stop of a clicked run outside combat (issue #65). The clips' feet hold the ground only at
+	-- The start and stop of a clicked run outside combat (issue #65) and of W in combat (issue #230). The clips' feet hold the ground only at
 	-- these speeds: assets/animation/locomotion/poses.py has the same numbers
 	transition = {
 		minDistance = 6, -- a shorter walk from standing has neither

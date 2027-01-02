@@ -34,7 +34,7 @@ ids in Studio has no effect. Each animation must be published under the group th
 Everything else (jump, fall, climb, emotes) keeps Roblox's animations.
 
 ### Run start and stop
-Outside combat, a clicked run from standing plays a start clip: it sinks, then takes
+A clicked run from standing, or W in combat, plays a start clip: it sinks, then takes
 three steps, each longer than the last. Arriving plays a stop clip: two braking steps, then the front foot goes out and
 skids, kicking up dust. The feet hold the ground only at the speeds in `transition` in `Config/Movement.luau`. `RunTransition` plays them over `Animate`'s tracks and
 changes `WalkSpeed` (see [movement](movement.md)). The ids are `runTransition` in `Config/Animation.luau`. With the sword drawn, its own two clips (`startDrawn`, `stopDrawn`) play

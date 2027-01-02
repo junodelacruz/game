@@ -1,6 +1,7 @@
 --!strict
--- The start and stop of a clicked run: plays their clips and slows the character during them. Only outside combat
--- but with the sword sheathed or drawn, which have their own clips. TransitionLogic decides. Roblox shows the clips to other players, so there is no remote.
+-- The start and stop of a run: plays their clips, which are not the same with the sword sheathed and drawn. For a
+-- clicked run TransitionLogic decides and this slows the character; for WASD in combat CombatMovement does both.
+-- Roblox shows the clips to other players, so there is no remote.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,7 @@ local SwordConfig = require(ReplicatedStorage.Shared.Config.Sword)
 local AnimateRuns = require(script.Parent.AnimateRuns)
 local CombatModeClient = require(script.Parent.Parent.CombatMode.CombatModeClient)
 local ClickToMove = require(script.Parent.Parent.Movement.ClickToMove)
+local CombatMovement = require(script.Parent.Parent.Movement.CombatMovement)
 local TransitionLogic = require(script.Parent.Parent.Movement.TransitionLogic)
 
 local RunTransition = {}
@@ -85,6 +87,13 @@ local function watchCharacter(character: Model)
 		}, Config.transition)
 		state = nextState
 		setSpeed(share)
+		local reached = state.share
+		if CombatMovement.isEnabled() then
+			event, reached = CombatMovement.takeTransition()
+			if swapped or humanoid.Health <= 0 then
+				event = "cancel"
+			end
+		end
 
 		if event == "start" then
 			end_(clips.stop)
@@ -101,7 +110,7 @@ local function watchCharacter(character: Model)
 			end_(clips.start)
 			clips = if drawn then drawnClips else sheathedClips
 			clips.stop:Play(CLIPS.fadeTime)
-			clips.stop.TimePosition = TransitionLogic.stopClipStart(state.share, Config.transition)
+			clips.stop.TimePosition = TransitionLogic.stopClipStart(reached, Config.transition)
 		elseif event == "cancel" then
 			end_(clips.start)
 			end_(clips.stop)

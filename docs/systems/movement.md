@@ -36,7 +36,7 @@ A clicked run outside combat speeds up over `startTime` and brakes over the last
 - The character moves on the click. A walk from standing shorter than `minDistance` has no transitions.
 - A walk too short to reach full speed brakes from the speed it reached, and plays only the matching end of the stop clip.
 - A new destination while running does not replay the start, and a farther one cancels a stop.
-- Combat, or drawing or sheathing the sword, ends a transition at once.
+- Combat (which has [its own](combat-mode.md)), or drawing or sheathing the sword, ends a transition at once.
 - Nothing brakes while right click is held, or on a walk another system asked for.
 - Combat movement and the thumbstick are unchanged.
 
