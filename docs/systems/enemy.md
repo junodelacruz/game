@@ -128,15 +128,25 @@ and the server applies it.
 - So that such a hit comes from the enemy, it dashes after that player from the start of the lunge until their damage
   shows (`catchFollow`, 0.21 s after the blade), turning after them past its lock, and stays `stopDistance` away. Walls
   and ledges still stop it. It only dashes after its target: another player it catches is hit where they are.
-- Each has a clip of its own, with `SlashStart` 3 frames before the hit. `hitTime` is the clip's hit frame, which only
-  sets how fast the client plays it; when the server hits is `lead`, `windUp` and the hold.
+- `hitTime` is the clip's hit frame, which only sets how fast the client plays it; when the server hits is `lead`,
+  `windUp` and the hold.
 
-| Added attack | Clip id | Hit frame (30 fps) | Raised pose |
-| --- | --- | --- | --- |
-| Fast cut | `133032732319839` | 12 | blade upright beside the head |
-| Delayed cut | `106778136999329` | 33 | arm straight up, creeping back |
-| Red sweep | `88744043349071` | 27 | low, blade out to the side |
-| Blue thrust | `127943393745239` | 20 | hilt drawn back at chest height |
+Every attack has two clips of its own, keyed in `assets/animation/swordsman`, with `SlashStart` 3 frames before the hit
+in `clip`. `clip` moves the upper body and `legs` the hips and legs (issue #216).
+
+| Attack | `clip` id | `legs` id | Hit frame (30 fps) | Raised pose |
+| --- | --- | --- | --- | --- |
+| Quick slash | `84034720817965` | `140434253589871` | 15 | sword arm high and back, chest turned away |
+| Wide sweep | `108678814104359` | `114190941617113` | 20 | blade level, far out to the side |
+| Heavy thrust | `130294593163621` | `78009952407326` | 26 | both hands on the hilt, drawn back |
+| Fast cut | `110811878747918` | `140326538310981` | 12 | blade upright beside the head |
+| Delayed cut | `133810905351996` | `138584555346722` | 33 | arm straight up, creeping back |
+| Red sweep | `113748390488864` | `120185099730668` | 27 | low, blade out to the side |
+| Blue thrust | `116447788684086` | `128252445597962` | 20 | hilt drawn back at chest height |
+
+`legs` is apart because the Swordsman often still runs at its target during the wind-up, and planted feet would skate.
+`EnemySwingView` shows it once the body is slower than `legsSpeed` (`clips` in `Config/Enemy`), and always from
+`lungeTime` before the hit. The rule is `ClipSpeed.legsShow`. Until then the run or idle moves the legs.
 
 ### Combos
 An enemy type can chain attacks in `combos` and `variedCombos` (issue #161). The Swordsman sometimes does: 4 of its 11
@@ -282,7 +292,7 @@ There are no remotes. All of this replicates by itself:
   hears of late starts partway in, so the blade still arrives on time. The server plays no attack clip. Because the clip
   plays on the client's `Animator`, `Animator.AnimationPlayed` and the clip's markers fire there, and `AttackVfx` draws
   the slash and plays the swing sound from `SlashStart` as before (see [attack-vfx.md](attack-vfx.md#enemies)). The
-  clips move only the upper body, so the run or idle moves the legs.
+  attack's `legs` clip plays beside it (see [varied attacks](#varied-attacks)).
 - **`EnemySwing`:** a number on the model that goes up at the start of every swing, for anything that should not depend
   on the clip. A new body has no value until its first swing.
 - **The model:** has the tag `Enemy` for as long as it exists. Each life is a new model, so listen to the tag.
