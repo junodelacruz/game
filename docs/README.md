@@ -23,5 +23,6 @@
   - systems/server-authority-trial.md: the trial of Server Authority for combat and the recommendation (#113)
   - systems/player-health.md: player max health, and healing outside combat
   - systems/sword.md: carrying, drawing and sheathing the sword, its template and remotes
+  - systems/grass.md: mesh grass that sways in the wind and around the player
 
 Skills with step-by-step guides are in `.claude/skills/`: `animation`, `weapon-model` and `vfx`.
