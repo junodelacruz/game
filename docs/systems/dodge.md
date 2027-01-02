@@ -67,9 +67,9 @@ judges a hit:
   ping), and a press held up by a lag spike longer than the margin is lost.
 
 ### Animation and effects
-The clip (`Roll/Dodge`) is a shoulder roll, curled tight, with the left arm guarding the head. It is as long as
-`duration`, so change them together. To change it, use the
-`animation` skill. Its markers `TakeOff` and `Land` kick up dust. One sound covers the whole roll, built by
+The clip (`dodge_roll_v2`, source `assets/animation/dodge/roll.py`) lunges, reaches for the ground with the left hand, goes over
+the left shoulder and comes up over the right foot. It is as long as `duration` and holds the ground only at `distance` and
+`startSpeed`, so change them together. Enemies roll with it too. To change it, use the `animation` skill. Its markers `TakeOff` and `Land` kick up dust. One sound covers the whole roll, built by
 `assets/sounds/dodge/build_dodge_sounds.py`.
 
 ## Remotes

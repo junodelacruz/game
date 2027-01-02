@@ -37,6 +37,15 @@ these lines say about taste, and do not treat the old poses as fixed.
   Start and stop take three steps, and **the game's speed-up is part of the clip**: key planted feet on the ground the root really covers.
 - Arms in a run: key the swing and the elbow bend on every frame, not the fist, or the arm stretches and flips as it passes the body.
 
+## The draw, sheathe and dodge roll (approved 2027-01-02, #216, each at the first showing)
+- The references were a game clip the user saved (sheathe) and Meshy's Roll Dodge 1, used for order and weight, not copied frame by frame.
+  Watch a Meshy clip by decoding its preview picture in the browser, every frame on one sheet.
+- The draw is the sheathe's path the other way, faster. Only the right arm is exported, so the body keeps standing or running.
+- The sword in the fist meets its place on the back exactly (`swap.on_back`), and the hand rests there a frame on both sides of the swap.
+- A blade that swings far spins in the fist if its edge is keyed by eye: let the swing carry the edge along and share out what is left (`swap.steady`).
+- A tumble is posed in angles on the body and turned into controls on every frame, and the lowest part sets the height (`roll.py`).
+  The roll is now a shoulder roll with the legs open overhead, no longer the tight cannonball below.
+
 ## What the user likes
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly.
@@ -95,6 +104,7 @@ One row after each approval, to see whether rounds are going down.
 | Dodge roll, v1 (#79) | 4 | A tight cannonball tuck, and the left forearm braced across the face from before the roll to the landing |
 | Combo attacks 1 to 4, combo v1 (#50) | 2 (after 4 on an attack 2 that was dropped) | Nothing between the first motion shown and the approved one. The dropped version was built from descriptions; this one from videos of the user doing the attacks |
 | | | Accepted: with two hands on the handle, the left hand overlaps the right forearm (attacks 3 and 4, up to 0.47) |
+| Draw, sheathe and dodge roll, live in Blender (#216) | 1 | Nothing. Accepted: an upper arm that turns up to 57° in a frame, and a left hand 23% in the body at frame 4 of the roll |
 | Locomotion, 13 clips (#216) | 2 | Run start and stop went from one step to three, with a slower speed-up in the game |
 
 ## Mistakes not to repeat
