@@ -71,6 +71,7 @@ export type EnemyDefinition = {
 		band: number,
 		retreatRadius: number,
 		retreatTime: number,
+		waitRadius: number,
 		speed: number,
 		acceleration: number,
 		switch: { min: number, max: number },

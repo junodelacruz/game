@@ -140,6 +140,7 @@ local FOOTWORK = {
 	band = 2,
 	retreatRadius = 11,
 	retreatTime = 0.7,
+	waitRadius = 12,
 	speed = 0.5,
 	acceleration = 5,
 	switch = { min = 1, max = 2 },
@@ -288,6 +289,26 @@ return {
 		assert(EnemyState.action(state, look(1, { ahead(1, 20) }), settings) == "chase", "too far to circle")
 		expectMode(near5(state, 1.9, settings), "chase")
 		expectMode(near5(state, 2, settings), "swing")
+	end,
+	["turns: out of turn it does not attack, however long it waits, and circles"] = function()
+		local settings = fighter()
+		local state = near5(EnemyState.new(settings), 0, settings)
+		for now = 1, 20 do
+			local view = look(now, { ahead(1, 5) })
+			view.waiting = true
+			state = EnemyState.update(state, view, settings, HOME)
+			assert(state.mode == "chase", "it must not attack")
+			assert(EnemyState.action(state, view, settings) == "circle", "expected to circle")
+		end
+	end,
+	["turns: out of turn it drops the answer it owes, so that it can still defend itself"] = function()
+		local settings = fighter()
+		local state = table.clone(near5(EnemyState.new(settings), 0, settings))
+		state.punished = true
+		local view = look(1, { ahead(1, 5) })
+		view.waiting = true
+		local after = EnemyState.update(table.freeze(state), view, settings, HOME)
+		assert(after.mode == "chase" and not after.punished, "unexpected")
 	end,
 	["footwork: it punishes a whiffed swing without waiting"] = function()
 		local settings = fighter()
