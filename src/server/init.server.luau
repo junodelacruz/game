@@ -3,6 +3,10 @@ local StarterCharacterCheck = require(script.Character.StarterCharacterCheck)
 
 StarterCharacterCheck.start()
 
+local DataService = require(script.Data.DataService)
+
+DataService.start()
+
 local SwordService = require(script.Sword.SwordService)
 
 SwordService.start()

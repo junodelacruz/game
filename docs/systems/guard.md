@@ -90,7 +90,7 @@ than `lateMargin` beyond the measured ping, or the one-way delay is over 0.15 s.
 then shows that it went through.
 
 ### Animations
-One-handed clips (issue #150), ids in `clips` in the config. Every one keys the whole body and the sword.
+One-handed clips (issues #150 and #216, keys in `assets/animation/guard`), ids in `clips` in the config. Every one keys the whole body and the sword.
 
 | Clip | Length | When it plays |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ One-handed clips (issue #150), ids in `clips` in the config. Every one keys the 
 | `guard_hold` | 1.6 s, loops | While it is up, under the raise from the start |
 | `block_hit` | 0.3 s | As your screen shows a blocked blow |
 | `parry` | 0.53 s | As your screen shows a parried blow |
-| `guard_break` | 0.8 s | The guard breaks, slowed to last the stun |
+| `guard_break` | 2 s | The guard breaks; as long as the stun, and stretched if that changes |
 
 - There is no version over the run: a guarding or staggered character stands still. If guarding ever allows moving,
   the clips need upper-body versions.
