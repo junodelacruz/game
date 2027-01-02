@@ -176,37 +176,100 @@ def sword_breath(full):
                 sword=((-.35, -.3 + .05 * full, .89), (0, -.95, -.3)))
 SWORD_OUT, SWORD_IN = sword_breath(0), sword_breath(1)
 
-# ------------------------------------------------ start: sink, dig the back foot in, then be thrown forward off it
-def start(idle, run, deep, drawn_arm):
-    def arms(r, l, L): return [arm("R", *(drawn_arm or r), 24 if drawn_arm else 12, L), arm("L", *l, 12, L)]
-    sword = dict(sword=run[0]["sword"]) if drawn_arm else {}
-    B = body((0, -.52, .05, 14, 6, 0), (34 + deep, -10 if drawn_arm else 10, 0), (12, 0, 0))
-    load = pose(B, ankle(.52, .3, .55, 24), sole(-.55, -.45, 24, -6), *arms((28, 62), (-40, 36), 34 + deep), **sword)
-    B = body((0, -.36, .2, 24, -8, 0), (48 + deep, -8 if drawn_arm else 18, 0), (14, 0, 0))
-    drive = pose(B, ankle(.5, 1.05, .95, 0), sole(-.52, -1.25, 58, -2), *arms((56, 74), (-74, 22), 48 + deep), **sword)
-    return {0: idle, 2: load, 4: drive, 6: run[0], 8: run[3], 10: run[6]}
+# ------------------------------------------------ start and stop: steps that hold the ground while the game changes speed
+# How far the root has gone by a frame, as Config/Movement moves it: the speed rises from START_SHARE to all of it over
+# START_END frames, and falls evenly to nothing over STOP_END. A planted foot stays on one spot of that ground.
+SPEED, START_SHARE, START_END, STOP_END = 20 / 30, .2, 18, 18
+def start_root(f): t = min(f, START_END); return SPEED * (START_SHARE * t + (1 - START_SHARE) * t * t / (2 * START_END) + max(0, f - START_END))
+def stop_root(f): t = min(f, STOP_END); return SPEED * (t - t * t / (2 * STOP_END))
 
-START, START_DRAWN = start(IDLE_OUT, RUN, 0, None), start(SWORD_OUT, SWORD_RUN, 6, (-52, 16))
+def ease(keys, f):
+    """Tuples on frames, joined by a smooth curve that never overshoots."""
+    fs = [k[0] for k in keys]; i = max(0, min(len(fs) - 2, next((j for j, g in enumerate(fs) if g > f), len(fs)) - 1)); out = []
+    h = fs[i + 1] - fs[i]; t = min(1, max(0, (f - fs[i]) / h))
+    for v in zip(*(k[1] for k in keys)):
+        d = [(v[j + 1] - v[j]) / (fs[j + 1] - fs[j]) for j in range(len(v) - 1)]
+        m = lambda j: 0 if j in (0, len(v) - 1) or d[j - 1] * d[j] <= 0 else 2 * d[j - 1] * d[j] / (d[j - 1] + d[j])
+        out.append((2*t**3 - 3*t**2 + 1) * v[i] + (t**3 - 2*t**2 + t) * h * m(i) + (3*t**2 - 2*t**3) * v[i + 1] + (t**3 - t**2) * h * m(i + 1))
+    return tuple(out)
 
-# ------------------------------------------------ stop: one leg shot out as a brake, the chest folds over it, then it stands
+
+def stand(root, k, x, spot, first, last, heels, yaw=0):
+    """A foot down on one spot of the ground, rolling through heels (share of the step, degrees)."""
+    return {f: {"f" + k: sole(x, spot - root(f), ease(heels, (f - first) / max(1, last - first))[0], yaw)} for f in range(first, last + 1)}
+
+def merge(*parts):
+    out = {}
+    for part in parts:
+        for f, P in part.items(): out[f] = {**out.get(f, {}), **P}
+    return out
+
+def upper(hips, chest, head, right, left, **more):
+    B = body(hips, chest, head); B.pop("lean"); return {**B, **arm("R", *right, chest[0]), **arm("L", *left, chest[0]), **more}
+
+
+PUSH = [(0, (-6,)), (.3, (0,)), (.55, (8,)), (1, (62,))]
+def start(idle, run, drawn):
+    """Sink, then three steps, each longer than the last: low and thrown forward at first, rising into the run."""
+    def up(hips, chest, right, left):
+        p, yaw = chest; more = dict(sword=run[0]["sword"]) if drawn else {}
+        return upper(hips, (p + (8 if drawn else 0), yaw * .4 - 12 if drawn else yaw, 0), (14, yaw * .2, 0), (-58, 15, 24) if drawn else (*right, 12), (*left, 12), **more)
+    r, l = idle["fR"], idle["fL"]
+    bodies = {0: {n: v for n, v in idle.items() if n not in ("fR", "fL")},
+              3: up((0, -.58, .04, 14, 4, 0), (34, 6), (20, 56), (-30, 34)),
+              6: up((0, -.42, .16, 25, -6, 0), (52, 16), (46, 72), (-66, 25)),
+              9: up((0, -.66, .06, 25, 0, 0), (54, 4), (6, 54), (-20, 42)),
+              12: up((0, -.46, .08, 23, 7, 0), (49, -16), (-60, 26), (44, 73)),
+              15: up((0, -.60, .03, 21, 0, 0), (46, -3), (-22, 42), (10, 56)),
+              18: {n: v for n, v in run[0].items() if n not in ("fR", "fL")},
+              20: {n: v for n, v in run[3].items() if n not in ("fR", "fL")}, 22: {n: v for n, v in run[6].items() if n not in ("fR", "fL")}}
+    back = 7 if drawn else 6; x = start_root; push = x(back) - 1.42 if not drawn else r[1]
+    feet = [stand(x, "R", r[0] * .5 - .26, r[1], 1, back, [(0, (0,)), (.45, (12,)), (1, (58,))], -4), {0: {"fR": r, "fL": l}},
+            {2: {"fL": but(dict(v=sole(l[0], l[1] - x(2), max(l[3], 26), l[4])))["v"]}, 4: {"fL": ankle(.52, -.1, .74, 34)}, 6: {"fL": ankle(.5, .62, .52, 2)}},
+            stand(x, "L", .5, x(7) + .42, 7, 12, PUSH), {back + 2: {"fR": ankle(-.5, -.95, .86, 72)}, 10: {"fR": ankle(-.5, .1, .78, 30)}, 11: {"fR": ankle(-.5, .85, .52, -2)}},
+            stand(x, "R", -.5, x(12) + .78, 12, 16, PUSH), {14: {"fL": ankle(.5, -.82, 1.0, 76)}, 16: {"fL": ankle(.5, .62, .86, 16)}, 17: {"fL": ankle(.5, 1.1, .62, -12)}},
+            {18: {"fR": run[0]["fR"]}, 20: {"fR": run[3]["fR"]}, 22: {"fR": run[6]["fR"]}},
+            {f: {"fL": run_foot((f - 18) * 1.5625)} for f in range(18, 22)}]
+    return merge(bodies, *feet)
+
+
+BRAKE = [(0, (-20,)), (.3, (-2,)), (.5, (0,)), (1, (48,))]
 def stop(idle, run, drawn):
-    """Sheathed, the left leg brakes. Drawn, the right one does: the sword idle stands with that foot in front, so the
-    clip ends without a change of feet. The sword arm stays flung back either way."""
-    way = -1 if drawn else 1; sword = (lambda b: dict(sword=(b, (-.1, -.98, .1)))) if drawn else (lambda b: {})
-    def legs(front, back): return dict(fL=front, fR=back) if way > 0 else only(mirror(dict(fL=front, fR=back)), "fL", "fR")
-    def one(hips, chest, head, front, back, right, left, blade):
-        x, y, z, p, yaw, r = hips; twist = chest[1] * (1 if way > 0 else -.3)
-        B = body((x, y, z, p, way * yaw, r), (chest[0], twist, 0), head); F = legs(front, back)
-        return pose(B, F["fL"], F["fR"], arm("R", *right, chest[0]), arm("L", *left[:3], chest[0], *left[3:]), **sword(blade))
-    brake = one((0, -.48, -.16, -8, -16, 0), (8, -20), (4, -4, 0), sole(.5, 1.36, -22, -12), sole(-.55, -.55, 34, -34), (-40, 36, 20), (12, 50, 16), (-.6, .05, -.8))
-    fold = one((0, -1.0, -.12, 16, -26, 0), (44, -32), (14, -6, 0), sole(.5, 1.33, 0, -14), sole(-.58, -.62, 46, -36), (-72, 22, 30), (34, 76, 14, 20), (-.75, .3, -.58))
-    held = one((0, -.9, -.05, 12, -24, 0), (36, -28), (10, -4, 0), sole(.5, 1.3, 0, -14), sole(-.58, -.62, 42, -36), (-58, 28, 28), (26, 66, 16, 16), (-.75, .15, -.64))
-    step = (.62, .9) if drawn else (.6, .62)
-    rise = one((idle["hips"][0] / 2, -.36, .12, 6, -10, 0), (16, -12), (6, -2, 0), ankle(*step, .46, 14, -4), sole(-.66, -.52, 32, -16) if drawn else sole(-.6, -.35, 26, -20),
-               (-18, 26, 18), (8, 36, 14), (-.88, -.25, .3))
-    return {0: run[3 if drawn else 15], 3: brake, 6: fold, 9: held, 12: rise, 15: idle}
+    """Two braking steps and a skid: every step shorter, the body sitting back against it, until the chest folds over the
+    last one. Written for the left leg braking first and last; drawn, the legs change sides, so the sword idle's own
+    front foot ends in front. The sword arm trails either way."""
+    way = -1 if drawn else 1
+    def up(hips, chest, head, right, left, blade):
+        x, y, z, p, yaw = hips; more = dict(sword=(blade, (-.1, -.98, .1))) if drawn else {}
+        if drawn: right, left = (min(-24, right[0] * .5 - 30), 22, 24), (right if right[0] > 0 else left)
+        return upper((x, y, z, p, way * yaw, 0), (chest[0], chest[1] * (1 if way > 0 else -.3), 0), head, right, left, **more)
+    bodies = {0: {n: v for n, v in run[3 if drawn else 15].items() if n not in ("fR", "fL")},
+              3: up((0, -.40, -.16, -4, -8), (20, 14), (6, 2, 0), (30, 62, 14), (-44, 32, 14), (-.6, .0, -.8)),
+              5: up((0, -.66, -.10, 6, -4), (28, 6), (10, 0, 0), (12, 52, 14), (-26, 38, 14), (-.6, -.1, -.8)),
+              8: up((0, -.46, -.20, -6, 8), (14, -12), (4, 0, 0), (-34, 38, 16), (26, 62, 14), (-.62, .0, -.78)),
+              10: up((0, -.72, -.12, 4, 2), (24, -8), (9, 0, 0), (-24, 40, 18), (14, 54, 14), (-.65, -.08, -.75)),
+              12: up((0, -.54, -.18, -8, -16), (10, -20), (4, -4, 0), (-42, 36, 20), (12, 50, 16), (-.66, .05, -.75)),
+              16: up((0, -1.0, -.12, 16, -26), (44, -32), (14, -6, 0), (-72, 22, 30), (34, 76, 14, 20), (-.75, .3, -.58)),
+              19: up((0, -.92, -.06, 13, -24), (38, -29), (11, -5, 0), (-62, 27, 28), (28, 68, 16, 17), (-.75, .18, -.63)),
+              23: up((idle["hips"][0] / 2, -.48, .08, 7, -12), (20, -14), (7, -2, 0), (-26, 27, 19), (12, 42, 14), (-.88, -.2, .3)),
+              27: up((idle["hips"][0], -.17, .03, 1, -2), (6, -3), (3, 0, 0), (-4, 21, 12), (2, 26, 11), (-.5, -.3, .8)),
+              31: {n: v for n, v in idle.items() if n not in ("fR", "fL")}}
+    x = stop_root; second = x(8) + 1.0; skid = {12: 1.3, 13: 1.42, 14: 1.46, 15: 1.45, 16: 1.42, 17: 1.38, 18: 1.35, 19: 1.34, 20: 1.34}
+    front, rear = (idle["fR"], idle["fL"]) if drawn else (idle["fL"], idle["fR"]); side = lambda foot, s: (s * abs(foot[0]), foot[1], foot[2], foot[3], s * abs(foot[4]))
+    a, b = run[15]["fR"], run[15]["fL"]
+    legs = [{0: {"fR": a, "fL": b}, 1: {"fR": sole(-.5, a[1] - x(1), 26), "fL": ankle(.5, .1, .92, 30)}, 2: {"fR": sole(-.5, a[1] - x(2), 52), "fL": ankle(.5, .88, .6, -8)}},
+            stand(x, "L", .5, x(3) + 1.12, 3, 8, BRAKE), {5: {"fR": ankle(-.5, -.72, .9, 60)}, 7: {"fR": ankle(-.52, .7, .56, -4)}},
+            stand(x, "R", -.55, second, 8, 20, [(0, (-18,)), (.16, (0,)), (.35, (14,)), (.65, (46,)), (1, (40,))], -18),
+            {9: {"fL": ankle(.5, -.62, .66, 44)}, 11: {"fL": ankle(.5, .95, .5, -6, -6)}},
+            {f: {"fL": sole(.5, z, {12: -20, 13: -8}.get(f, 0), -12)} for f, z in skid.items()},
+            {22: {"fL": ankle(.56, .86, .46, 10, -4)}, 24: {"fL": side(front, 1)}, 31: {"fL": side(front, 1)}},
+            {24: {"fR": sole(-.58, second - x(24), 30, -14)}, 26: {"fR": ankle(-.6, (second - x(24) + rear[1]) / 2 - .1, .66, 24, -8)}, 28: {"fR": side(rear, -1)}, 31: {"fR": side(rear, -1)}}]
+    feet = merge(*legs)
+    if drawn: feet = {f: mirror(P) for f, P in feet.items()}
+    return merge(bodies, feet)
 
-STOP, STOP_DRAWN = stop(IDLE_OUT, RUN, None), stop(SWORD_OUT, SWORD_RUN, True)
+START, START_DRAWN = start(IDLE_OUT, RUN, False), start(SWORD_OUT, SWORD_RUN, True)
+STOP, STOP_DRAWN = stop(IDLE_OUT, RUN, False), stop(SWORD_OUT, SWORD_RUN, True)
 
 # ------------------------------------------------ turn steps: hips and legs over the sword idle; the hips lead, each step lands heavy
 TURN_N, TURN_RATE, TURN_AIR = 16, 150.0, .4

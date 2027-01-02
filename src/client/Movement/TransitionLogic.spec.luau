@@ -8,6 +8,7 @@ local SETTINGS = {
 	stopDistance = 3,
 	stopSpeed = 0.2,
 	stopShort = 1,
+	stopTime = 0.6,
 }
 
 local function input(overrides)
@@ -19,7 +20,7 @@ local function input(overrides)
 end
 
 local function step(phase, overrides)
-	return TransitionLogic.step({ phase = phase, startedAt = 0 }, input(overrides), SETTINGS)
+	return TransitionLogic.step({ phase = phase, startedAt = 0, share = 1 }, input(overrides), SETTINGS)
 end
 
 local function close(a, b)
@@ -80,6 +81,18 @@ tests["it brakes near the destination"] = function()
 	close(slowest, 0.2)
 end
 
+tests["a short walk brakes late, from the speed it reached"] = function()
+	-- At 0.1 s the speed is 0.75, which needs 0.75^2 of the 2 studs, and the 1 it halts short
+	local state, speed, event = step("starting", { now = 0.1, remaining = 2.5 })
+	assert(state.phase == "starting" and event == nil, "still speeding up")
+	state, speed, event = step("starting", { now = 0.1, remaining = 2.1 })
+	assert(state.phase == "stopping" and event == "stop", "brakes")
+	assert(speed <= 0.75, "never speeds up to brake")
+	close(state.share, 0.75)
+	close(TransitionLogic.stopClipStart(state.share, SETTINGS), 0.15)
+	close(TransitionLogic.stopClipStart(1, SETTINGS), 0)
+end
+
 tests["stopping leaves the stop clip playing"] = function()
 	local state, speed, event = step("stopping", { remaining = 1, moving = false })
 	assert(state.phase == "idle" and event == nil and speed == 1, "done once it stands")
@@ -107,7 +120,8 @@ tests["combat, a drawn sword or a cancelled walk ends it at once"] = function()
 		if given.remaining == false then
 			given.remaining = nil
 		end
-		local state, speed, event = TransitionLogic.step({ phase = "starting", startedAt = 0 }, given, SETTINGS)
+		local state, speed, event =
+			TransitionLogic.step({ phase = "starting", startedAt = 0, share = 1 }, given, SETTINGS)
 		assert(
 			state.phase == "idle" and event == "cancel" and speed == 1,
 			"state.phase == 'idle' and event == 'cancel' and speed == 1"

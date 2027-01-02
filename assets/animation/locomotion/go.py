@@ -51,7 +51,7 @@ def go(name, folder=None, frames=None, cams=CAMS, size=(300, 260)):
     """Key a clip, measure it and take pictures."""
     reload(); k = clips.CLIPS[name]; arm, sc = bpy.data.objects["Armature"], bpy.context.scene
     show_sword(k.sword); short = c.clip(arm, name, k.rows); sc.frame_start, sc.frame_end = 0, k.END; cameras(); show_sword(True)
-    found = {n: v for n, v in checks.run(arm, 0, k.END).items() if not (n.startswith("slide") and (k.ground or k.parts)) and (k.sword or "sword" not in n)}
+    found = {n: v for n, v in checks.run(arm, 0, k.END).items() if not (n.startswith("slide") and (k.ground or k.parts or hasattr(k, "root"))) and (k.sword or "sword" not in n)}
     show_sword(k.sword); out = dict(short=short, reach=c.reach(arm, 0, k.END), checks=found, turns=turns(k.END), slip=slip(k), seam=seam(k))
     if folder: sv.shoot(range(k.END + 1) if frames is None else frames, os.path.join(folder, name), cams, size)
     show_sword(True); return out
@@ -71,8 +71,8 @@ def turns(last, parts=("RightUpperArm", "RightLowerArm", "LeftUpperArm", "LeftLo
 
 def slip(k):
     """Studs a planted foot moves over the ground in a frame at the most, with the ground going by as in the game."""
-    way = getattr(k, "turn", None)
-    if not k.ground and not way: return None
+    way, root = getattr(k, "turn", None), getattr(k, "root", None)
+    if not k.ground and not way and not root: return None
     arm = bpy.data.objects["Armature"]; worst = {}; was = {}
     for f in range(k.END + 1):
         bpy.context.scene.frame_set(f)
@@ -80,9 +80,10 @@ def slip(k):
             b = arm.pose.bones[s + "Foot"]; m = b.matrix @ b.bone.matrix_local.inverted()
             p = m @ (b.bone.head_local + c.V((0, -.24, .5)))
             if s in was and p.y < c.FLOOR + .02 and was[s].y < c.FLOOR + .02:
-                old = c.rot(0, -way) @ was[s] if way else was[s] + c.V((k.ground[0], 0, k.ground[1]))
+                old = c.rot(0, -way) @ was[s] if way else was[s] + (c.V((0, 0, root(f - 1) - root(f))) if root else c.V((k.ground[0], 0, k.ground[1])))
                 d = math.hypot(p.x - old.x, p.z - old.z)
-                worst[s] = max(worst.get(s, (0, 0)), (round(d, 3), f))
+                worst.setdefault(s, {})
+                if d > .005: worst[s][f] = round(d, 2)
             was[s] = p
     return worst
 
@@ -112,3 +113,28 @@ def everything(repeat=3, gap=10):
     sc.frame_start, sc.frame_end = 0, f - gap; sc.timeline_markers.clear()
     for name, at in starts.items(): sc.timeline_markers.new(name, frame=at)
     sc.frame_set(0); return starts
+
+
+def travel(names, folder, cams=("REV_side", "REV_quarter"), size=(560, 400), fps=60, gap=2.0):
+    """A chain of (clip, first frame, last frame, cycles, rate) with the ground going by as in the game, for a video."""
+    from mathutils import Vector
+    arm, sc = bpy.data.objects["Armature"], bpy.context.scene; old = bpy.data.objects.get("REV_ground")
+    if old: bpy.data.objects.remove(old)
+    at = lambda x, z: arm.matrix_world @ Vector((x, c.FLOOR + .012, z)); verts, faces = [], []
+    for i in range(-20, 21):
+        n = len(verts); verts += [at(x, i * gap + z) for x, z in ((-7, -.07), (7, -.07), (7, .07), (-7, .07))]; faces.append((n, n + 1, n + 2, n + 3))
+    mesh = bpy.data.meshes.new("REV_ground"); mesh.from_pydata(verts, [], faces); ground = bpy.data.objects.new("REV_ground", mesh); sc.collection.objects.link(ground)
+    m = bpy.data.materials.new("REV_ground"); m.diffuse_color = (.9, .75, .3, 1); mesh.materials.append(m)
+    ahead = (arm.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized(); gone = 0.0; i = 0; os.makedirs(folder, exist_ok=True)
+    for name, first, last, cycles, rate in names:
+        k = clips.CLIPS[name]; arm.animation_data.action = bpy.data.actions[name]; t = 0.0; total = (last - first) + (cycles - 1) * k.END
+        root = getattr(k, "root", None) or ((lambda f, r=rate: f * 12.8 / 30) if k.ground else (lambda f: 0))
+        while t < total:
+            f = first + t; g = f % k.END if k.loop else f; sc.frame_set(int(g), subframe=g % 1)
+            ground.location = -ahead * ((gone + root(f) - root(first)) % gap)
+            for cam in cams:
+                sc.camera = bpy.data.objects[cam]; r = sc.render; r.resolution_x, r.resolution_y = size
+                r.filepath = os.path.join(folder, f"{cam[4:]}_{i:04d}.png"); bpy.ops.render.render(write_still=True)
+            i += 1; t += 30 * rate / fps
+        gone += root(first + total) - root(first)
+    bpy.data.objects.remove(ground); return i
