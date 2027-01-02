@@ -42,15 +42,6 @@ return {
 		brokenAtAttribute = "GuardBrokenAt", -- in Workspace:GetServerTimeNow() time
 	},
 
-	-- Temporary bar, built in code until the HUD (#77)
-	bar = {
-		width = 220,
-		height = 8,
-		fromBottom = 96, -- pixels up from the bottom of the screen
-		color = { 230, 230, 230 },
-		brokenColor = { 220, 80, 60 },
-	},
-
 	-- One-handed clips (issues #150 and #216), published under A6 Atelier. raise, block and parry end in the pose that hold loops,
 	-- and every clip keys the whole body, which is why the character must stand still while they play.
 	clips = {

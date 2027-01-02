@@ -35,8 +35,9 @@ Require `CombatModeClient` and use `isInCombat()`, or `observe(callback)` to als
 `getLeaveAt()` is when combat will end while the leave delay is running. It only reads attributes, so the client has no way to change the mode. Before the server's first value arrives the
 player counts as not in combat.
 
-In Studio only, `CombatModeLabel` shows red text on the left of the screen: `IN COMBAT`, then
-`LEAVING COMBAT - 3` counting down, and nothing out of combat. Clicks pass through it.
+The HUD (`hud.md`) shows `IN COMBAT`, then
+`LEAVING COMBAT - 3` counting down, and nothing out of combat. Without a Studio element
+tagged `HudCombat` it is red text on the left, in Studio only.
 
 ## Camera and controls
 `PlayModeController` (`src/client/PlayMode/`) is the only code that switches them. `PlayModeLogic` holds the

@@ -21,7 +21,7 @@ chains a combo of four attacks ending in a finisher (issue #50). Holding the but
 - `ChargeRules` (shared, with tests): when a held swing becomes a charge and how much damage it does.
 - `DashRules` (shared, with tests): when a run is long enough for the dash swing, and its cooldown.
 - `RunWatch` (server): measures each player's run for the server.
-- `DashView` (client): the dash swing's cooldown on screen.
+- `Hud` (client): shows the dash swing's cooldown; see `hud.md`.
 - `DamageTargets`: everything attacks can damage (see [Damage targets](#damage-targets)). Its bookkeeping is in
   `TargetRegistry`, pure and with tests.
 - `LineOfSight`: `isClear(from, to)`, the check for walls between two positions. It does not know who attacks, so any

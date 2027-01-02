@@ -163,15 +163,6 @@ return {
 				maxHeight = 4,
 			},
 		},
-
-		-- The words on the screen
-		display = {
-			width = 220,
-			textSize = 20,
-			barHeight = 4,
-			fromBottom = 120, -- pixels up from the bottom of the screen
-			color = { 255, 255, 255 }, -- red, green, blue
-		},
 	},
 
 	-- The hit shape: a flat arc in front of the attacker, measured between root parts

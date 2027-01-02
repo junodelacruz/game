@@ -14,7 +14,7 @@ Left Shift rolls out of the way of attacks in combat (issue #79). Rolls can be c
 - `DodgeService` (server): takes requests, and remembers each player's last roll and stamina.
 - `DodgeInput` (client): the key, and moving the character. `DodgeLogic` (with tests) says when and which way.
 - `DodgeAnimation` (client): plays the clip.
-- `StaminaBar` (client): a temporary bar above the stagger meter, shown while the stamina is not full.
+- `Hud` (client): shows the stamina while it is not full; see `hud.md`.
 - `RollVfx` (client): dust and sound for every player's roll.
 
 ### Rules

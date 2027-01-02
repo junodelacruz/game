@@ -106,7 +106,7 @@ local function roll(remote: RemoteEvent): ActionState.Verdict
 	return "start"
 end
 
--- The stamina left, for StaminaBar
+-- The stamina left, for the HUD
 function DodgeInput.stamina(): number
 	return Stamina.value(stamina, os.clock(), Config.stamina)
 end
