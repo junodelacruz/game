@@ -85,7 +85,8 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Strafe left animation, `locomotion_strafe_left` (`107483149717886`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Strafe right animation (`89411574112434`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-29 |
 | Strafe right animation, `locomotion_strafe_right` (`104662000343005`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
-| Sword movement animation graph (`97314082294157`) | Original, `assets/animation/SwordMovementGraph.luau` | Published from Studio under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Sword movement animation graph (`97314082294157`), no longer used (#216) | Original, `assets/animation/SwordMovementGraph.luau` | Published from Studio under A6 Atelier | Original | junodelacruz | 2026-12-29 |
+| Sword movement animation graph, v2 (`126124271846658`) | Original, `assets/animation/SwordMovementGraph.luau` | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Run start animation (`123784559401484`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Run start animation, `locomotion_run_start` (`137595450550723`) | Original, made in Blender (`assets/animation/locomotion`) | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Run stop animation (`117199390174125`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |

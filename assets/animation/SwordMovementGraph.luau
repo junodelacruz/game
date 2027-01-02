@@ -1,7 +1,8 @@
 --!strict
 -- Builds the "Sword movement" animation graph: the four sword running clips, blended by direction.
 -- The game plays the published copy (swordMove in src/shared/Config/Animation.luau), not this file. To change it, edit
--- this, run it in Studio's Command Bar, open the graph in the Graph Editor and publish it under A6 Atelier.
+-- this, run it in Studio's Command Bar and publish the result under A6 Atelier: from the Graph Editor, or save the bytes
+-- of SerializationService:SerializeInstancesAsync({ graph }) as an .rbxm and upload that as an Animation.
 --
 -- MoveX is right (1) or left (-1) and MoveY forward (1) or back (-1). Their sizes add up to 1, so 0.5 and 0.5 is an even
 -- mix. The blend is "Synced" by default, which keeps clips of different lengths in step. Speed is the playback speed:

@@ -62,7 +62,7 @@ camera (`CombatFacing.isFacing()`); otherwise it faces the way it moves and runs
 three parameters: `MoveX`, `MoveY` and `Speed`.
 
 - `assets/animation/SwordMovementGraph.luau` builds the graph. To change it, edit that file, run it in Studio's Command
-  Bar and publish the result as a new version of the same asset.
+  Bar and publish the result as a new asset (the file says how), then set `swordMove.id`.
 - `AdjustSpeed` and setting `TimePosition` do not move a graph along in the game, and stopping it does not reset it.
   So `SwordAnimation` works out where it is in its stride, and catches up with `Animate`'s run by speeding it up for a
   frame while it is still faded out.

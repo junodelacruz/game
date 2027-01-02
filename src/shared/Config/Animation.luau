@@ -38,12 +38,12 @@ return {
 	-- Played over the run while the sword is drawn and the character moves: an animation graph that blends four running
 	-- clips by direction. assets/animation/SwordMovementGraph.luau builds it.
 	swordMove = {
-		id = "rbxassetid://97314082294157",
+		id = "rbxassetid://126124271846658",
 		priority = "Movement",
 		fadeTime = 0.2, -- seconds
 		blendTime = 0.15, -- seconds to change from one direction to the next
 		-- Seconds of each clip in the graph, which the graph itself does not report
-		lengths = { run = 28 / 30, back = 22 / 30, left = 24 / 30, right = 24 / 30 },
+		lengths = { run = 24 / 30, back = 22 / 30, left = 24 / 30, right = 24 / 30 },
 		-- At referenceSpeed with legs of referenceHipHeight, the clips play at referenceRate, as Animate's run does
 		referenceSpeed = 16, -- studs per second
 		referenceRate = 1.25,
