@@ -34,14 +34,22 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Enemy delayed cut animation, `enemy_delayed_cut` (`106778136999329`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy red sweep animation, `enemy_red_sweep` (`88744043349071`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Enemy blue thrust animation, `enemy_blue_thrust` (`127943393745239`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Hit reaction animation, `flinch_front` (`125372386602823`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Hit reaction animation, `flinch_left` (`114590552063307`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Hit reaction animation, `flinch_right` (`77523534033912`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Hit reaction animation, `flinch_front_upper` (`139363795655944`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Hit reaction animation, `flinch_left_upper` (`75902651512213`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Hit reaction animation, `flinch_right_upper` (`138447295888171`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Hit reaction animation, `stagger_upper` (`80774824910768`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Hit reaction animation, `parried` (`126839801886897`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_front` (`125372386602823`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_front_v2` (`137374733284495`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Hit reaction animation, `flinch_left` (`114590552063307`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_left_v2` (`119511879676760`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Hit reaction animation, `flinch_right` (`77523534033912`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_right_v2` (`103930704412161`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Hit reaction animation, `flinch_front_upper` (`139363795655944`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_front_upper_v2` (`116941716883178`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Hit reaction animation, `flinch_left_upper` (`75902651512213`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_left_upper_v2` (`97989333037820`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Hit reaction animation, `flinch_right_upper` (`138447295888171`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `flinch_right_upper_v2` (`127788821217716`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Hit reaction animation, `stagger_upper` (`80774824910768`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `stagger_upper_v2` (`82370413095122`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Hit reaction animation, `parried` (`126839801886897`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Hit reaction animation, `parried_v2` (`108891579534698`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Hit reaction animation, `stagger`, full body (`84257472352937`), not used | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Dash swing combo animation, `dash_combo` (`71339984644158`), no longer used | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Dash swing combo animation, `dash_combo_v2` (`124964730946675`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
@@ -59,11 +67,16 @@ Source of every asset in the game. Add a row when an asset is placed in Dev.
 | Run stop animation (`117199390174125`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword run start animation (`131929114208138`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
 | Sword run stop animation (`92777421797526`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Guard raise animation, `guard_raise` (`97105515105512`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Guard hold animation, `guard_hold` (`100964534980572`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Parry animation, `parry` (`70882801489713`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Block hit animation, `block_hit` (`94524339611509`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
-| Guard break animation, `guard_break` (`122177827456041`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Guard raise animation, `guard_raise` (`97105515105512`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Guard raise animation, `guard_raise_v2` (`85416860255095`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Guard hold animation, `guard_hold` (`100964534980572`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Guard hold animation, `guard_hold_v2` (`91066588665005`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Parry animation, `parry` (`70882801489713`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Parry animation, `parry_v2` (`97645746314105`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Block hit animation, `block_hit` (`94524339611509`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Block hit animation, `block_hit_v2` (`83143650898061`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
+| Guard break animation, `guard_break` (`122177827456041`), no longer used (#216) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2026-12-31 |
+| Guard break animation, `guard_break_v2` (`84628171413448`) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |
 | Animation rig (`rig_working.blend` in the `animation` skill) | Official Roblox rig, imported into Blender | Downloaded from Roblox | Publicly shared by Roblox | junodelacruz | 2026-12-26 |
 | Starter sword model (`StarterSword.fbx` and its palette) | Original, made in Blender from concept art | `assets/sword/build_sword.py` | Original | junodelacruz | 2026-12-26 |
 | Finisher animation, `finisher_execute` (`94820640636118`), no longer used (#209) | Original, made in Blender | Published through Open Cloud under A6 Atelier | Original | junodelacruz | 2027-01-01 |

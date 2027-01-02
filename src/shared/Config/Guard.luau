@@ -51,15 +51,15 @@ return {
 		brokenColor = { 220, 80, 60 },
 	},
 
-	-- One-handed clips (issue #150), published under A6 Atelier. raise, block and parry end in the pose that hold loops,
+	-- One-handed clips (issues #150 and #216), published under A6 Atelier. raise, block and parry end in the pose that hold loops,
 	-- and every clip keys the whole body, which is why the character must stand still while they play.
 	clips = {
-		raise = "rbxassetid://97105515105512", -- 0.2 s, the sword up by 0.13 s, well inside parryWindow
-		hold = "rbxassetid://100964534980572", -- 1.6 s, loops
-		parry = "rbxassetid://70882801489713", -- 0.53 s, starts as the blade is parried
-		block = "rbxassetid://94524339611509", -- 0.3 s, starts as the blade is blocked
-		broken = "rbxassetid://122177827456041",
-		brokenLength = 0.8, -- seconds; the broken clip, slowed to last the whole stun
+		raise = "rbxassetid://85416860255095", -- 0.2 s, the sword up by 0.13 s, well inside parryWindow
+		hold = "rbxassetid://91066588665005", -- 1.6 s, loops
+		parry = "rbxassetid://97645746314105", -- 0.53 s, starts as the blade is parried
+		block = "rbxassetid://83143650898061", -- 0.3 s, starts as the blade is blocked
+		broken = "rbxassetid://84628171413448",
+		brokenLength = 2, -- seconds; the broken clip, made as long as stagger.stunTime and stretched if that changes
 		holdPriority = "Action2", -- an Enum.AnimationPriority name; above the draw and sheathe
 		overPriority = "Action3", -- the other four, over the hold
 		fadeInTime = 0.02,

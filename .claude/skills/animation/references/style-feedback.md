@@ -19,6 +19,12 @@ these lines say about taste, and do not treat the old poses as fixed.
 - The user acted 2 to 3 times slower than the game. Keep the order, tighten the time, and keep the game's hit times.
 - No video is needed for a clip built from approved ones: the charge, release and dash reuse the combo's wind-up, cuts and the finisher's straight stab.
 
+## The guard (approved 2027-01-01, #216, at the first showing)
+- Built from Meshy clips the user gave for "the correct weight and momentum and idea", not their exact poses. The stance was mirrored, because our sword hand is the right one and the idle's right foot leads.
+- A blow on the guard drives the hips back and folds the chest over them. A broken guard twists the body and throws both arms back, then one heavy step catches it.
+- Author a clip at the length the game plays it. A 0.8 s break stretched over a 2 s stun made its 3-frame smash slow.
+- `setup.solo("chest")`, with the hands riding the chest, ended the arm flips where the chest turns far. Place hard ones with `cR` and `cL`.
+
 ## What the user likes
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly.
@@ -67,6 +73,8 @@ One row after each approval, to see whether rounds are going down.
 | Combo attack 1, live in Blender (#216) | 1 | Nothing. Its `FootDown` moved from frame 9 to 8, where the foot lands |
 | Combo attacks 2 to 4, live in Blender (#216) | 1 | Nothing. Accepted: up to 30% of an arm part in the body where both hands hold the sword, and back toes that drag |
 | Charge hold, charged release and dash swing, live in Blender (#216) | 1 | Nothing. Accepted: feet that slide up to 0.36 studs in the lunges, and up to 34% arm overlap |
+| Guard raise, hold, block hit, parry and guard break, live in Blender (#216) | 1 | Nothing. Accepted: back foot slides up to 0.07 studs |
+| Flinches, stagger and parried, live in Blender (#216) | 1 | Nothing. Built without a video, from the approved guard clips |
 | Turn steps, left and right, v1 (#207) | 1 | Nothing |
 | Draw and sheathe, v2 | not counted | Grip moved to where the sword really is in Studio |
 | Sheathe, v3 (#95) | 1 | The return from the grip to the side takes 4 frames longer (0.83 s in all), because the arm whipped back |
