@@ -91,9 +91,12 @@ leave it off after the other.
   camera is.
 - Forward is full speed; sideways and backward are `combatSpeed` in `Config/Movement`, blended on the diagonals.
   `CombatMovement` shortens the move vector, so `WalkSpeed` is not changed.
-- Starting and stopping have a little weight (`combatMomentum` in `Config/Movement`, rules in `MomentumLogic`): the
-  first frame moves at `startSpeed` and builds up over `startTime`; with every key released it glides to a halt over
-  `stopTime`. Attacking, guarding, a stagger or a roll ends the glide at once, and a new key takes over from it.
+- Starting and stopping have weight, by the rules in `MomentumLogic`. W alone uses the clicked run's start and stop,
+  clips and speeds (`transition` in `Config/Movement`): 0.6 s to full speed, and about 6 studs to stop. With the sword
+  sheathed every direction does, because the character turns to face it. The other directions have no clips and are
+  short (`combatMomentum`).
+- Attacking, guarding, a stagger or a roll ends either at once, and a key pressed while stopping takes over from it. A
+  key held through one of them moves off at the short speeds, so a fight is not slowed by the long start each time.
 - Sheathing, leaving locked mode (V or Left Alt) or leaving combat gives facing back to the Humanoid at full speed. There
   is no timed switch back.
 - Speed is applied on the client, which owns its movement. It can only be slower than `WalkSpeed`.

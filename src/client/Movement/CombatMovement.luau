@@ -18,22 +18,23 @@ local enabled = false
 local moveAction: InputAction? = nil
 local rollDirection: Vector3? = nil -- a roll moves the character this way, whatever is pressed
 local momentum: MomentumLogic.State = MomentumLogic.still
+local transition: MomentumLogic.Event? = nil -- the latest, until RunTransition takes it
 
 local function getHumanoid(): Humanoid?
 	local character = Players.LocalPlayer.Character
 	return character and character:FindFirstChildOfClass("Humanoid")
 end
 
--- The way the keys point, shorter where the character is slower
-local function getWanted(): (number, number)
+-- The way the keys point, shorter where the character is slower, and whether the run start and stop clips fit it
+local function getWanted(): (number, number, boolean)
 	local input = if moveAction then moveAction:GetState() :: Vector2 else Vector2.zero
 	local x, z = CombatMoveLogic.direction(input.X, input.Y, CombatCamera.getYaw())
 	if not CombatFacing.isFacing() then
-		return x, z
+		return x, z, true -- the character turns to run the way it goes
 	end
 	local speeds = Config.combatSpeed
 	local scale = CombatMoveLogic.speedScale(input.X, input.Y, speeds.sideways, speeds.backward)
-	return x * scale, z * scale
+	return x * scale, z * scale, input.X == 0 and input.Y > 0
 end
 
 local function update(deltaTime: number)
@@ -45,16 +46,20 @@ local function update(deltaTime: number)
 		humanoid:Move(rollDirection)
 		-- With a key held, it runs on out of the roll at full speed
 		local x, z = getWanted()
-		momentum = if x ~= 0 or z ~= 0 then { share = 1, x = x, z = z } else MomentumLogic.still
+		momentum, transition = MomentumLogic.held(x, z, 1), "cancel"
 		return
 	end
 	-- A guard holds the character still at once, and so does an attack, though its own step still moves it
 	if CombatActions.isAttacking() or CombatActions.isGuarding() or CombatActions.isStaggered() then
-		momentum = MomentumLogic.still
-	else
 		local x, z = getWanted()
-		momentum = MomentumLogic.step(momentum, x, z, deltaTime, Config.combatMomentum)
+		momentum, transition = MomentumLogic.held(x, z, 0), "cancel"
+		humanoid:Move(Vector3.zero)
+		return
 	end
+	local x, z, forward = getWanted()
+	local event
+	momentum, event = MomentumLogic.step(momentum, x, z, forward, deltaTime, Config.combatMomentum, Config.transition)
+	transition = event or transition
 	-- A shorter vector moves slower than WalkSpeed
 	humanoid:Move(Vector3.new(momentum.x, 0, momentum.z) * momentum.share)
 end
@@ -66,7 +71,7 @@ function CombatMovement.setEnabled(value: boolean)
 	enabled = value
 	local humanoid = getHumanoid()
 	local root = humanoid and humanoid.RootPart
-	momentum = MomentumLogic.still
+	momentum, transition = MomentumLogic.still, nil
 	if value and humanoid and root then
 		-- A fight that begins during a run does not start it over
 		local velocity = root.AssemblyLinearVelocity
@@ -76,6 +81,18 @@ function CombatMovement.setEnabled(value: boolean)
 		-- Otherwise the character keeps walking the last way it was told
 		humanoid:Move(Vector3.zero)
 	end
+end
+
+-- Whether WASD moves the character now
+function CombatMovement.isEnabled(): boolean
+	return enabled
+end
+
+-- What the run start and stop clips should do, once, and the share of full speed reached
+function CombatMovement.takeTransition(): (MomentumLogic.Event?, number)
+	local event = transition
+	transition = nil
+	return event, momentum.share
 end
 
 -- Whether a movement key is held, also during an attack
