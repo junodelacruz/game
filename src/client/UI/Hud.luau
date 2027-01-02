@@ -26,9 +26,6 @@ local Tagged = require(script.Parent.Tagged)
 local Hud = {}
 
 local player = Players.LocalPlayer
--- The size each fill was built with, which is its size when full
-local fullSizes: { [GuiObject]: UDim2 } = setmetatable({}, { __mode = "k" }) :: any
-
 local function health(): HudLogic.View
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -94,10 +91,12 @@ local function apply(root: GuiObject, view: HudLogic.View)
 	root:SetAttribute(Config.attributes.share, view.share)
 	root:SetAttribute(Config.attributes.state, view.state)
 	for _, fill in Tagged.within(root, Config.fillTag) do
-		local full = fullSizes[fill]
-		if not full then
+		-- The size it was built with is its size when full. Kept on the fill itself: a weak table keyed by instances
+		-- drops entries while the instance still exists, and the shrunk size would be taken as full.
+		local full = fill:GetAttribute(Config.attributes.fullSize)
+		if typeof(full) ~= "UDim2" then
 			full = fill.Size
-			fullSizes[fill] = full
+			fill:SetAttribute(Config.attributes.fullSize, full)
 		end
 		local size = full :: UDim2
 		local xScale, xOffset, yScale, yOffset = HudLogic.fillSize(
