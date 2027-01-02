@@ -25,6 +25,7 @@ return {
 
 	attributes = {
 		share = "HudShare", -- set by the HUD on a widget: 0 to 1
+		fullSize = "HudFullSize", -- set by the HUD on a fill: the size it was built with
 		state = "HudState", -- set by the HUD on a widget: a word, see docs/systems/hud.md
 		always = "HudAlways", -- set in Studio: true keeps the widget visible
 		fillAxis = "HudFillAxis", -- set in Studio on a fill: "Y" for a bar that fills upwards, else "X"
