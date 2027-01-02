@@ -26,6 +26,8 @@
 `export_rbxmx.export(character, path, last_frame, ...)` writes every frame from Studio's own joint positions and checks the file. Options:
 - `loop=True, priority="Movement"` or `"Idle"` for runs and idles; the default plays once at Action.
 - `parts=[...]` keys only those parts, for a clip played over another, such as a draw or a flinch without the legs.
+- A whole-body clip whose legs must be able to wait: export it whole, then cut it in two with `export_rbxmx.split(path, body_out,
+  legs_out)`. `parts` would put the hips' turn into the chest, and it would count twice.
 - `markers=[(7, "SlashStart")]` for moments the code waits for. Read the clip's current markers in the code first.
 - `travel=function` takes out the distance the game itself moves the root.
 

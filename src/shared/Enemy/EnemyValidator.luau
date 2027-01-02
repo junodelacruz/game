@@ -176,6 +176,7 @@ local ATTACK: Shape = {
 	catchTime = OPTIONAL_POSITIVE,
 	catchFollow = OPTIONAL_NOT_NEGATIVE,
 	clip = ASSET,
+	legs = { check = ASSET.check, expected = ASSET.expected, optional = true } :: Rule,
 	effect = POSITIVE,
 	hitTime = POSITIVE,
 	windUp = POSITIVE,

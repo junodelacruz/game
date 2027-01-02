@@ -107,13 +107,15 @@ local Swordsman: Types.EnemyDefinition = {
 	-- What it answers a guard held too long with: the heavy thrust, which breaks it, or the red sweep
 	guardPunish = { { 3 }, { 6 } },
 
-	-- The clips move only the upper body, so its run or idle moves the legs. The first three are the player's swings. The reach is short, because the server sees players slightly in the past; the
-	-- lunge is what stops them walking away.
+	-- Each has two clips, made in assets/animation/swordsman: clip for the upper body, and legs, which wait while it still
+	-- runs in. The reach is short, because the server sees players slightly in the past; the lunge is what stops them
+	-- walking away.
 	attacks = {
 		{ -- quick diagonal slash
-			clip = "rbxassetid://109847993873548",
+			clip = "rbxassetid://84034720817965",
+			legs = "rbxassetid://140434253589871",
 			effect = 1,
-			hitTime = 9 / 30,
+			hitTime = 15 / 30,
 			windUp = 0.5,
 			recovery = 0.4,
 			damage = 15,
@@ -122,9 +124,10 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = true,
 		},
 		{ -- wide level sweep
-			clip = "rbxassetid://138234817161006",
+			clip = "rbxassetid://108678814104359",
+			legs = "rbxassetid://114190941617113",
 			effect = 2,
-			hitTime = 9 / 30,
+			hitTime = 20 / 30,
 			windUp = 0.65,
 			recovery = 0.4,
 			damage = 15,
@@ -133,10 +136,11 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = true,
 		},
 		{ -- heavy thrust
-			clip = "rbxassetid://108133055352364",
+			clip = "rbxassetid://130294593163621",
+			legs = "rbxassetid://78009952407326",
 			effect = 4,
 			slash = "thrust",
-			hitTime = 11 / 30,
+			hitTime = 26 / 30,
 			windUp = 0.85,
 			recovery = 0.65,
 			damage = 30,
@@ -148,7 +152,8 @@ local Swordsman: Types.EnemyDefinition = {
 		-- From here on: the variation of issue #154, used through variedCombos. Each has a clip of its own, whose hit is at
 		-- about its windUp, so it plays at normal speed.
 		{ -- fast cut
-			clip = "rbxassetid://133032732319839",
+			clip = "rbxassetid://110811878747918",
+			legs = "rbxassetid://140326538310981",
 			effect = 1,
 			hitTime = 12 / 30,
 			windUp = 0.4,
@@ -160,7 +165,8 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = true,
 		},
 		{ -- delayed cut: raised long, to catch an early answer
-			clip = "rbxassetid://106778136999329",
+			clip = "rbxassetid://133810905351996",
+			legs = "rbxassetid://138584555346722",
 			effect = 1,
 			slash = "overhead",
 			hitTime = 33 / 30,
@@ -173,7 +179,8 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = true,
 		},
 		{ -- red sweep: goes through a guard
-			clip = "rbxassetid://88744043349071",
+			clip = "rbxassetid://113748390488864",
+			legs = "rbxassetid://120185099730668",
 			effect = 2,
 			slash = "sweepLeft",
 			kind = "unblockable",
@@ -187,7 +194,8 @@ local Swordsman: Types.EnemyDefinition = {
 			flinchable = false,
 		},
 		{ -- blue thrust: follows a roll
-			clip = "rbxassetid://127943393745239",
+			clip = "rbxassetid://116447788684086",
+			legs = "rbxassetid://128252445597962",
 			effect = 4,
 			slash = "thrust",
 			kind = "undodgeable",

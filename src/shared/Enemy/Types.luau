@@ -5,6 +5,8 @@
 -- One of an enemy's attacks
 export type EnemyAttack = {
 	clip: string,
+	-- The clip's hips and legs, apart so that they can wait while it still runs at its target. Without it clip has no legs
+	legs: string?,
 	effect: number, -- the combo attack whose slash and swing sound it has
 	slash: string?, -- a shape in AttackVfx.slash.named, in place of the effect's
 	hitTime: number, -- when the clip hits, at normal speed

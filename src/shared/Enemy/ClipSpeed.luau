@@ -32,6 +32,12 @@ function ClipSpeed.position(
 	return raised + math.max(0, elapsed - rise - hold)
 end
 
+-- Whether the legs of an attack show, instead of its run or idle: not while it still runs at its target, and always from
+-- the start of the lunge, which the attack's own step carries
+function ClipSpeed.legsShow(untilHit: number, lungeTime: number, speed: number, legsSpeed: number): boolean
+	return untilHit <= lungeTime or speed <= legsSpeed
+end
+
 -- For the run, so that the feet do not slide: faster for a faster enemy, slower for longer legs (as players' runs do)
 function ClipSpeed.run(speed: number, hipHeight: number, reference: RunReference): number
 	return speed / reference.referenceSpeed * reference.referenceRate * reference.referenceHipHeight / hipHeight

@@ -25,6 +25,11 @@ these lines say about taste, and do not treat the old poses as fixed.
 - Author a clip at the length the game plays it. A 0.8 s break stretched over a 2 s stun made its 3-frame smash slow.
 - `setup.solo("chest")`, with the hands riding the chest, ended the arm flips where the chest turns far. Place hard ones with `cR` and `cL`.
 
+## The Swordsman's attacks (approved 2027-01-01, #216, at the first showing)
+- Whole-body attacks for an enemy too, built from the approved combo and finisher, without a video.
+- An enemy runs during its wind-up, so its legs are a clip of their own that waits. A track whose weight reached 0 does not
+  come back with `AdjustWeight`: stop it and play it again.
+
 ## What the user likes
 - Cartoonish, with clear poses that read from the top-down camera.
 - **No gaps between body parts, in any frame.** This matters more than clipping. Where the two conflict, sink the parts into each other slightly.
@@ -75,6 +80,7 @@ One row after each approval, to see whether rounds are going down.
 | Charge hold, charged release and dash swing, live in Blender (#216) | 1 | Nothing. Accepted: feet that slide up to 0.36 studs in the lunges, and up to 34% arm overlap |
 | Guard raise, hold, block hit, parry and guard break, live in Blender (#216) | 1 | Nothing. Accepted: back foot slides up to 0.07 studs |
 | Flinches, stagger and parried, live in Blender (#216) | 1 | Nothing. Built without a video, from the approved guard clips |
+| The Swordsman's seven attacks, live in Blender (#216) | 1 | Nothing. Accepted: a sword arm that turns 58° in the frame after the quick slash's hit, and a left arm up to 53% in the body in the heavy thrust's two-handed wind-up |
 | Turn steps, left and right, v1 (#207) | 1 | Nothing |
 | Draw and sheathe, v2 | not counted | Grip moved to where the sword really is in Studio |
 | Sheathe, v3 (#95) | 1 | The return from the grip to the side takes 4 frames longer (0.83 s in all), because the arm whipped back |
