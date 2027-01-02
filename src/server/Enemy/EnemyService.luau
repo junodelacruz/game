@@ -10,7 +10,9 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.Enemy)
 local DamageableConfig = require(ReplicatedStorage.Shared.Config.Damageable)
+local KnockbackConfig = require(ReplicatedStorage.Shared.Config.Knockback)
 local AimMath = require(ReplicatedStorage.Shared.Attack.AimMath)
+local Knockback = require(ReplicatedStorage.Shared.Combat.Knockback)
 local HitPlan = require(ReplicatedStorage.Shared.Attack.HitPlan)
 local AttackKinds = require(ReplicatedStorage.Shared.Enemy.AttackKinds)
 local EnemyRegistry = require(ReplicatedStorage.Shared.Enemy.EnemyRegistry)
@@ -29,6 +31,7 @@ local GuardService = require(script.Parent.Parent.Guard.GuardService)
 local AttackService = require(script.Parent.Parent.Attack.AttackService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
+local PlayerKnockback = require(script.Parent.Parent.Combat.PlayerKnockback)
 local Detection = require(script.Parent.Detection)
 local EnemyDodge = require(script.Parent.EnemyDodge)
 local EnemyGuard = require(script.Parent.EnemyGuard)
@@ -62,6 +65,7 @@ type Enemy = {
 	rollFrom: number?, -- the roll being carried out
 	rollWay: Vector3,
 	rolled: number, -- the share of its distance already covered
+	push: Knockback.Push?, -- a blow's push under way
 }
 
 type LivingPlayer = { id: number, humanoid: Humanoid, root: BasePart }
@@ -373,6 +377,53 @@ local function showHit(hit: PendingHit)
 	hit.player:SetAttribute(config.timeAttribute, Workspace:GetServerTimeNow())
 end
 
+-- x, z is the way of the push, one long
+local function pushEnemy(enemy: Enemy, kind: Knockback.Kind?, x: number?, z: number?)
+	if not kind or not x or not z or not enemy.body or enemy.state.mode == "defeated" then
+		return
+	end
+	-- Enemies have no recoil of their own
+	local distance = if kind == "recoil" then 0 else KnockbackConfig.enemy[kind]
+	enemy.push = Knockback.start(enemy.push, x, z, distance, os.clock(), KnockbackConfig.duration)
+end
+
+-- A player's blow has pushed the two apart, as far as what came of it asks
+local function knockBack(
+	enemy: Enemy,
+	attacker: Player,
+	root: BasePart,
+	outcome: EnemyGuard.Outcome?,
+	reeling: boolean,
+	hurt: boolean,
+	parryStunned: boolean
+)
+	local body = enemy.body
+	if not body then
+		return
+	end
+	local at, from = body.root.Position, root.Position
+	local x, z = Knockback.away(from.X, from.Z, at.X, at.Z)
+	if not x or not z then
+		return
+	end
+	pushEnemy(enemy, Knockback.enemyKind(outcome, reeling, hurt, enemy.state.swing ~= nil), x, z)
+	PlayerKnockback.push(attacker, Knockback.attackerKind(outcome, parryStunned, hurt), -x, -z)
+end
+
+local function pushOn(enemy: Enemy, now: number)
+	local push, body = enemy.push, enemy.body
+	if not push then
+		return
+	end
+	if not body or enemy.state.mode == "defeated" then
+		enemy.push = nil
+		return
+	end
+	local left, x, z = Knockback.advance(push, now)
+	enemy.push = left
+	EnemyBody.push(body, Vector3.new(x, 0, z))
+end
+
 -- A player's blow has reached it: its guard may stop it
 local function onHit(
 	enemy: Enemy,
@@ -412,8 +463,9 @@ local function onHit(
 		state = after
 	end
 	apply(enemy, state)
+	local reel: number? = nil
+	local parryStunned = false
 	if root then
-		local reel: number? = nil
 		if stunned then
 			reel = (enemy.state.stunUntil or 0) - os.clock()
 		elseif charged and not outcome and not enemy.state.swing then
@@ -432,8 +484,12 @@ local function onHit(
 			GuardService.show(body.model, root, StunConfig.outcome)
 		end
 		if outcome == "parry" then
-			GuardService.parriedByEnemy(attacker)
+			parryStunned = GuardService.parriedByEnemy(attacker)
 		end
+	end
+	if root then
+		local hurt = enemy.state.health < previous.health
+		knockBack(enemy, attacker, root, outcome, reel ~= nil, hurt, parryStunned)
 	end
 end
 
@@ -445,6 +501,7 @@ local function spawnBody(enemy: Enemy)
 	enemy.swings = 0
 	enemy.lunged = 0
 	enemy.rollFrom = nil
+	enemy.push = nil
 	bodies[model] = enemy
 	body.humanoid.Died:Connect(function()
 		-- Its own defeat has already changed the state; this is for a death that came from elsewhere
@@ -650,6 +707,7 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 		end
 	end
 	if EnemyState.teleportsHome(previous, state, view.homeDistance, Config.home) then
+		enemy.push = nil
 		EnemyBody.teleport(body, enemy.home)
 		return -- the view is from where it was
 	end
@@ -672,7 +730,12 @@ local function judgeHits(now: number)
 			now < hit.at + hit.wait + GuardConfig.parryLate
 		)
 		if verdict == "parry" or verdict == "block" then
-			GuardService.report(hit.player, hit.attacker, verdict, hit.damage, hit.breaksGuard)
+			local broke = GuardService.report(hit.player, hit.attacker, verdict, hit.damage, hit.breaksGuard)
+			-- toX, toZ points to the enemy, so the player is pushed the other way
+			local awayX, awayZ = Knockback.away(hit.toX, hit.toZ, 0, 0)
+			if verdict == "block" then
+				PlayerKnockback.push(hit.player, if broke then "stagger" else "block", awayX, awayZ)
+			end
 			if verdict == "parry" and enemies[hit.enemy] then
 				local state, staggered = EnemyState.parried(
 					hit.enemy.state,
@@ -681,7 +744,11 @@ local function judgeHits(now: number)
 					hit.enemy.definition,
 					StunConfig.immunity
 				)
+				local previous = hit.enemy.state
 				apply(hit.enemy, state)
+				if state ~= previous and awayX and awayZ then
+					pushEnemy(hit.enemy, if staggered then "stagger" else "parried", -awayX, -awayZ)
+				end
 				local body = hit.enemy.body
 				if body and hit.enemy.state.mode == "flinch" then
 					local stagger = hit.enemy.definition.stagger
@@ -703,9 +770,12 @@ local function judgeHits(now: number)
 				local heavy = hit.damage >= ReactionConfig.player.heavyDamage
 				-- A stun, from the full meter or a heavy hit, shows the stagger by itself; without one it is a flinch
 				local staggered = GuardService.hit(hit.player, hit.damage)
-				if not (staggered or (heavy and GuardService.stunByHit(hit.player))) then
+				local stunned = staggered or (heavy and GuardService.stunByHit(hit.player))
+				if not stunned then
 					showHit(hit)
 				end
+				local awayX, awayZ = Knockback.away(hit.toX, hit.toZ, 0, 0)
+				PlayerKnockback.push(hit.player, if stunned then "stagger" else "hit", awayX, awayZ)
 			end
 		end
 	end
@@ -759,6 +829,7 @@ local function add(instance: Instance)
 		rollFrom = nil,
 		rollWay = Vector3.zero,
 		rolled = 0,
+		push = nil,
 	}
 	enemies[enemy] = true
 	-- The first body is a copy too, so every life starts the same
@@ -828,6 +899,7 @@ function EnemyService.beginFinisher(model: Model, attacker: Player, from: Vector
 		return
 	end
 	apply(enemy, EnemyState.finish(enemy.state, os.clock(), FinisherConfig.duration))
+	enemy.push = nil
 	model:SetAttribute(StunConfig.untilAttribute, nil) -- no stars over it now
 	local offset = from - body.root.Position
 	local x, z = AimMath.horizontal(offset.X, offset.Z)
@@ -876,6 +948,7 @@ function EnemyService.start()
 		local living: { LivingPlayer }? = nil
 		for enemy in table.clone(enemies) do -- a copy, because an update can remove one
 			-- A swing turns, lunges and hits every frame, and footwork and a guard must be smooth; the rest can wait
+			pushOn(enemy, os.clock())
 			local state = enemy.state
 			local fighting = state.mode == "chase" and state.footwork ~= nil
 			local guarding = state.guard ~= nil and EnemyGuard.isBusy(state.guard, os.clock())

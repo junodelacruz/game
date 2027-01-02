@@ -329,6 +329,15 @@ function EnemyBody.isClear(body: Body, offset: Vector3): boolean
 	return EnemyMover.isClear(body.mover, offset)
 end
 
+-- A blow's push, which walls and ledges stop as they do a slide
+function EnemyBody.push(body: Body, offset: Vector3)
+	EnemyMover.slide(body.mover, offset)
+	-- Or it would walk back to where it last stood
+	if not body.mover.walking then
+		body.humanoid:Move(Vector3.zero)
+	end
+end
+
 -- Moves a standing body forward, as far as walls and the ground allow
 function EnemyBody.slide(body: Body, offset: Vector3)
 	EnemyMover.slide(body.mover, offset)
