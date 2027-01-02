@@ -149,3 +149,30 @@ def verify(name, path, last, parts=None, travel=None, with_sword=True):
     report = {"studs": round(far, 5), "at": at, "degrees": round(turned, 4), "sword studs": round(blade, 5), "frames": len(frames)}
     if far > LIMIT_STUDS or turned > LIMIT_DEGREES or blade > LIMIT_BLADE: raise ValueError(f"the export does not match the animation: {report}")
     return report
+
+
+LEGS = {"LowerTorso"} | {s + p for s in ("Left", "Right") for p in ("UpperLeg", "LowerLeg", "Foot")}
+
+
+def split(path, body_out, legs_out):
+    """A whole-body file as two clips that are one when played together: the upper body with the markers and the sword,
+    and the hips and legs. Unlike parts=[...], the chest keeps its turn on the hips as they really are."""
+    name = lambda i: next(p for p in i.find("Properties") if p.get("name") == "Name")
+    for out, legs in ((body_out, False), (legs_out, True)):
+        if os.path.exists(out): raise FileExistsError(f"{out}: give each export a new name")
+        file = ET.parse(path); name(file.getroot().find("Item")).text = os.path.splitext(os.path.basename(out))[0]
+        def prune(item):
+            """Leaves out the other clip's parts; one with parts of ours under it stays, without weight."""
+            for i in item.findall("Item"):
+                if i.get("class") == "KeyframeMarker":
+                    if legs: item.remove(i)
+                    continue
+                prune(i); ours = (name(i).text in LEGS) == legs and name(i).text != "HumanoidRootPart"
+                if ours: continue
+                if not i.findall("Item"): item.remove(i); continue
+                for p in i.find("Properties"):
+                    if p.get("name") == "Weight": p.text = "0"
+                    if p.get("name") == "CFrame":
+                        for x in p: x.text = "1" if x.tag in ("R00", "R11", "R22") else "0"
+        for frame in file.getroot().find("Item").findall("Item"): prune(frame)
+        file.write(out, encoding="utf-8")

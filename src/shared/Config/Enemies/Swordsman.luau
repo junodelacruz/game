@@ -113,7 +113,7 @@ local Swordsman: Types.EnemyDefinition = {
 		{ -- quick diagonal slash
 			clip = "rbxassetid://109847993873548",
 			effect = 1,
-			hitTime = 9 / 30,
+			hitTime = 15 / 30,
 			windUp = 0.5,
 			recovery = 0.4,
 			damage = 15,
@@ -124,7 +124,7 @@ local Swordsman: Types.EnemyDefinition = {
 		{ -- wide level sweep
 			clip = "rbxassetid://138234817161006",
 			effect = 2,
-			hitTime = 9 / 30,
+			hitTime = 20 / 30,
 			windUp = 0.65,
 			recovery = 0.4,
 			damage = 15,
@@ -136,7 +136,7 @@ local Swordsman: Types.EnemyDefinition = {
 			clip = "rbxassetid://108133055352364",
 			effect = 4,
 			slash = "thrust",
-			hitTime = 11 / 30,
+			hitTime = 26 / 30,
 			windUp = 0.85,
 			recovery = 0.65,
 			damage = 30,

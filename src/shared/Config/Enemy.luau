@@ -98,6 +98,8 @@ return {
 		attackPriority = "Action2", -- an Enum.AnimationPriority name; above idle and run
 		attackFadeInTime = 0.05,
 		attackFadeOutTime = 0.12,
+		legsFadeTime = 0.1, -- between its run and the legs of an attack
+		legsSpeed = 4, -- studs per second; slower than this, an attack's legs show before its lunge
 		-- seconds a client's swing clip may differ from the server's clock before it is moved
 		syncTolerance = 1 / 30,
 	},

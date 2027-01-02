@@ -16,6 +16,8 @@ local TellView = require(script.Parent.Parent.Vfx.TellView)
 
 local EnemySwingView = {}
 
+local SMOOTH_TIME = 0.1 -- seconds over which the measured speed settles; replicated positions arrive unevenly
+
 local watched: { [Instance]: () -> () } = {} -- per enemy, what stops watching it
 
 local function load(animator: Animator, clip: string): AnimationTrack
@@ -28,12 +30,21 @@ local function load(animator: Animator, clip: string): AnimationTrack
 end
 
 -- Follows one enemy's swings. Returns the function that stops it.
-local function follow(model: Instance, animator: Animator, definition: EnemyTypes.EnemyDefinition): () -> ()
-	local tracks = {}
+local function follow(
+	model: Instance,
+	animator: Animator,
+	root: BasePart,
+	definition: EnemyTypes.EnemyDefinition
+): () -> ()
+	local tracks: { AnimationTrack } = {}
+	local legTracks: { [number]: AnimationTrack } = {}
 	for index, attack in definition.attacks do
 		tracks[index] = load(animator, attack.clip)
+		if attack.legs then
+			legTracks[index] = load(animator, attack.legs)
+		end
 	end
-	local track: AnimationTrack? = nil
+	local playing: { AnimationTrack } = {} -- the swing's clip, and its legs
 	local step: RBXScriptConnection? = nil
 	local waiting: thread? = nil -- for a swing announced before it starts
 	local stopTell: (() -> ())? = nil
@@ -51,10 +62,10 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 			stopTell()
 			stopTell = nil
 		end
-		if track then
+		for _, track in playing do
 			track:Stop(Config.clips.attackFadeOutTime)
-			track = nil
 		end
+		playing = {}
 	end
 
 	local function start()
@@ -66,20 +77,47 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 			return -- not swinging
 		end
 		local attack = definition.attacks[index]
-		local current = tracks[index]
+		local current, legs = tracks[index], legTracks[index]
 		local windUp = model:GetAttribute(Config.swingWindUpAttribute)
 		if not attack or not current or type(windUp) ~= "number" then
 			return
 		end
 		local strikeTime = definition.swing.strikeTime
 		local speed = 1
+		local legsShown = false
+
+		-- The legs of its run until it has come close enough, by its change of position, which covers every way it is moved
+		local last, moved = root.Position, 0
+		local function showLegs(deltaTime: number)
+			if not legs or deltaTime <= 0 then
+				return
+			end
+			local offset = (root.Position - last) * Vector3.new(1, 0, 1)
+			last = root.Position
+			moved += (offset.Magnitude / deltaTime - moved) * math.min(1, deltaTime / SMOOTH_TIME)
+			local untilHit = startedAt + windUp + hold - Workspace:GetServerTimeNow()
+			local shown = ClipSpeed.legsShow(untilHit, definition.swing.lungeTime, moved, Config.clips.legsSpeed)
+			if shown == legsShown then
+				return
+			end
+			legsShown = shown
+			-- Stopped and played again, as a track whose weight has reached 0 does not come back with AdjustWeight
+			if shown then
+				legs:Play(Config.clips.legsFadeTime, 1, speed)
+				legs.TimePosition = current.TimePosition
+			else
+				legs:Stop(Config.clips.legsFadeTime)
+			end
+		end
 
 		local function sync()
 			local elapsed = Workspace:GetServerTimeNow() - startedAt
 			local wanted = ClipSpeed.swing(elapsed, windUp, hold, strikeTime, attack.hitTime)
 			if wanted ~= speed then
 				speed = wanted
-				current:AdjustSpeed(wanted)
+				for _, track in playing do
+					track:AdjustSpeed(wanted)
+				end
 			end
 			-- After the hit the clip plays out by itself
 			if elapsed >= windUp + hold then
@@ -91,15 +129,22 @@ local function follow(model: Instance, animator: Animator, definition: EnemyType
 			end
 			local position = ClipSpeed.position(elapsed, windUp, hold, strikeTime, attack.hitTime)
 			-- The length is 0 until the clip has loaded
-			if current.Length > 0 and math.abs(current.TimePosition - position) > Config.clips.syncTolerance then
-				current.TimePosition = position
+			for _, track in playing do
+				if track.Length > 0 and math.abs(track.TimePosition - position) > Config.clips.syncTolerance then
+					track.TimePosition = position
+				end
 			end
 		end
 
 		local function begin()
-			track = current
+			playing = if legs then { current, legs } else { current }
 			current:Play(Config.clips.attackFadeInTime, 1, speed)
-			step = RunService.PreAnimation:Connect(sync)
+			last = root.Position
+			moved = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+			step = RunService.PreAnimation:Connect(function(deltaTime: number)
+				showLegs(deltaTime)
+				sync()
+			end)
 			sync()
 			local tell: string? = attack.kind
 				or (if attack.breaksGuard and Config.guardBreaks then "breaksGuard" else nil)
@@ -139,7 +184,8 @@ local function add(model: Instance)
 	local waiting = task.spawn(function()
 		local humanoid = model:WaitForChild("Humanoid", math.huge) :: Humanoid
 		local animator = humanoid:WaitForChild("Animator", math.huge) :: Animator
-		stop = follow(model, animator, definition)
+		local root = model:WaitForChild("HumanoidRootPart", math.huge) :: BasePart
+		stop = follow(model, animator, root, definition)
 	end)
 	watched[model] = function()
 		if stop then

@@ -42,6 +42,12 @@ return {
 			assert(near(moved / step, ClipSpeed.swing(elapsed, windUp, hold, strike, hitTime)), `at {elapsed}`)
 		end
 	end,
+	["legsShow: not while it runs in, but standing, in the lunge and after the hit"] = function()
+		assert(not ClipSpeed.legsShow(0.5, 0.35, 16, 0.75), "expected the run while it runs in")
+		assert(ClipSpeed.legsShow(0.5, 0.35, 0.5, 0.75), "expected the attack's legs while it stands")
+		assert(ClipSpeed.legsShow(0.35, 0.35, 16, 0.75), "expected them from the start of the lunge")
+		assert(ClipSpeed.legsShow(-0.2, 0.35, 16, 0.75), "expected them after the hit")
+	end,
 	["run: follows the speed and the length of the legs"] = function()
 		assert(near(ClipSpeed.run(16, 2, RUN), 1.25), "expected the reference rate")
 		assert(near(ClipSpeed.run(8, 2, RUN), 0.625), "half as fast")
