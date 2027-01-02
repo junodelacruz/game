@@ -13,6 +13,7 @@ after a defeat. The first type is the `Swordsman`, with three attacks (issue #11
 Everything is decided on the server; clients only draw the swings. The rules are pure modules with tests; the last
 four touch the world.
 
+- `AttackTurns`: which of the enemies fighting a player may attack (see [Taking turns](#taking-turns)).
 - `EnemyState`: what one enemy is doing, its health, target and swing. The other rules come together here.
 - `Perception`: could it see a player? `Detection`: how sure is it that somebody is there? `TargetChoice`: which one
   does it go after?
@@ -216,6 +217,22 @@ its guard facing its target and waits 1.2 to 2.5 s. It reacts to what the target
 | Does nothing | goes in when the time is up |
 | Leaves `engageRange` | runs after them and drops it |
 
+### Taking turns
+Only one enemy at a time presses the attack on a player (issue #226). **Set `takeTurns` in `Config/Enemy` to false to
+let them all attack at once.** The rules are in `AttackTurns`; only the server decides.
+
+- A turn is 2 or 3 attacks (`turns.attacks`), a combo counting as one. Then the enemy that has waited longest takes
+  over, once the last swing is over.
+- The turn passes at once when its holder is stunned, defeated or loses the player. No new one starts while a swing is
+  still on its way.
+- It also passes after `turns.timeout` (8 s) without an attack, and from an enemy farther than `turns.nearRange` to one
+  within it.
+- The others circle at `footwork.waitRadius` (12), start no swings and have no stare-offs. They still guard, parry and
+  roll.
+- A waiting enemy that is hit in its opening, or parries the player, takes the next turn for one counter attack, unless
+  the holder is mid-swing. Then the counter is dropped.
+- Each player has their own order. With one enemy nothing changes.
+
 ### Its clips
 Enemies stand and move as a player with the sword drawn does (issues #78 and #164): every client plays the sword idle,
 and the sword movement graph (forward, back, strafes) from the way the body moves against the way it faces. Nothing is
@@ -332,7 +349,8 @@ Every type uses the same [hit reaction](hit-reactions.md) clips, which need the 
   rewards.
 - A target that it cannot reach, such as a player on a ledge without a ramp, keeps it standing there, and the player in
   combat, until the player moves or dies.
-- Enemies do not avoid each other. They can get in each other's way when they chase the same player.
+- Enemies do not avoid each other. They can get in each other's way when they chase the same player, and two that
+  circle can overlap.
 
 ## Death
 With a clip in `Config/Death`, a defeated enemy staggers, drops to its knees, falls and lies until the respawn

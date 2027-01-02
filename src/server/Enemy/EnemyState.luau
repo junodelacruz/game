@@ -115,6 +115,7 @@ export type View = {
 	y: number?,
 	z: number?,
 	deltaTime: number?,
+	waiting: boolean?, -- another enemy has the turn to attack its target; see AttackTurns
 }
 
 local NOBODY: { TargetId } = table.freeze({})
@@ -305,6 +306,12 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 	local rolling = settings.dodge ~= nil
 		and state.dodge ~= nil
 		and EnemyDodge.isBusy(state.dodge, view.now, settings.dodge)
+	-- Out of turn it cannot answer a hit, and owing one would keep it from defending itself
+	if view.waiting and state.punished and state.mode == "chase" then
+		local dropped = table.clone(state)
+		dropped.punished = nil
+		state = make(dropped)
+	end
 	local commit = true
 	local opening: Footwork.Opening? = nil
 	if settings.footwork and state.footwork and state.mode == "chase" and id == state.target then
@@ -314,6 +321,7 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 			rested = rested,
 			opening = opening,
 			urgent = state.punished,
+			waiting = view.waiting,
 		}, settings.footwork, view.random)
 		commit = footwork.committed
 		if footwork ~= state.footwork then
@@ -343,6 +351,7 @@ local function updateInstant(state: State, view: View, settings: Settings, home:
 		state.mode == "chase"
 		and rested
 		and commit
+		and not view.waiting
 		and not guarding
 		and not rolling
 		and canReach(target, view, settings)

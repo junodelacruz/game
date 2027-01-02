@@ -7,6 +7,7 @@ local RULES: Footwork.Rules = {
 	band = 2,
 	retreatRadius = 11,
 	retreatTime = 0.7,
+	waitRadius = 12,
 	speed = 0.5,
 	acceleration = 5,
 	switch = { min = 1, max = 2 },
@@ -110,6 +111,15 @@ return {
 		assert(length <= 1 + 1e-9, "unexpected")
 		local nx, nz = Footwork.direction(state, 0, 0, 0, RULES)
 		assert(nx == 0 and nz == 0, "unexpected")
+	end,
+	["step: out of turn it neither goes in nor waits, and keeps farther off"] = function()
+		local state = step(Footwork.commit(Footwork.new()), 10, { waiting = true, urgent = true, opening = "whiff" })
+		assert(state.waiting and not state.committed and state.waitUntil == nil, "unexpected")
+		assert(step(state, 10.5, { waiting = true }) == state, "nothing changes while it waits")
+		local _, z = Footwork.direction(state, 10, 0, -8, RULES)
+		assert(z > 0.85, "expected to back off")
+		local back = step(state, 10.6)
+		assert(not back.waiting and back.waitUntil ~= nil, "its turn: it waits for an opening again")
 	end,
 	["smooth: turns the way it goes by no more than allowed"] = function()
 		local x, z = Footwork.smooth(1, 0, -1, 0, 0.5)

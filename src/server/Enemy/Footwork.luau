@@ -13,6 +13,7 @@ export type Rules = {
 	band: number, -- this far off the radius it heads straight back to it
 	retreatRadius: number, -- and the distance it backs off to after its own swing
 	retreatTime: number,
+	waitRadius: number, -- the distance it keeps while another enemy has the turn to attack
 	speed: number, -- share of its speed while circling
 	acceleration: number, -- how fast the way it moves turns, in units of direction per second
 	switch: Range, -- how long it circles one way
@@ -37,6 +38,7 @@ export type State = {
 	stareFrom: number?, -- this wait turns into a stare-off then
 	staring: boolean?,
 	retreatUntil: number?,
+	waiting: boolean?, -- it is another enemy's turn
 }
 
 -- What the enemy can tell about its target
@@ -53,6 +55,7 @@ export type Situation = {
 	rested: boolean, -- the pause after its last swing is over
 	opening: Opening?,
 	urgent: boolean?, -- it answers a hit at once
+	waiting: boolean?, -- another enemy has the turn: it neither goes in nor waits for an opening
 }
 
 export type Random = () -> number
@@ -105,6 +108,19 @@ function Footwork.step(state: State, now: number, situation: Situation, rules: R
 		local side = if random() < 0.5 then -1 else 1
 		after = changed(after, function(copy)
 			copy.side, copy.sideUntil = side, now + between(rules.switch, random)
+		end)
+	end
+	if situation.waiting then
+		if after.waiting and not after.committed and not after.waitUntil then
+			return after
+		end
+		return changed(after, function(copy)
+			copy.waiting, copy.committed = true, false
+			copy.waitUntil, copy.stareFrom, copy.staring = nil, nil, nil
+		end)
+	elseif after.waiting then
+		after = changed(after, function(copy)
+			copy.waiting = nil
 		end)
 	end
 	if situation.urgent then
@@ -168,7 +184,7 @@ function Footwork.direction(state: State, now: number, dx: number, dz: number, r
 	end
 	local towardX, towardZ = dx / distance, dz / distance
 	local retreating = state.retreatUntil ~= nil and now < state.retreatUntil
-	local radius = if retreating then rules.retreatRadius else rules.radius
+	local radius = if state.waiting then rules.waitRadius elseif retreating then rules.retreatRadius else rules.radius
 	local radial = math.clamp((distance - radius) / rules.band, -1, 1)
 	local around = state.side * (1 - math.abs(radial) / 2)
 	local x = towardX * radial - towardZ * around

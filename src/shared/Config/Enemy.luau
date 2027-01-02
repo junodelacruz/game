@@ -23,6 +23,14 @@ return {
 	-- false makes the guard breaking attacks ordinary ones (issue #165)
 	guardBreaks = true,
 
+	-- Only one enemy at a time presses the attack on a player (issue #226); false lets them all attack at once
+	takeTurns = true,
+	turns = {
+		attacks = { min = 2, max = 3 }, -- in one turn; a combo is one
+		timeout = 8, -- seconds without an attack before the turn passes on
+		nearRange = 16, -- studs; an enemy farther from its target gives way to one within this
+	},
+
 	updateInterval = 0.1, -- seconds between an enemy's decisions
 	home = {
 		arrivalRadius = 2, -- studs from home that count as being home

@@ -32,6 +32,7 @@ local AttackService = require(script.Parent.Parent.Attack.AttackService)
 local CombatModeService = require(script.Parent.Parent.CombatMode.CombatModeService)
 local DamageTargets = require(script.Parent.Parent.Combat.DamageTargets)
 local PlayerKnockback = require(script.Parent.Parent.Combat.PlayerKnockback)
+local AttackTurns = require(script.Parent.AttackTurns)
 local Detection = require(script.Parent.Detection)
 local EnemyDodge = require(script.Parent.EnemyDodge)
 local EnemyGuard = require(script.Parent.EnemyGuard)
@@ -41,6 +42,7 @@ local HitWait = require(script.Parent.Parent.Combat.HitWait)
 local LineOfSight = require(script.Parent.Parent.Combat.LineOfSight)
 local EnemyBody = require(script.Parent.EnemyBody)
 local StaggerMeter = require(script.Parent.Parent.Combat.StaggerMeter)
+local StunRules = require(script.Parent.Parent.Combat.StunRules)
 local EnemyState = require(script.Parent.EnemyState)
 local EnemySwing = require(script.Parent.EnemySwing)
 local Route = require(script.Parent.Route)
@@ -49,6 +51,8 @@ local Finishing = require(script.Parent.Parent.Finisher.Finishing)
 local EnemyService = {}
 
 type Enemy = {
+	number: number, -- in the order they were added
+	attacks: number, -- begun in all its lives, a combo as one
 	source: string, -- its reason for a player to be in combat
 	definition: EnemyTypes.EnemyDefinition,
 	template: Model, -- kept out of the world; every body is a copy
@@ -92,6 +96,7 @@ local pendingHits: { PendingHit } = {}
 local enemies: { [Enemy]: boolean } = {}
 local bodies: { [Model]: Enemy } = {}
 local created = 0
+local turns = AttackTurns.new()
 local generator = Random.new()
 
 -- What enemies can hear, by UserId
@@ -298,6 +303,9 @@ local function apply(enemy: Enemy, state: EnemyState.State)
 	-- A follow-up in a combo replaces the swing before it
 	if swing and (not before or swing.startedAt ~= before.startedAt) then
 		enemy.swings += 1
+		if swing.step == 1 then
+			enemy.attacks += 1
+		end
 		enemy.lunged = 0
 		EnemyBody.setGuard(body, false)
 		body.model:SetAttribute(Config.swingAttribute, enemy.swings)
@@ -663,6 +671,32 @@ local function act(
 	end
 end
 
+-- Says who may attack whom now
+local function updateTurns(living: { LivingPlayer }, now: number)
+	local fighters: { AttackTurns.Fighter } = {}
+	for enemy in enemies do
+		local state, body = enemy.state, enemy.body
+		local mode = state.mode
+		local player = findPlayer(state.target, living)
+		if body and player and (mode == "chase" or mode == "swing" or mode == "flinch") then
+			local offset = player.root.Position - body.root.Position
+			table.insert(fighters, {
+				id = enemy.number,
+				target = player.id,
+				able = not StunRules.isStunned(state.stunUntil, now),
+				near = Vector2.new(offset.X, offset.Z).Magnitude <= Config.turns.nearRange,
+				swinging = state.swing ~= nil,
+				attacks = enemy.attacks,
+				urgent = state.punished == true,
+			})
+		end
+	end
+	table.sort(fighters, function(a, b)
+		return a.id < b.id
+	end)
+	turns = AttackTurns.update(turns, now, fighters, Config.turns, random)
+end
+
 local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, deltaTime: number)
 	if enemy.state.mode == "defeated" then
 		updateDefeated(enemy, now)
@@ -676,6 +710,8 @@ local function updateEnemy(enemy: Enemy, living: { LivingPlayer }, now: number, 
 	end
 
 	local view = look(enemy, body.root, living, now)
+	local targetId = enemy.state.target
+	view.waiting = Config.takeTurns and targetId ~= nil and not AttackTurns.mayAttack(turns, targetId, enemy.number)
 	local previous = enemy.state
 	local state, hits = EnemyState.update(previous, view, enemy.definition, Config.home, Config.detection)
 	apply(enemy, state)
@@ -814,6 +850,8 @@ local function add(instance: Instance)
 
 	created += 1
 	local enemy: Enemy = {
+		number = created,
+		attacks = 0,
 		source = `enemy:{created}`,
 		definition = definition,
 		template = EnemyBody.makeTemplate(instance),
@@ -945,7 +983,10 @@ function EnemyService.start()
 		if due then
 			elapsed = 0
 		end
-		local living: { LivingPlayer }? = nil
+		local living = findLivingPlayers()
+		if Config.takeTurns then
+			updateTurns(living, os.clock())
+		end
 		for enemy in table.clone(enemies) do -- a copy, because an update can remove one
 			-- A swing turns, lunges and hits every frame, and footwork and a guard must be smooth; the rest can wait
 			pushOn(enemy, os.clock())
@@ -955,8 +996,7 @@ function EnemyService.start()
 			local dodge, rules = state.dodge, enemy.definition.dodge
 			local rolling = dodge ~= nil and rules ~= nil and EnemyDodge.isBusy(dodge, os.clock(), rules)
 			if due or state.swing or fighting or guarding or rolling then
-				living = living or findLivingPlayers()
-				updateEnemy(enemy, living :: { LivingPlayer }, os.clock(), deltaTime)
+				updateEnemy(enemy, living, os.clock(), deltaTime)
 			end
 		end
 	end)

@@ -110,6 +110,7 @@ local FOOTWORK = numbers({
 	"band",
 	"retreatRadius",
 	"retreatTime",
+	"waitRadius",
 	"speed",
 	"acceleration",
 	"heldGuard",

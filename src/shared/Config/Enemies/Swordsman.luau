@@ -46,6 +46,7 @@ local Swordsman: Types.EnemyDefinition = {
 		band = 2,
 		retreatRadius = 11,
 		retreatTime = 1.1,
+		waitRadius = 12, -- while another enemy has the turn: out of reach, but near enough to take over
 		speed = 0.5, -- 8.5 studs per second; a player strafes at 17
 		acceleration = 5,
 		switch = { min = 1.2, max = 3 },
